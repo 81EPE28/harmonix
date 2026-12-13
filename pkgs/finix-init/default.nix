@@ -1,5 +1,7 @@
 {
   lib,
+  stdenv,
+  rustPlatform,
   pkgsStatic,
 }:
 # The preamble every boot path runs before its service manager. See src/main.rs for what it does
@@ -18,7 +20,15 @@
 # musl rather than a static glibc: nixpkgs ships no static glibc, and asking rustc for
 # `crt-static` against the dynamic one fails at the link with `cannot find -lutil`, which reads
 # like a missing dependency rather than a libc that cannot do this.
-pkgsStatic.rustPlatform.buildRustPackage {
+#
+# On Linux, that is. FreeBSD's kernel mounts `/` itself from `vfs.root.mountfrom`, and that is the
+# filesystem holding the store - there is no pivot onto a tmpfs before the store is where it is
+# named - so the interpreter is already there when this starts and a dynamic build is enough to
+# begin with. nixpkgs has no static FreeBSD userland to ask for in any case.
+let
+  platform = if stdenv.hostPlatform.isLinux then pkgsStatic.rustPlatform else rustPlatform;
+in
+platform.buildRustPackage {
   pname = "finix-init";
   version = "0.1.0";
 
@@ -39,7 +49,7 @@ pkgsStatic.rustPlatform.buildRustPackage {
   meta = {
     description = "finix PID 1 preamble: prepare /, activate the configuration, exec the service manager";
     license = lib.licenses.mit;
-    platforms = lib.platforms.linux;
+    platforms = lib.platforms.linux ++ lib.platforms.freebsd;
     mainProgram = "finix-init";
   };
 }
