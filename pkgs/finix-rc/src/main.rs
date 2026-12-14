@@ -30,7 +30,9 @@ fn usage() -> ExitCode {
 
   init         MANIFEST          start every unit, then reap. Does not return.
   job          MANIFEST UNIT     run one unit: wait, latch, supervise.
-  shutdown     MANIFEST ACTION   stop everything, then reboot or poweroff.
+  shutdown     MANIFEST ACTION   stop, then reboot or poweroff.
+  stop         MANIFEST          stop every unit, run the shutdown units, and return.
+  reboot       ACTION            sync, then reboot or poweroff. Takes no manifest.
   list         MANIFEST          unit<TAB>fingerprint, for switch.
   activate     MANIFEST          start the units named on stdin.
   deactivate   MANIFEST          stop the units named on stdin.
@@ -41,6 +43,19 @@ fn usage() -> ExitCode {
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
+
+    // the only subcommand without a manifest: PID 1 runs it after the supervisor has stopped
+    if let [subcommand, action] = args.as_slice() {
+        if subcommand == "reboot" {
+            return match shutdown::Action::parse(action) {
+                Some(action) => shutdown::reboot(action),
+                None => {
+                    eprintln!("finix-rc reboot: unknown action '{action}' - expected reboot, poweroff or halt");
+                    usage()
+                }
+            };
+        }
+    }
 
     let (subcommand, manifest_path, rest) = match args.as_slice() {
         [subcommand, manifest_path, rest @ ..] => (subcommand.as_str(), manifest_path, rest),
@@ -67,6 +82,8 @@ fn main() -> ExitCode {
                 usage()
             }
         },
+
+        ("stop", []) => shutdown::stop(&manifest),
 
         ("list", []) => switch::list(&manifest),
         ("activate", []) => switch::activate(&manifest, manifest_path),

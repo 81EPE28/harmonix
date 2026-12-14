@@ -30,7 +30,15 @@ impl Action {
 const GRACE: Duration = Duration::from_secs(5);
 const POLL: Duration = Duration::from_millis(100);
 
+/// `stop`, then `reboot`.
 pub fn run(manifest: &Manifest, action: Action) -> ExitCode {
+    stop(manifest);
+    reboot(action)
+}
+
+/// Stop every unit and the login sessions, then run the shutdown units. Returns, leaving the
+/// machine up: this is what a PID 1 hosting finix-rc runs before it reboots.
+pub fn stop(manifest: &Manifest) -> ExitCode {
     let latches = Latches::new(&manifest.latch_dir);
 
     terminate(&latches);
@@ -41,8 +49,14 @@ pub fn run(manifest: &Manifest, action: Action) -> ExitCode {
 
     run_shutdown_side(manifest);
 
-    // `sync` only, no unmount: unmounting hung on swap-backed filesystems and failed with no
-    // console left to report it. Unclean filesystems are only cosmetic (vfat's dirty bit).
+    ExitCode::SUCCESS
+}
+
+/// Sync, then reboot(2). Does not return.
+///
+/// `sync` only, no unmount: unmounting hung on swap-backed filesystems and failed with no
+/// console left to report it. Unclean filesystems are only cosmetic (vfat's dirty bit).
+pub fn reboot(action: Action) -> ExitCode {
     unsafe {
         libc::sync();
     }
