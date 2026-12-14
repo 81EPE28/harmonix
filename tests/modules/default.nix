@@ -80,7 +80,17 @@ let
 
       config = lib.mkMerge [
         {
-          providers.services.backend = backend;
+          # sinit and nxinit are inits; their `enable` also selects finix-rc
+          ${backend}.enable = lib.mkIf (lib.elem backend [
+            "sinit"
+            "nxinit"
+          ]) true;
+          providers.services.backend = lib.mkIf (
+            !lib.elem backend [
+              "sinit"
+              "nxinit"
+            ]
+          ) backend;
 
           # finix asserts a terminal exists when finit is PID 1, and a device manager is close
           # enough to universal that a machine without one is not the thing being tested here

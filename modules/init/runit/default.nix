@@ -314,7 +314,7 @@ in
 
       # runit runs /etc/runit/1, 2 and 3 (setup, supervise, teardown). Activation, which creates
       # them, runs in finix-init first.
-      providers.services.exec = [ "${pkgs.runit}/bin/runit-init" ];
+      providers.services.pid1.exec = [ "${pkgs.runit}/bin/runit-init" ];
 
       # runit mounts nothing itself
       providers.services.initPaths = lib.getAttrs [
@@ -326,7 +326,7 @@ in
 
       # `runit-init 0|6` writes /etc/runit/stopit and reboot (the directory is writable), then
       # signals PID 1. runit cannot halt without powering off, so halt is poweroff.
-      providers.services.shutdownCommands =
+      providers.services.pid1.shutdownCommands =
         let
           runitInit =
             arg:

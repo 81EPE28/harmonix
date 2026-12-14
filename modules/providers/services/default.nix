@@ -6,6 +6,7 @@
 }:
 let
   cfg = config.providers.services;
+  initCfg = config.providers.init;
 
   # `initPaths` as `{ path, kind, value }`, `kind` being the entry's tag
   requestedInitPaths = lib.mapAttrsToList (
@@ -71,7 +72,7 @@ let
         printf '#!%s\nexec %s "$@"\n' \
           ${lib.escapeShellArg pkgs.runtimeShell} ${lib.escapeShellArg command} > $out/bin/${name}
         chmod +x $out/bin/${name}
-      '') cfg.shutdownCommands
+      '') initCfg.shutdownCommands
     )
   );
 
@@ -215,7 +216,7 @@ in
       description = ''
         The selected module which should implement functionality for the {option}`providers.services` contract.
 
-        The selected module is also PID 1: it sets {option}`boot.init`.
+        PID 1 is chosen separately, with {option}`providers.init.backend`.
 
         Each implementation sets this from its own `enable`, e.g. `dinit.enable = true`.
         Enabling two is a conflict.
@@ -341,17 +342,53 @@ in
       '';
     };
 
-    exec = lib.mkOption {
-      type = with lib.types; nullOr (listOf str);
-      default = null;
-      internal = true;
+    # What the service manager offers PID 1. `providers.init` picks one.
+    pid1 = {
+      exec = lib.mkOption {
+        type = with lib.types; nullOr (listOf str);
+        default = null;
+        internal = true;
+        description = ''
+          The argv to run the service manager as PID 1, or null if it cannot be PID 1. Used
+          when {option}`providers.init.backend` is `self`.
+        '';
+      };
 
-      description = ''
-        The service manager's argv. `finix-init` prepares the filesystems, runs activation, and
-        execs it.
+      shutdownCommands = lib.mkOption {
+        type = lib.types.attrsOf program;
+        default = { };
+        internal = true;
+        description = ''
+          With {option}`providers.services.pid1.exec`: the commands that ask it to `poweroff`,
+          `reboot` and `halt`.
+        '';
+      };
 
-        Takes precedence over {option}`providers.services.initExecutable`.
-      '';
+      hosted = lib.mkOption {
+        type = lib.types.nullOr (
+          lib.types.submodule {
+            options = {
+              child = lib.mkOption {
+                type = lib.types.str;
+                description = "The command PID 1 runs as its child. Must not exit.";
+              };
+
+              stop = lib.mkOption {
+                type = lib.types.str;
+                description = ''
+                  The command PID 1 runs on the way down: it stops every unit, runs the shutdown
+                  units, and returns. PID 1 then reboots or powers off.
+                '';
+              };
+            };
+          }
+        );
+        default = null;
+        internal = true;
+        description = ''
+          How to run the service manager under another PID 1, or null if it cannot be.
+        '';
+      };
     };
 
     initConfig = lib.mkOption {
@@ -360,57 +397,10 @@ in
       internal = true;
 
       description = ''
-        `exec` as `finix-init.json` in the toplevel. Null when the implementation uses
-        `initExecutable`.
+        {option}`providers.init.exec` and the early filesystems, as `finix-init.json` in the
+        toplevel.
       '';
     };
-
-    initExecutable = lib.mkOption {
-      type = lib.types.path;
-      internal = true;
-
-      # a clearer error than the module system's "no value defined"
-      default = throw ''
-        providers.services.backend is "${cfg.backend}", which declares no PID 1 executable.
-
-        Selecting a backend selects the init: the module named there is expected to set
-        providers.services.initExecutable to whichever of its binaries the kernel should run.
-        Either that module does not implement the whole contract yet, or no backend was
-        selected at all and this machine has nothing to boot.
-      '';
-
-      description = ''
-        The binary the kernel runs as PID 1, set by the selected implementation. Becomes
-        {option}`boot.init`.
-      '';
-    };
-
-    shutdownCommands =
-      let
-        mkCommand =
-          name: what:
-          lib.mkOption {
-            type = program;
-            internal = true;
-
-            # a clearer error than the module system's "no value defined"
-            default = throw ''
-              providers.services.backend is "${cfg.backend}", which declares no way to ${what}.
-
-              Bringing the machine down is PID 1's job, so the module selected as the backend is
-              expected to set providers.services.shutdownCommands.${name} to whichever of its
-              binaries does it. Either that module does not implement the whole contract yet, or
-              no backend was selected and this machine has nothing to bring down.
-            '';
-
-            description = "The command which asks PID 1 to ${what}.";
-          };
-      in
-      {
-        poweroff = mkCommand "poweroff" "power the machine off";
-        reboot = mkCommand "reboot" "reboot the machine";
-        halt = mkCommand "halt" "halt the machine";
-      };
 
     lib = lib.mkOption {
       readOnly = true;
@@ -857,7 +847,11 @@ in
 
   config = {
     # with an argv, the kernel runs finix-init, which execs the backend
-    boot.init = if cfg.exec != null then lib.getExe finixInit else cfg.initExecutable;
+    boot.init =
+      if initCfg.exec != null then
+        lib.getExe finixInit
+      else
+        throw "providers.init.backend is `${initCfg.backend}`, which gives finix-init nothing to exec.";
 
     # what finix-init itself needs. mkDefault per entry, not the option default, so a backend
     # can override one entry without replacing the set.
@@ -866,11 +860,11 @@ in
     );
 
     # separate from boot.json, which is the bootspec's
-    providers.services.initConfig = lib.mkIf (cfg.exec != null) (
+    providers.services.initConfig = lib.mkIf (initCfg.exec != null) (
       pkgs.writeText "finix-init.json" (
         builtins.toJSON {
           version = 1;
-          inherit (cfg) exec;
+          inherit (initCfg) exec;
 
           # non-mount initPaths, run after activation, shallowest first
           pre =
@@ -946,9 +940,10 @@ in
       )
     );
 
-    # A different init needs a reboot. Compare backend names: the init executable changes on
-    # every rebuild.
-    system.switch.inhibitors.init = cfg.backend;
+    # A different init or service manager needs a reboot. Compare backend names: the executables
+    # change on every rebuild.
+    system.switch.inhibitors.init =
+      if initCfg.backend == "self" then cfg.backend else "${initCfg.backend}/${cfg.backend}";
 
     # poweroff/reboot/halt for the selected backend. hiPrio wins over other inits' binaries
     # of the same name.
@@ -1029,9 +1024,10 @@ in
           unsaid = lib.filter (p: !(cfg.initPaths ? ${p})) cfg.baselineInitPaths;
         in
         {
-          assertion = cfg.exec == null || unsaid == [ ];
+          assertion = initCfg.exec == null || unsaid == [ ];
           message = ''
-            providers.services backend `${cfg.backend}` says nothing about ${lib.concatStringsSep ", " unsaid}.
+            providers.services backend `${cfg.backend}` with providers.init backend `${initCfg.backend}` says
+            nothing about ${lib.concatStringsSep ", " unsaid}.
 
             Each of these is expected before userspace starts, so each has to be in
             `providers.services.initPaths`: asked of finix-init, from

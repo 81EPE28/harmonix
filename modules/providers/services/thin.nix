@@ -1,8 +1,7 @@
-# Shared by the sinit and nxinit backends, which both delegate supervision to finix-rc
-# (pkgs/finix-rc).
+# The finix-rc service manager (pkgs/finix-rc), which runs under a minimal PID 1 such as sinit or
+# nxinit (see providers.init).
 #
-# Builds the JSON manifest finix-rc reads, its entry points, switch commands and feature set.
-# Per-backend details (package, signals, Ctrl-Alt-Del) stay in each module.
+# Builds the JSON manifest finix-rc reads, how PID 1 runs it, switch commands and feature set.
 {
   pkgs,
   lib,
@@ -65,19 +64,16 @@ rec {
       }
     );
 
-  # Both inits run a fixed rc.init and rc.shutdown path with no arguments, so these wrappers
-  # supply the manifest. rc.shutdown receives `reboot` or `poweroff` as $1.
-  entryPointsFor = cfg: rec {
-    manifest = manifestFor cfg;
-
-    rcinit = pkgs.writeShellScript "rc.init" ''
-      exec ${finixRc} init ${manifest}
-    '';
-
-    rcshutdown = pkgs.writeShellScript "rc.shutdown" ''
-      exec ${finixRc} shutdown ${manifest} "$1"
-    '';
-  };
+  # How PID 1 runs finix-rc: `child` never returns; `stop` stops every unit and returns.
+  hostedFor =
+    cfg:
+    let
+      manifest = manifestFor cfg;
+    in
+    {
+      child = "${finixRc} init ${manifest}";
+      stop = "${finixRc} stop ${manifest}";
+    };
 
   switchFor =
     cfg:

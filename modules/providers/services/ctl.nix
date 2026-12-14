@@ -60,9 +60,9 @@ let
       );
 
       shutdown = {
-        reboot = cfg.shutdownCommands.reboot or null;
-        poweroff = cfg.shutdownCommands.poweroff or null;
-        halt = cfg.shutdownCommands.halt or null;
+        reboot = config.providers.init.shutdownCommands.reboot or null;
+        poweroff = config.providers.init.shutdownCommands.poweroff or null;
+        halt = config.providers.init.shutdownCommands.halt or null;
       };
     }
   );

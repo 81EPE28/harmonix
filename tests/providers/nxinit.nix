@@ -35,7 +35,7 @@
     {
       services.mdevd.enable = true;
 
-      providers.services.backend = "nxinit";
+      nxinit.enable = true;
 
       providers.services.units = {
         early = {

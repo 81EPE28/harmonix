@@ -298,7 +298,7 @@ in
 
       # /etc/dinit.d, not a store path, so a switch can change the services without restarting
       # PID 1. finix-init runs activation, which creates it, first.
-      providers.services.exec = [
+      providers.services.pid1.exec = [
         "${config.dinit.package}/bin/dinit"
         "-p"
         "/run/dinitctl"
@@ -324,7 +324,7 @@ in
 
       providers.services.ctl.status = statusScript "dinit-status" "";
 
-      providers.services.shutdownCommands = {
+      providers.services.pid1.shutdownCommands = {
         poweroff = "${config.dinit.package}/bin/poweroff";
         reboot = "${config.dinit.package}/bin/reboot";
         halt = "${config.dinit.package}/bin/halt";

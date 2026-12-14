@@ -634,7 +634,7 @@ in
         path = true;
       };
 
-      providers.services.exec = [ "${scfg.package}/lib/systemd/systemd" ];
+      providers.services.pid1.exec = [ "${scfg.package}/lib/systemd/systemd" ];
 
       # Fingerprints are seeded here, at boot, not in activation, which also runs on switch.
       #
@@ -663,7 +663,7 @@ in
 
       providers.services.ctl.status = toString (stateScript "systemd-status" "");
 
-      providers.services.shutdownCommands = {
+      providers.services.pid1.shutdownCommands = {
         poweroff = "${systemctl} poweroff";
         reboot = "${systemctl} reboot";
         halt = "${systemctl} halt";

@@ -276,7 +276,7 @@ in
     (lib.mkIf (cfg.backend == "finit") {
       # Activation also runs in finit's finix-setup plugin, so it runs twice here. It is
       # idempotent; the plugin is to be removed.
-      providers.services.exec = [ "${config.finit.package}/bin/finit" ];
+      providers.services.pid1.exec = [ "${config.finit.package}/bin/finit" ];
 
       # finit mounts /sys/fs/cgroup (it manages cgroups), /dev/pts and /dev/shm itself. Its
       # /dev/mqueue is a tmpfs, not mqueue, so finix-init mounts the real one first.
@@ -289,7 +289,7 @@ in
         import ../../providers/services/init-paths.nix { inherit config; }
       );
 
-      providers.services.shutdownCommands = {
+      providers.services.pid1.shutdownCommands = {
         poweroff = "${config.finit.package}/bin/poweroff";
         reboot = "${config.finit.package}/bin/reboot";
         halt = "${config.finit.package}/bin/halt";

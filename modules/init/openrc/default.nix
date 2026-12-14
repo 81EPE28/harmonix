@@ -220,7 +220,7 @@ in
         path = true;
       };
 
-      providers.services.exec = [ "${openrc}/bin/openrc-init" ];
+      providers.services.pid1.exec = [ "${openrc}/bin/openrc-init" ];
 
       # Fingerprints seeded at boot, not in activation, which also runs on switch. openrc's own
       # mount scripts are not in the generated runlevels, so finix-init mounts these.
@@ -238,7 +238,7 @@ in
       ] (import ../../providers/services/init-paths.nix { inherit config; });
 
       # `now`: without a time, openrc-shutdown does nothing.
-      providers.services.shutdownCommands = {
+      providers.services.pid1.shutdownCommands = {
         poweroff = "${openrc}/bin/openrc-shutdown --poweroff now";
         reboot = "${openrc}/bin/openrc-shutdown --reboot now";
         halt = "${openrc}/bin/openrc-shutdown --halt now";

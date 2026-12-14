@@ -555,7 +555,7 @@ in
       };
 
       # s6-linux-init starts s6-svscan, then runs rc.init, which initialises the database.
-      providers.services.exec = [ "${initBase}/bin/init" ];
+      providers.services.pid1.exec = [ "${initBase}/bin/init" ];
 
       providers.services.initPaths = {
         # writable: s6 writes into run-image
@@ -581,7 +581,7 @@ in
       ] (import ../../providers/services/init-paths.nix { inherit config; });
 
       # the maker's commands, run from the copied tree, whose fifo they use
-      providers.services.shutdownCommands = {
+      providers.services.pid1.shutdownCommands = {
         poweroff = "${initBase}/bin/poweroff";
         reboot = "${initBase}/bin/reboot";
         halt = "${initBase}/bin/halt";

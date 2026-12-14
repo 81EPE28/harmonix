@@ -133,7 +133,17 @@ let
 
       config = lib.mkMerge [
         {
-          providers.services.backend = backend;
+          # sinit and nxinit are inits; their `enable` also selects finix-rc
+          ${backend}.enable = lib.mkIf (lib.elem backend [
+            "sinit"
+            "nxinit"
+          ]) true;
+          providers.services.backend = lib.mkIf (
+            !lib.elem backend [
+              "sinit"
+              "nxinit"
+            ]
+          ) backend;
 
           # `mkDefault`, because the module under test may be one of these. Turning getty on is
           # what the getty row does, and a flat `false` here would be a conflict rather than a

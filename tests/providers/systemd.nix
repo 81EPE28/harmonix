@@ -142,7 +142,7 @@
       machine.start()
 
       with subtest("systemd came up as pid 1, having been exec'd rather than booted"):
-          # finix-init is what the kernel runs; it execs the argv providers.services.exec names.
+          # finix-init is what the kernel runs; it execs the argv providers.init.exec names.
           # So systemd is pid 1 by exec, and a systemd which objected to that would not get here.
           machine.wait_until_succeeds("systemctl is-system-running --wait || true", timeout=120)
           machine.succeed("test \"$(readlink /proc/1/exe | grep -c systemd)\" = 1")

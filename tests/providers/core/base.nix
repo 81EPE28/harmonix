@@ -18,7 +18,17 @@
   # finit is in the default module set; the other three are opted into by name
   imports = lib.optional (backend != "finit") modules.${backend};
 
-  providers.services.backend = backend;
+  # sinit and nxinit are inits; their `enable` also selects finix-rc
+  ${backend}.enable = lib.mkIf (lib.elem backend [
+    "sinit"
+    "nxinit"
+  ]) true;
+  providers.services.backend = lib.mkIf (
+    !lib.elem backend [
+      "sinit"
+      "nxinit"
+    ]
+  ) backend;
 
   # a device manager, which every one of these needs and none of them has to describe: the
   # module emits contract units, so this is the same daemon on all four.
