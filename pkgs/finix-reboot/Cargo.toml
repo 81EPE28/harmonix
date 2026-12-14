@@ -1,0 +1,15 @@
+[package]
+name = "finix-reboot"
+version = "0.1.0"
+edition = "2021"
+description = "sync, then reboot or power off: the last step of a minimal PID 1's shutdown"
+license = "MIT"
+
+[dependencies]
+libc = "0.2"
+
+[profile.release]
+panic = "abort"
+opt-level = "s"
+lto = true
+strip = "symbols"

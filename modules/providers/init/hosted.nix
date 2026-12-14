@@ -21,7 +21,7 @@ let
     else
       throw message;
 
-  finixRc = lib.getExe (pkgs.callPackage ../../../pkgs/finix-rc { });
+  finixReboot = lib.getExe (pkgs.callPackage ../../../pkgs/finix-reboot { });
 in
 {
   rcinit = pkgs.writeShellScript "rc.init" ''
@@ -30,7 +30,7 @@ in
 
   rcshutdown = pkgs.writeShellScript "rc.shutdown" ''
     ${hosted.stop}
-    exec ${finixRc} reboot "$1"
+    exec ${finixReboot} "$1"
   '';
 
   # every hosting init asserts this
