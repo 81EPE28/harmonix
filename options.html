@@ -16852,12 +16852,9 @@
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Extra binary formats to register with the kernel, each mapping a way of recognising a
-binary onto the interpreter which should run it.</p>
-<p>Note that nixos' <code class="nixos-option">boot.binfmt.emulatedSystems</code> has no counterpart here: it is
-a convenience which derives qemu registrations from a list of systems, and deriving
-them is the part this module leaves to whoever wants it. A qemu interpreter named
-here works exactly as any other does.</p>
+  <div class="option-description"><html><head></head><body><p>Binary formats to register with the kernel, each mapping a way of recognising a binary
+to the interpreter that runs it.</p>
+<p>There is no <code>boot.binfmt.emulatedSystems</code>; register qemu interpreters here directly.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>attribute set of (submodule)</code></dd>

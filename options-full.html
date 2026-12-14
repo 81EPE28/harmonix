@@ -16852,12 +16852,9 @@
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Extra binary formats to register with the kernel, each mapping a way of recognising a
-binary onto the interpreter which should run it.</p>
-<p>Note that nixos' <code class="nixos-option">boot.binfmt.emulatedSystems</code> has no counterpart here: it is
-a convenience which derives qemu registrations from a list of systems, and deriving
-them is the part this module leaves to whoever wants it. A qemu interpreter named
-here works exactly as any other does.</p>
+  <div class="option-description"><html><head></head><body><p>Binary formats to register with the kernel, each mapping a way of recognising a binary
+to the interpreter that runs it.</p>
+<p>There is no <code>boot.binfmt.emulatedSystems</code>; register qemu interpreters here directly.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>attribute set of (submodule)</code></dd>
@@ -30838,10 +30835,7 @@ already has one.</p>
     <span class="copy-feedback">Link copied!</span>
   </h3>
   <div class="option-description"><html><head></head><body><p>The platform this machine runs on.</p>
-<p>A fact about the machine rather than about the package set, which is
-what lets it be checked: when a package set is also handed in, an
-assertion compares the two rather than trusting that whoever built it
-chose the same answer.</p>
+<p>When <a class="option-reference" href="options.html#option-nixpkgs.pkgs"><code class="nixos-option">nixpkgs.pkgs</code></a> is set, an assertion checks it matches.</p>
 <p>To cross-compile, set <a class="option-reference" href="options.html#option-nixpkgs.buildPlatform"><code class="nixos-option">nixpkgs.buildPlatform</code></a> as well.</p>
 </body></html></div>
   <dl class="option-details">
@@ -30860,12 +30854,7 @@ chose the same answer.</p>
     <span class="copy-feedback">Link copied!</span>
   </h3>
   <div class="option-description"><html><head></head><body><p>Overlays to apply to the package set every module sees as <code>pkgs</code>.</p>
-<p>A module needing a package nixpkgs does not have - or a different build
-of one it does - says so here, rather than the caller having to know
-what every module on the machine will want. Unlike the options above
-these apply either way: to a set built here, and to one handed in
-through <a class="option-reference" href="options.html#option-nixpkgs.pkgs"><code class="nixos-option">nixpkgs.pkgs</code></a>, where they are appended after whatever
-it already carries.</p>
+<p>These apply both to a set built here and to one from <a class="option-reference" href="options.html#option-nixpkgs.pkgs"><code class="nixos-option">nixpkgs.pkgs</code></a>.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>list of (nixpkgs overlay)</code></dd>
@@ -30886,10 +30875,8 @@ it already carries.</p>
   </h3>
   <div class="option-description"><html><head></head><body><p>A package set to use as-is, instead of one built here from
 <a class="option-reference" href="options.html#option-nixpkgs.source"><code class="nixos-option">nixpkgs.source</code></a> and <a class="option-reference" href="options.html#option-nixpkgs.hostPlatform"><code class="nixos-option">nixpkgs.hostPlatform</code></a>.</p>
-<p>Setting this makes <a class="option-reference" href="options.html#option-nixpkgs.config"><code class="nixos-option">nixpkgs.config</code></a>, <a class="option-reference" href="options.html#option-nixpkgs.hostPlatform"><code class="nixos-option">nixpkgs.hostPlatform</code></a>
-and <a class="option-reference" href="options.html#option-nixpkgs.buildPlatform"><code class="nixos-option">nixpkgs.buildPlatform</code></a> inert: they describe how to build a
-package set, and this one is already built. <a class="option-reference" href="options.html#option-nixpkgs.overlays"><code class="nixos-option">nixpkgs.overlays</code></a>
-still apply, because a built set can be extended.</p>
+<p>Setting this ignores <a class="option-reference" href="options.html#option-nixpkgs.config"><code class="nixos-option">nixpkgs.config</code></a>, <a class="option-reference" href="options.html#option-nixpkgs.hostPlatform"><code class="nixos-option">nixpkgs.hostPlatform</code></a> and
+<a class="option-reference" href="options.html#option-nixpkgs.buildPlatform"><code class="nixos-option">nixpkgs.buildPlatform</code></a>. <a class="option-reference" href="options.html#option-nixpkgs.overlays"><code class="nixos-option">nixpkgs.overlays</code></a> still apply.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>An evaluation of Nixpkgs; the top level attribute set of packages</code></dd>
@@ -34279,10 +34266,8 @@ and the permissions will be set to TTYPERM.</p>
     <span class="copy-feedback">Link copied!</span>
   </h3>
   <div class="option-description"><html><head></head><body><p>A pattern limiting which PKCS#11 or FIDO libraries <code>ssh-add -s</code> may load into the
-agent, as <code>ssh-agent -P</code> takes it. Null leaves ssh-agent's own default, which permits
-nothing but its compiled-in paths.</p>
-<p>Not needed for a FIDO token through <code>ssh-add -K</code>: that goes through the agent's
-built-in security-key support rather than a loaded provider.</p>
+agent, as <code>ssh-agent -P</code> takes it. Null keeps ssh-agent's default.</p>
+<p>Not needed for FIDO keys added with <code>ssh-add -K</code>.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>null or absolute path</code></dd>
@@ -34323,18 +34308,9 @@ null to keep keys until the session ends.</p>
   </h3>
   <div class="option-description"><html><head></head><body><p>A program which prompts for a passphrase or a token's PIN, exported as
 <code class="env-var">SSH_ASKPASS</code>, or null to leave it unset.</p>
-<p>Only reached when there is no terminal to ask on. ssh prompts on the tty whenever it
-has one - the test is <code>isatty(stdin)</code>, not whether a display is set - so somebody
-running <code>ssh-add</code> in a terminal never gets here, on X11 or Wayland or neither.</p>
-<p>What does get here is a prompt with stdin redirected: a unit, a hook, an editor's git
-integration, anything run without a controlling terminal. With this null such a prompt
-cannot be answered at all, because the openssh package ships no askpass of its own and
-the compiled-in default does not exist:</p>
-<pre><code>ssh_askpass: exec(.../libexec/ssh-askpass): No such file or directory
-</code></pre>
-<p><code class="env-var">SSH_ASKPASS_REQUIRE</code> is the other half of this and is left to the environment:
-<code>force</code> uses the program even when there is a tty, <code>never</code> refuses it even when there
-is not.</p>
+<p>Only used without a terminal: ssh prompts on the tty if stdin is one. Without this, a
+prompt from a unit, hook or editor cannot be answered, as openssh ships no askpass.</p>
+<p><code class="env-var">SSH_ASKPASS_REQUIRE</code> is left to the environment.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>null or string</code></dd>
@@ -34353,9 +34329,8 @@ is not.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Lines placed at the top of <code class="file-path">/etc/ssh/ssh_config</code>, before the generated
-<code>Host *</code> block - which is what makes them override it. ssh takes the first value it
-finds for an option, so anything after that block cannot change it.</p>
+  <div class="option-description"><html><head></head><body><p>Lines placed before the generated <code>Host *</code> block. ssh uses the first value it finds,
+so these override it.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>strings concatenated with "\n"</code></dd>
@@ -34373,8 +34348,6 @@ finds for an option, so anything after that block cannot change it.</p>
     <span class="copy-feedback">Link copied!</span>
   </h3>
   <div class="option-description"><html><head></head><body><p>The system-wide known hosts, written to <code class="file-path">/etc/ssh/ssh_known_hosts</code>.</p>
-<p>Knowing a host's key ahead of time is what makes the first connection to it meaningful:
-without it ssh asks, and a script answering that question is answering it blind.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>attribute set of (submodule)</code></dd>
@@ -34447,8 +34420,7 @@ in here by default; setting this explicitly drops that, and
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>The key itself: a type and a key, with no host names in front of it -
-<code>ssh-keyscan</code> prints them with, so the names have to come off.</p>
+  <div class="option-description"><html><head></head><body><p>The key: its type and value, without the host names <code>ssh-keyscan</code> prints.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>null or string</code></dd>
@@ -34467,8 +34439,7 @@ in here by default; setting this explicitly drops that, and
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>A file holding that same thing, read at build time. One key only; a host with
-several wants an entry each, or <a class="option-reference" href="options.html#option-programs.ssh.knownHostsFiles"><code class="nixos-option">programs.ssh.knownHostsFiles</code></a>.</p>
+  <div class="option-description"><html><head></head><body><p>A file holding the same, read at build time. One key only.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>null or absolute path</code></dd>
@@ -34485,9 +34456,8 @@ several wants an entry each, or <a class="option-reference" href="options.html#o
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Further known-hosts files, named in <code>GlobalKnownHostsFile</code> after
-<code class="file-path">/etc/ssh/ssh_known_hosts</code>. For a host with several keys, where
-<code class="nixos-option">knownHosts</code> takes one each.</p>
+  <div class="option-description"><html><head></head><body><p>Further known-hosts files, read after <code class="file-path">/etc/ssh/ssh_known_hosts</code>. Useful for
+hosts with several keys.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>list of absolute path</code></dd>
@@ -34506,8 +34476,7 @@ several wants an entry each, or <a class="option-reference" href="options.html#o
   </h3>
   <div class="option-description"><html><head></head><body><p>ssh_config(5) options, written into the <code>Host *</code> block. A bool becomes <code>yes</code>/<code>no</code>, a
 list becomes the comma-separated form those options take, and null drops the key.</p>
-<p>Per-host blocks go in <code class="nixos-option">extraConfig</code>, since a <code>Host</code> pattern is structure rather
-than a key and a value.</p>
+<p>Per-host blocks go in <code class="nixos-option">extraConfig</code>.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>attribute set of (null or boolean or signed integer or string or list of string)</code></dd>
@@ -34527,14 +34496,9 @@ than a key and a value.</p>
     <span class="copy-feedback">Link copied!</span>
   </h3>
   <div class="option-description"><html><head></head><body><p>Whether to run <code>ssh-agent</code> in each normal user's session.</p>
-<p>The agent listens on <code class="file-path">$XDG_RUNTIME_DIR/ssh-agent</code> and
-<code class="env-var">SSH_AUTH_SOCK</code> is exported into the session, so everything started by it -
-including a terminal which proxies the agent onward - finds the same one.</p>
-<p>One agent per session rather than per user, which is what this contract can express:
-the tree is started by the session and stops with it, so the keys do not outlive a
-logout. That is the behaviour wanted from an agent holding a hardware token.</p>
-<p>Independent of <a class="option-reference" href="options.html#option-programs.ssh.enable"><code class="nixos-option">programs.ssh.enable</code></a>, which is about the client's
-configuration file; this is about a daemon.</p>
+<p>The agent listens on <code class="file-path">$XDG_RUNTIME_DIR/ssh-agent</code>, and <code class="env-var">SSH_AUTH_SOCK</code> is
+exported into the session. It starts and stops with the session, so keys do not outlive
+a logout. Independent of <a class="option-reference" href="options.html#option-programs.ssh.enable"><code class="nixos-option">programs.ssh.enable</code></a>.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
@@ -41892,10 +41856,10 @@ automatically included.</p>
     <span class="copy-feedback">Link copied!</span>
   </h3>
   <div class="option-description"><html><head></head><body><p>How <a class="option-reference" href="options.html#option-services.getty.package"><code class="nixos-option">services.getty.package</code></a> is invoked: <code>"agetty"</code>, <code>"busybox"</code>, or a function
-from <code>{ device, login, autologin, extraArgs }</code> to its argument list. It has to match the
-package - a busybox <code>getty</code> handed agetty's flags refuses them and respawns forever.</p>
-<p><code>autologin</code> is a user name or <code>null</code>; a getty which cannot log anyone in without a prompt
-should throw when it is set.</p>
+from <code>{ device, login, autologin, extraArgs }</code> to its argument list. Must match the
+package.</p>
+<p><code>autologin</code> is a user name or <code>null</code>. A getty without autologin should throw when it is
+set.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>(function that evaluates to a(n) list of string) or (one of "agetty", "busybox") convertible to it</code></dd>
@@ -41914,14 +41878,8 @@ should throw when it is set.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>A user to log in as on the first of <code class="nixos-option">ttys</code>, with no password asked for.</p>
-<p>The terminal is claimed the way anything else claims one: by defining it, at normal
-priority, over the <code>mkDefault</code> prompt this module offers on every tty in the list. A
-display manager which wants that same terminal still wins in the ordinary way, by
-saying so - nothing about it is special.</p>
-<p>Anyone who can open the lid gets that user's session. That is what it is for, and it
-is the whole of the security model around it: set it only where physical access to the
-machine is already the boundary.</p>
+  <div class="option-description"><html><head></head><body><p>A user to log in as on the first of <code class="nixos-option">ttys</code>, with no password.</p>
+<p>Anyone with physical access gets that user's session.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>null or string</code></dd>
@@ -41958,12 +41916,8 @@ machine is already the boundary.</p>
     <span class="copy-feedback">Link copied!</span>
   </h3>
   <div class="option-description"><html><head></head><body><p>The list of tty devices on which to start a login prompt.</p>
-<p>Each is the unit <code>tty-&lt;device&gt;</code>, and that name is how a terminal is claimed. The prompt's
-command, description and <code>requires</code> are set at <code>mkDefault</code>, so a display manager or an
-autologin which wants the same device defines <code>tty-&lt;device&gt;</code> with its own command and
-wins; two of them wanting one device is a merge conflict which names both. Anything
-which runs on a terminal should use the same name, whether or not this module is
-enabled, or it will hold the device at the same time as a getty does.</p>
+<p>Each is the unit <code>tty-&lt;device&gt;</code>, defined at <code>mkDefault</code>. Anything else that runs on a
+terminal, such as a display manager, claims it by defining that unit.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>list of string</code></dd>
@@ -42546,13 +42500,11 @@ for monitoring, configuring and overclocking GPUs.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p><code>lact</code> configuration, written to <code class="file-path">/etc/lact/config.yaml</code>. The
-readable way to arrive at a value is to leave this empty, set what you
-want in the GUI, and look at the file it wrote.</p>
+  <div class="option-description"><html><head></head><body><p><code>lact</code> configuration, written to <code class="file-path">/etc/lact/config.yaml</code>. To find values, leave
+this empty, set them in the GUI and read the file.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>Setting anything here makes that file a symlink into the store, so the
-daemon can no longer write to it and the GUI can no longer change these.</p>
+<p>Setting anything here makes the file read-only, so the GUI cannot change it.</p>
 </div>
 </body></html></div>
   <dl class="option-details">
@@ -43420,9 +43372,8 @@ them goes elsewhere.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>How many jobs this machine takes at once. The machine enforces its own limit
-regardless; saying it here is what lets a scheduler distribute sensibly
-without work-stealing.</p>
+  <div class="option-description"><html><head></head><body><p>How many jobs this machine takes at once, for scheduling. The machine enforces
+its own limit regardless.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>signed integer</code></dd>
@@ -44937,12 +44888,9 @@ value).  By default, this is all users in the <code>wheel</code> group.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Whether to run a polkit authentication agent in every user's session tree - each user
-with <a class="option-reference" href="options.html#option-providers.services.users"><code class="nixos-option">providers.services.users</code></a> declared.</p>
-<p>Without one a polkit question has nobody to ask, and an action that would prompt fails
-instead. The agent shows a dialog, so it has to be inside a graphical session and on its
-bus, which is why it is a user unit and not a system one: it starts with whichever
-session runs the session launcher, and so assumes that session is graphical.</p>
+  <div class="option-description"><html><head></head><body><p>Whether to run a polkit authentication agent in each user's session tree (users with
+<a class="option-reference" href="options.html#option-providers.services.users"><code class="nixos-option">providers.services.users</code></a>). Without one, actions that need a password fail.</p>
+<p>The agent shows a dialog, so it assumes the session is graphical.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
@@ -49213,11 +49161,8 @@ activation.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Configuration to add to the machine when it is built as a virtual machine, and to no
-other build of it.</p>
-<p>The place to put whatever a machine needs in order to be worth running in qemu but has no
-business carrying on real hardware - more memory, a mount the test wants to exist, a
-service turned off because the hardware it drives is not there:</p>
+  <div class="option-description"><html><head></head><body><p>Configuration added only when the machine is built as a virtual machine, e.g. more memory
+or a stand-in for a disk:</p>
 <html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(171,178,191);">virtualisation</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(97,175,239);">vmVariant</span>&nbsp;<span style="color:rgb(171,178,191);">=</span>&nbsp;<span style="color:rgb(132,139,152);">{</span><br>&nbsp;&nbsp;<span style="color:rgb(86,182,194);">virtualisation</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(86,182,194);">memorySize</span>&nbsp;<span style="color:rgb(171,178,191);">=</span>&nbsp;<span style="color:rgb(209,154,102);">8192</span><span style="color:rgb(132,139,152);">;</span><br>&nbsp;&nbsp;<span style="color:rgb(86,182,194);">virtualisation</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(86,182,194);">fileSystems</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">/persistent</span><span style="color:rgb(152,195,121);">"</span>&nbsp;<span style="color:rgb(171,178,191);">=</span>&nbsp;<span style="color:rgb(132,139,152);">{</span><br>&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(86,182,194);">device</span>&nbsp;<span style="color:rgb(171,178,191);">=</span>&nbsp;<span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">tmpfs</span><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(132,139,152);">;</span><br>&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(86,182,194);">fsType</span>&nbsp;<span style="color:rgb(171,178,191);">=</span>&nbsp;<span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">tmpfs</span><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(132,139,152);">;</span><br>&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(86,182,194);">neededForBoot</span>&nbsp;<span style="color:rgb(171,178,191);">=</span>&nbsp;<span style="color:rgb(209,154,102);">true</span><span style="color:rgb(132,139,152);">;</span><br>&nbsp;&nbsp;<span style="color:rgb(132,139,152);">}</span><span style="color:rgb(132,139,152);">;</span><br><span style="color:rgb(132,139,152);">}</span><span style="color:rgb(132,139,152);">;</span><br></code></pre></body></html>
 </body></html></div>
   <dl class="option-details">
@@ -49414,10 +49359,7 @@ specifications</a> for more information.</p>
   </h3>
   <div class="option-description"><html><head></head><body><p>Which backend implements which portal interface, as
 <span class="manpage-reference">portals.conf(5)</span>.</p>
-<p>Installing a backend says it exists; this says when to use it. With one
-backend the question does not arise - with two that implement the same
-interface, <code>xdg-desktop-portal</code> picks between them by a rule nobody wants
-to depend on, so it has to be told.</p>
+<p>Needed when two backends implement the same interface.</p>
 <p>Each attribute becomes a file under
 <code class="file-path">/etc/xdg/xdg-desktop-portal</code>: <code>common</code> becomes
 <code class="file-path">portals.conf</code>, and any other name becomes

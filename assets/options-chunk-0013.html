@@ -868,10 +868,10 @@ automatically included.</p>
     <span class="copy-feedback">Link copied!</span>
   </h3>
   <div class="option-description"><html><head></head><body><p>How <a class="option-reference" href="options.html#option-services.getty.package"><code class="nixos-option">services.getty.package</code></a> is invoked: <code>"agetty"</code>, <code>"busybox"</code>, or a function
-from <code>{ device, login, autologin, extraArgs }</code> to its argument list. It has to match the
-package - a busybox <code>getty</code> handed agetty's flags refuses them and respawns forever.</p>
-<p><code>autologin</code> is a user name or <code>null</code>; a getty which cannot log anyone in without a prompt
-should throw when it is set.</p>
+from <code>{ device, login, autologin, extraArgs }</code> to its argument list. Must match the
+package.</p>
+<p><code>autologin</code> is a user name or <code>null</code>. A getty without autologin should throw when it is
+set.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>(function that evaluates to a(n) list of string) or (one of "agetty", "busybox") convertible to it</code></dd>
@@ -890,14 +890,8 @@ should throw when it is set.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>A user to log in as on the first of <code class="nixos-option">ttys</code>, with no password asked for.</p>
-<p>The terminal is claimed the way anything else claims one: by defining it, at normal
-priority, over the <code>mkDefault</code> prompt this module offers on every tty in the list. A
-display manager which wants that same terminal still wins in the ordinary way, by
-saying so - nothing about it is special.</p>
-<p>Anyone who can open the lid gets that user's session. That is what it is for, and it
-is the whole of the security model around it: set it only where physical access to the
-machine is already the boundary.</p>
+  <div class="option-description"><html><head></head><body><p>A user to log in as on the first of <code class="nixos-option">ttys</code>, with no password.</p>
+<p>Anyone with physical access gets that user's session.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>null or string</code></dd>
@@ -934,12 +928,8 @@ machine is already the boundary.</p>
     <span class="copy-feedback">Link copied!</span>
   </h3>
   <div class="option-description"><html><head></head><body><p>The list of tty devices on which to start a login prompt.</p>
-<p>Each is the unit <code>tty-&lt;device&gt;</code>, and that name is how a terminal is claimed. The prompt's
-command, description and <code>requires</code> are set at <code>mkDefault</code>, so a display manager or an
-autologin which wants the same device defines <code>tty-&lt;device&gt;</code> with its own command and
-wins; two of them wanting one device is a merge conflict which names both. Anything
-which runs on a terminal should use the same name, whether or not this module is
-enabled, or it will hold the device at the same time as a getty does.</p>
+<p>Each is the unit <code>tty-&lt;device&gt;</code>, defined at <code>mkDefault</code>. Anything else that runs on a
+terminal, such as a display manager, claims it by defining that unit.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>list of string</code></dd>
@@ -1522,13 +1512,11 @@ for monitoring, configuring and overclocking GPUs.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p><code>lact</code> configuration, written to <code class="file-path">/etc/lact/config.yaml</code>. The
-readable way to arrive at a value is to leave this empty, set what you
-want in the GUI, and look at the file it wrote.</p>
+  <div class="option-description"><html><head></head><body><p><code>lact</code> configuration, written to <code class="file-path">/etc/lact/config.yaml</code>. To find values, leave
+this empty, set them in the GUI and read the file.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>Setting anything here makes that file a symlink into the store, so the
-daemon can no longer write to it and the GUI can no longer change these.</p>
+<p>Setting anything here makes the file read-only, so the GUI cannot change it.</p>
 </div>
 </body></html></div>
   <dl class="option-details">

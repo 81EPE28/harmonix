@@ -838,10 +838,7 @@ already has one.</p>
     <span class="copy-feedback">Link copied!</span>
   </h3>
   <div class="option-description"><html><head></head><body><p>The platform this machine runs on.</p>
-<p>A fact about the machine rather than about the package set, which is
-what lets it be checked: when a package set is also handed in, an
-assertion compares the two rather than trusting that whoever built it
-chose the same answer.</p>
+<p>When <a class="option-reference" href="options.html#option-nixpkgs.pkgs"><code class="nixos-option">nixpkgs.pkgs</code></a> is set, an assertion checks it matches.</p>
 <p>To cross-compile, set <a class="option-reference" href="options.html#option-nixpkgs.buildPlatform"><code class="nixos-option">nixpkgs.buildPlatform</code></a> as well.</p>
 </body></html></div>
   <dl class="option-details">
@@ -860,12 +857,7 @@ chose the same answer.</p>
     <span class="copy-feedback">Link copied!</span>
   </h3>
   <div class="option-description"><html><head></head><body><p>Overlays to apply to the package set every module sees as <code>pkgs</code>.</p>
-<p>A module needing a package nixpkgs does not have - or a different build
-of one it does - says so here, rather than the caller having to know
-what every module on the machine will want. Unlike the options above
-these apply either way: to a set built here, and to one handed in
-through <a class="option-reference" href="options.html#option-nixpkgs.pkgs"><code class="nixos-option">nixpkgs.pkgs</code></a>, where they are appended after whatever
-it already carries.</p>
+<p>These apply both to a set built here and to one from <a class="option-reference" href="options.html#option-nixpkgs.pkgs"><code class="nixos-option">nixpkgs.pkgs</code></a>.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>list of (nixpkgs overlay)</code></dd>
@@ -886,10 +878,8 @@ it already carries.</p>
   </h3>
   <div class="option-description"><html><head></head><body><p>A package set to use as-is, instead of one built here from
 <a class="option-reference" href="options.html#option-nixpkgs.source"><code class="nixos-option">nixpkgs.source</code></a> and <a class="option-reference" href="options.html#option-nixpkgs.hostPlatform"><code class="nixos-option">nixpkgs.hostPlatform</code></a>.</p>
-<p>Setting this makes <a class="option-reference" href="options.html#option-nixpkgs.config"><code class="nixos-option">nixpkgs.config</code></a>, <a class="option-reference" href="options.html#option-nixpkgs.hostPlatform"><code class="nixos-option">nixpkgs.hostPlatform</code></a>
-and <a class="option-reference" href="options.html#option-nixpkgs.buildPlatform"><code class="nixos-option">nixpkgs.buildPlatform</code></a> inert: they describe how to build a
-package set, and this one is already built. <a class="option-reference" href="options.html#option-nixpkgs.overlays"><code class="nixos-option">nixpkgs.overlays</code></a>
-still apply, because a built set can be extended.</p>
+<p>Setting this ignores <a class="option-reference" href="options.html#option-nixpkgs.config"><code class="nixos-option">nixpkgs.config</code></a>, <a class="option-reference" href="options.html#option-nixpkgs.hostPlatform"><code class="nixos-option">nixpkgs.hostPlatform</code></a> and
+<a class="option-reference" href="options.html#option-nixpkgs.buildPlatform"><code class="nixos-option">nixpkgs.buildPlatform</code></a>. <a class="option-reference" href="options.html#option-nixpkgs.overlays"><code class="nixos-option">nixpkgs.overlays</code></a> still apply.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>An evaluation of Nixpkgs; the top level attribute set of packages</code></dd>

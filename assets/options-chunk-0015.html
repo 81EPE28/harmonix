@@ -146,12 +146,9 @@ value).  By default, this is all users in the <code>wheel</code> group.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Whether to run a polkit authentication agent in every user's session tree - each user
-with <a class="option-reference" href="options.html#option-providers.services.users"><code class="nixos-option">providers.services.users</code></a> declared.</p>
-<p>Without one a polkit question has nobody to ask, and an action that would prompt fails
-instead. The agent shows a dialog, so it has to be inside a graphical session and on its
-bus, which is why it is a user unit and not a system one: it starts with whichever
-session runs the session launcher, and so assumes that session is graphical.</p>
+  <div class="option-description"><html><head></head><body><p>Whether to run a polkit authentication agent in each user's session tree (users with
+<a class="option-reference" href="options.html#option-providers.services.users"><code class="nixos-option">providers.services.users</code></a>). Without one, actions that need a password fail.</p>
+<p>The agent shows a dialog, so it assumes the session is graphical.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>

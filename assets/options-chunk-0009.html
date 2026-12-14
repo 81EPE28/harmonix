@@ -555,10 +555,8 @@ and the permissions will be set to TTYPERM.</p>
     <span class="copy-feedback">Link copied!</span>
   </h3>
   <div class="option-description"><html><head></head><body><p>A pattern limiting which PKCS#11 or FIDO libraries <code>ssh-add -s</code> may load into the
-agent, as <code>ssh-agent -P</code> takes it. Null leaves ssh-agent's own default, which permits
-nothing but its compiled-in paths.</p>
-<p>Not needed for a FIDO token through <code>ssh-add -K</code>: that goes through the agent's
-built-in security-key support rather than a loaded provider.</p>
+agent, as <code>ssh-agent -P</code> takes it. Null keeps ssh-agent's default.</p>
+<p>Not needed for FIDO keys added with <code>ssh-add -K</code>.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>null or absolute path</code></dd>
@@ -599,18 +597,9 @@ null to keep keys until the session ends.</p>
   </h3>
   <div class="option-description"><html><head></head><body><p>A program which prompts for a passphrase or a token's PIN, exported as
 <code class="env-var">SSH_ASKPASS</code>, or null to leave it unset.</p>
-<p>Only reached when there is no terminal to ask on. ssh prompts on the tty whenever it
-has one - the test is <code>isatty(stdin)</code>, not whether a display is set - so somebody
-running <code>ssh-add</code> in a terminal never gets here, on X11 or Wayland or neither.</p>
-<p>What does get here is a prompt with stdin redirected: a unit, a hook, an editor's git
-integration, anything run without a controlling terminal. With this null such a prompt
-cannot be answered at all, because the openssh package ships no askpass of its own and
-the compiled-in default does not exist:</p>
-<pre><code>ssh_askpass: exec(.../libexec/ssh-askpass): No such file or directory
-</code></pre>
-<p><code class="env-var">SSH_ASKPASS_REQUIRE</code> is the other half of this and is left to the environment:
-<code>force</code> uses the program even when there is a tty, <code>never</code> refuses it even when there
-is not.</p>
+<p>Only used without a terminal: ssh prompts on the tty if stdin is one. Without this, a
+prompt from a unit, hook or editor cannot be answered, as openssh ships no askpass.</p>
+<p><code class="env-var">SSH_ASKPASS_REQUIRE</code> is left to the environment.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>null or string</code></dd>
@@ -629,9 +618,8 @@ is not.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Lines placed at the top of <code class="file-path">/etc/ssh/ssh_config</code>, before the generated
-<code>Host *</code> block - which is what makes them override it. ssh takes the first value it
-finds for an option, so anything after that block cannot change it.</p>
+  <div class="option-description"><html><head></head><body><p>Lines placed before the generated <code>Host *</code> block. ssh uses the first value it finds,
+so these override it.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>strings concatenated with "\n"</code></dd>
@@ -649,8 +637,6 @@ finds for an option, so anything after that block cannot change it.</p>
     <span class="copy-feedback">Link copied!</span>
   </h3>
   <div class="option-description"><html><head></head><body><p>The system-wide known hosts, written to <code class="file-path">/etc/ssh/ssh_known_hosts</code>.</p>
-<p>Knowing a host's key ahead of time is what makes the first connection to it meaningful:
-without it ssh asks, and a script answering that question is answering it blind.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>attribute set of (submodule)</code></dd>
@@ -723,8 +709,7 @@ in here by default; setting this explicitly drops that, and
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>The key itself: a type and a key, with no host names in front of it -
-<code>ssh-keyscan</code> prints them with, so the names have to come off.</p>
+  <div class="option-description"><html><head></head><body><p>The key: its type and value, without the host names <code>ssh-keyscan</code> prints.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>null or string</code></dd>
@@ -743,8 +728,7 @@ in here by default; setting this explicitly drops that, and
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>A file holding that same thing, read at build time. One key only; a host with
-several wants an entry each, or <a class="option-reference" href="options.html#option-programs.ssh.knownHostsFiles"><code class="nixos-option">programs.ssh.knownHostsFiles</code></a>.</p>
+  <div class="option-description"><html><head></head><body><p>A file holding the same, read at build time. One key only.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>null or absolute path</code></dd>
@@ -761,9 +745,8 @@ several wants an entry each, or <a class="option-reference" href="options.html#o
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Further known-hosts files, named in <code>GlobalKnownHostsFile</code> after
-<code class="file-path">/etc/ssh/ssh_known_hosts</code>. For a host with several keys, where
-<code class="nixos-option">knownHosts</code> takes one each.</p>
+  <div class="option-description"><html><head></head><body><p>Further known-hosts files, read after <code class="file-path">/etc/ssh/ssh_known_hosts</code>. Useful for
+hosts with several keys.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>list of absolute path</code></dd>
@@ -782,8 +765,7 @@ several wants an entry each, or <a class="option-reference" href="options.html#o
   </h3>
   <div class="option-description"><html><head></head><body><p>ssh_config(5) options, written into the <code>Host *</code> block. A bool becomes <code>yes</code>/<code>no</code>, a
 list becomes the comma-separated form those options take, and null drops the key.</p>
-<p>Per-host blocks go in <code class="nixos-option">extraConfig</code>, since a <code>Host</code> pattern is structure rather
-than a key and a value.</p>
+<p>Per-host blocks go in <code class="nixos-option">extraConfig</code>.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>attribute set of (null or boolean or signed integer or string or list of string)</code></dd>
@@ -803,14 +785,9 @@ than a key and a value.</p>
     <span class="copy-feedback">Link copied!</span>
   </h3>
   <div class="option-description"><html><head></head><body><p>Whether to run <code>ssh-agent</code> in each normal user's session.</p>
-<p>The agent listens on <code class="file-path">$XDG_RUNTIME_DIR/ssh-agent</code> and
-<code class="env-var">SSH_AUTH_SOCK</code> is exported into the session, so everything started by it -
-including a terminal which proxies the agent onward - finds the same one.</p>
-<p>One agent per session rather than per user, which is what this contract can express:
-the tree is started by the session and stops with it, so the keys do not outlive a
-logout. That is the behaviour wanted from an agent holding a hardware token.</p>
-<p>Independent of <a class="option-reference" href="options.html#option-programs.ssh.enable"><code class="nixos-option">programs.ssh.enable</code></a>, which is about the client's
-configuration file; this is about a daemon.</p>
+<p>The agent listens on <code class="file-path">$XDG_RUNTIME_DIR/ssh-agent</code>, and <code class="env-var">SSH_AUTH_SOCK</code> is
+exported into the session. It starts and stops with the session, so keys do not outlive
+a logout. Independent of <a class="option-reference" href="options.html#option-programs.ssh.enable"><code class="nixos-option">programs.ssh.enable</code></a>.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
