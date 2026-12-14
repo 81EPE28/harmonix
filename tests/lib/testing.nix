@@ -124,6 +124,8 @@ in
     programs.ifupdown-ng.auto = [ "eth0" ];
     programs.ifupdown-ng.iface.eth0 = {
       address = "${nodeIp}/24";
+      # a default route, so network-online completes
+      gateway = "192.168.1.254";
     };
   };
 }
