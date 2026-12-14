@@ -1,24 +1,15 @@
-//! `PARTUUID=` to a device node, with no udev and no blkid.
+//! `PARTUUID=` to a device node, by reading partition tables (no udev or blkid).
 //!
-//! On the direct path a block device is named by its PARTUUID and nothing else: a device node is
-//! the order the disks were found in this boot, and NVMe drives trade names between boots. The
-//! kernel resolves `root=PARTUUID=` itself, but mount(2) takes a path, so every other partition
-//! finix-init mounts has to be found the way the kernel finds that one - by reading the partition
-//! tables.
-//!
-//! GPT, and MBR's `SSSSSSSS-PP` form, which is the disk signature and the partition's number. The
-//! number is also what the kernel calls the partition, so finding it is a matter of finding the
-//! disk and then its child with that number in sysfs.
+//! mount(2) needs a path, and device names can change between boots. Handles GPT, and MBR's
+//! `SSSSSSSS-PP` (disk signature and partition number).
 
 use std::fs::{self, File};
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-/// Which partition of a disk a PARTUUID names, read from the disk's first sectors.
-///
-/// `read_at(offset, len)` reads from the disk; `sector` is its logical block size, which is where
-/// the GPT header sits and the unit its LBAs are counted in.
+/// Which partition of a disk a PARTUUID names. `read_at(offset, len)` reads the disk; `sector`
+/// is its logical block size.
 fn partition_number(
     want: &str,
     sector: u64,
@@ -83,9 +74,7 @@ fn guid(b: &[u8]) -> String {
     )
 }
 
-/// The device node of partition `number` of `disk`, by its own entry in sysfs rather than by
-/// spelling the name: `sda` + `1` is `sda1`, `nvme0n1` + `1` is `nvme0n1p1`, and sysfs already
-/// knows which.
+/// The node of partition `number` of `disk`, from sysfs (`sda1`, `nvme0n1p1`).
 fn child_named(disk: &Path, number: u32) -> Option<PathBuf> {
     for entry in fs::read_dir(disk).ok()?.flatten() {
         let Ok(n) = fs::read_to_string(entry.path().join("partition")) else {
@@ -130,10 +119,8 @@ fn scan(uuid: &str) -> Option<PathBuf> {
     None
 }
 
-/// The device node for `PARTUUID=<uuid>`, waiting a while for it to appear.
-///
-/// A while, because nothing has waited for the disks: the kernel's `rootwait` held the boot until
-/// *its* disk was there, and a second drive on another controller may still be probing.
+/// The device node for `PARTUUID=<uuid>`, waiting for it to appear: `rootwait` only waited
+/// for the root disk.
 pub fn resolve(device: &str) -> Result<String, String> {
     let Some(uuid) = device.strip_prefix("PARTUUID=") else {
         return Ok(device.to_string());

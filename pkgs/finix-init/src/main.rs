@@ -1,18 +1,9 @@
-//! The preamble every finix boot runs before its service manager.
+//! PID 1's preamble on every finix boot: mounts, activation, then exec of the service manager.
 //!
-//! One binary is `boot.init` on both paths. On the finit path stage 1 has already built `/` and
-//! mounted the store, so most of what follows is a no-op and the useful part is activation. With
-//! no initrd the kernel has mounted `/` and exec'd this, and that is the whole of what has
-//! happened: nothing else is mounted, `/etc` does not exist yet, and the configuration the
-//! service manager is about to read is one of the things activation is going to put there.
+//! With an initrd most of it is a no-op. Without one, nothing is mounted and /etc does not exist
+//! yet. It decides from what it finds, not from flags.
 //!
-//! It works out its situation from what it finds rather than from flags, so the same binary
-//! serves both.
-//!
-//! This is PID 1. The kernel treats its death as a panic, so there is no error path that returns:
-//! every failure either continues deliberately or ends in `rescue`, which execs a shell from the
-//! store when the store is reachable and otherwise says so and sleeps. Nothing here spawns except
-//! `activate`, and that is waited on.
+//! Failures either continue or end in `rescue`; PID 1 must not exit.
 
 use std::ffi::OsString;
 use std::fs;
@@ -26,11 +17,7 @@ use rustix::mount::{mount, MountFlags};
 mod partuuid;
 use serde::Deserialize;
 
-/// A message on the console, which is the only place anything can be said this early.
-///
-/// Defined before everything that uses it: `macro_rules!` is textual, so a macro used above its
-/// definition is simply not in scope, and the error says so in terms of the use rather than the
-/// order.
+/// A message on the console. Defined before use, as `macro_rules!` is textual.
 macro_rules! say {
     ($($arg:tt)*) => {{
         let mut err = std::io::stderr();
@@ -41,13 +28,8 @@ macro_rules! say {
 
 
 
-/// What the configuration tells this binary to do, emitted into the toplevel beside `activate`.
-///
-/// Deliberately not `boot.json`: that name is taken by the bootspec, which bootloader installers
-/// parse and which has no business carrying our fields.
-///
-/// Fields are optional wherever a later phase adds one, so a binary from this generation keeps
-/// working against a file from the next and the other way round.
+/// This binary's configuration: `finix-init.json` in the toplevel. Fields added later are
+/// optional, so generations stay compatible.
 #[derive(Deserialize)]
 struct Config {
     #[allow(dead_code)]
@@ -68,13 +50,8 @@ struct Config {
     pre: Vec<PreOp>,
 }
 
-/// What `/` is declared to be, when that differs from what the kernel mounted.
-///
-/// Only meaningful on the direct path. The kernel cannot mount a tmpfs from `root=` - there is no
-/// device to name and nothing to populate it with - so a machine whose `/` is a tmpfs names the
-/// filesystem holding its *store* instead, and arrives here with that mounted at `/`. Turning
-/// that into the declared arrangement is this binary's job, and is the last thing a stage 1 was
-/// still needed for.
+/// What `/` is declared to be, when the kernel could not mount it (a tmpfs root). The kernel
+/// mounts the store's filesystem instead, and this binary pivots.
 #[derive(Deserialize)]
 struct Root {
     #[serde(rename = "fsType")]
@@ -85,15 +62,9 @@ struct Root {
 
 const TMPFS_MAGIC: i64 = 0x0102_1994;
 
-/// Make every mount below `/` private.
-///
-/// `pivot_root` refuses - EINVAL - if the new root or its parent is shared, and what makes them
-/// shared is not anything here: it is whatever the kernel or a previous stage set up. Asking for
-/// private propagation first costs nothing when they already are.
+/// Make every mount below `/` private, which pivot_root requires.
 fn make_root_private() {
-    // `mount_change` rather than `mount`: propagation is its own operation with its own flag set,
-    // not a flag on a mount. Asking for it through MountFlags is a compile error rather than a
-    // silent no-op, which is the good outcome.
+    // propagation is set with `mount_change`, not a mount flag
     if let Err(e) = rustix::mount::mount_change(
         "/",
         rustix::mount::MountPropagationFlags::REC | rustix::mount::MountPropagationFlags::PRIVATE,
@@ -108,27 +79,11 @@ fn is_tmpfs(path: &str) -> bool {
         .unwrap_or(false)
 }
 
-/// Put the declared root in place, with what the kernel mounted taken back out of the way.
+/// Put the declared root in place.
 ///
-/// The sequence matters and each step is there for a reason:
-///
-///   - the tmpfs is mounted on a directory *of the current root*, which is whatever the kernel was
-///     given. That leaves an empty `/.finix-root` behind on it, which is the price of having
-///     somewhere to stand: pivot_root needs both paths to exist before either is the root.
-///   - the old root goes somewhere disposable rather than somewhere useful. What the kernel mounted
-///     is the store's own filesystem, mounted as declared, so moving it to its mountpoint would
-///     look like the shortcut - but it would carry this binary's pre-pivot /proc and anything
-///     else under it along, and it was mounted with the kernel's flags rather than the entry's.
-///     What puts the store at /nix is the configuration's own entry for it, mounted a step later
-///     with the options the machine asked for.
-///   - `chdir("/")` after, because pivot_root leaves the working directory on the old root, and a
-///     process holding that would keep it busy.
-///   - and then it is detached, which is the one part that cannot be left for later. Everything
-///     mounted before the pivot went with the old root - /proc, above - so leaving it in place
-///     means a second /proc under a dot-directory for the life of the system, over a filesystem
-///     nothing is ever going to unmount. Lazily, because this binary is running out of it:
-///     MNT_DETACH takes the subtree out of the namespace and lets the last reference close it,
-///     and the last reference is this process exec'ing out of the store's real mount.
+/// The tmpfs is mounted on `/.finix-root` and pivoted to. The old root, the store's filesystem
+/// with the kernel's flags, is lazily detached; the configuration mounts the store again with
+/// its own options.
 fn pivot_to_declared_root(root: &Root) {
     if root.fs_type != "tmpfs" {
         return;
@@ -147,9 +102,7 @@ fn pivot_to_declared_root(root: &Root) {
         rescue(&format!("cannot create {new_root}: {e}"));
     }
 
-    // the same split as every other mount: `size=6G` is tmpfs's to parse, `nosuid` is a bit in
-    // the flags word, and `defaults` is fstab saying nothing at all. Joining them and handing the
-    // lot over as data asks tmpfs to make sense of words that were never meant for it.
+    // split into flags and data, as for any mount
     let (flags, data) = split_options(&root.options);
     if let Err(e) = mount("tmpfs", new_root, "tmpfs", flags, data.as_str()) {
         rescue(&format!("cannot mount the declared tmpfs on {new_root}: {e}"));
@@ -177,11 +130,7 @@ fn pivot_to_declared_root(root: &Root) {
     }
 }
 
-/// A filesystem the configuration wants mounted before the service manager starts.
-///
-/// `neededForBoot`, in other words - which used to mean "a thing only an initrd can do", and was
-/// refused outright on a machine with none. It is this binary's job now, which is the same job
-/// stage one had and the reason stage one existed.
+/// A filesystem to mount before the service manager starts (`neededForBoot`).
 #[derive(Deserialize)]
 struct Mount {
     device: String,
@@ -193,12 +142,7 @@ struct Mount {
     options: Vec<String>,
 }
 
-/// Split a fstab-style option list into mount(2)'s two arguments.
-///
-/// They are two different things and this was passing them as one. `nosuid` is a bit in the flags
-/// word; `subvol=nix` is a string the filesystem parses. Handing the whole list over as data meant
-/// a filesystem being asked to make sense of `nosuid`, and `defaults` - which is fstab's way of
-/// saying nothing at all - being passed through as though it meant something.
+/// Split fstab-style options into mount(2) flags and filesystem data. `defaults` is dropped.
 fn split_options(options: &[String]) -> (MountFlags, String) {
     let mut flags = MountFlags::empty();
     let mut data: Vec<&str> = Vec::new();
@@ -231,11 +175,7 @@ fn split_options(options: &[String]) -> (MountFlags, String) {
     (flags, data.join(","))
 }
 
-/// Mount them shallowest first.
-///
-/// Ordered by the configuration rather than sorted here, because the ordering that matters is not
-/// alphabetical: a path cannot be mounted over a parent which is not there yet, and the Nix side
-/// already knows the depth of each.
+/// Mount them in the order given, which is shallowest first.
 fn mount_all(mounts: &[Mount]) {
     for m in mounts {
         if is_mounted_path(&m.mount_point) {
@@ -249,8 +189,7 @@ fn mount_all(mounts: &[Mount]) {
 
         let (flags, data) = split_options(&m.options);
 
-        // a PARTUUID is the one name a block device is given on this path, and mount(2) takes a
-        // path: see partuuid.rs. Anything else is passed through as written.
+        // mount(2) needs a path, so PARTUUID= is resolved (see partuuid.rs)
         let device = match partuuid::resolve(&m.device) {
             Ok(d) => d,
             Err(e) => {
@@ -266,8 +205,7 @@ fn mount_all(mounts: &[Mount]) {
             flags,
             data.as_str(),
         ) {
-            // not fatal here: what is fatal is the store being absent, and that is caught where
-            // the configuration is read. A machine missing /persistent has a chance of saying so.
+            // not fatal; a missing store is caught when the configuration is read
             say!(
                 "cannot mount {} on {} ({}): {e}",
                 m.device,
@@ -282,20 +220,12 @@ fn is_mounted_path(target: &Path) -> bool {
     is_mounted(&target.to_string_lossy())
 }
 
-/// A step a backend needs before its first instruction, named as data rather than written as a
-/// shell script per backend.
-///
-/// These exist because two backends want the same thing: the generation's own view of what is
-/// running, copied somewhere writable, because the store is not. dinit's fingerprints and
-/// openrc's unit directory are the same operation with different paths, and each had its own
-/// three lines of `rm -rf`, `cp -rL`, `chmod -R u+w`.
+/// A step a backend needs before the exec, as data. dinit and openrc both copy trees from the
+/// store to writable paths.
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase")]
 enum PreOp {
-    /// Replace `to` with a writable copy of `from`, following symlinks.
-    ///
-    /// Dereferencing is the point: `from` is in the store, so a plain copy would give a tree of
-    /// links back into it and `writable` would be a lie.
+    /// Replace `to` with a writable copy of `from`, following symlinks out of the store.
     CopyTree {
         from: PathBuf,
         to: PathBuf,
@@ -309,8 +239,7 @@ enum PreOp {
         from: PathBuf,
         to: PathBuf,
     },
-    /// A named pipe, which is why some of these trees cannot simply be store paths: a fifo is
-    /// not something a derivation can contain.
+    /// A named pipe, which a store path cannot contain.
     Mkfifo {
         path: PathBuf,
         #[serde(default = "fifo_mode")]
@@ -344,8 +273,7 @@ fn run_pre(ops: &[PreOp]) {
             }
         };
 
-        // loud and not fatal: these prepare a backend's own state, and a backend that then cannot
-        // start says so far more precisely than this can guess at here
+        // not fatal: a backend missing its state reports that more precisely
         if let Err(e) = result {
             say!("pre step failed: {e}");
         }
@@ -403,12 +331,7 @@ fn main() {
         say!("this is PID 1, so there is nowhere to return to");
     }));
 
-    // step 1: /proc, because the next thing this does is read from it
-    //
-    // With an initrd this has been mounted since stage 1 and survived the switch_root. With none,
-    // nothing has mounted anything, and the failure that produces is misleading: reading
-    // /proc/cmdline gets ENOENT, which looks like a kernel that was passed no command line rather
-    // than a /proc that is not there.
+    // step 1: /proc, to read the command line. Without an initrd nothing has mounted it.
     ensure_mount("proc", "/proc", "proc", MountFlags::NOSUID | MountFlags::NODEV | MountFlags::NOEXEC);
 
     let Boot { system, here } = match find_system() {
@@ -416,8 +339,7 @@ fn main() {
         None => rescue("cannot tell which system to activate: no finix_system= or init= on the kernel command line"),
     };
 
-    // read through `here` rather than `system`: before the pivot the store may only be reachable
-    // the way the kernel reached it, and `system` names where it will be, not where it is yet.
+    // through `here`: `system` may not be reachable until the store is mounted
     let config = match read_config(&here) {
         Ok(c) => c,
         Err(e) => rescue(&format!("{e}")),
@@ -430,75 +352,33 @@ fn main() {
     if let Some(root) = &config.root {
         pivot_to_declared_root(root);
 
-        // and /proc again, because the pivot took the one from step 1 with it.
-        //
-        // Everything mounted before a pivot_root stays under the old root, which is detached a
-        // moment later, so the mount made above for this binary's own use is simply gone - and
-        // nothing puts it back in time. `mounts` is the backend's list and finit is not on it:
-        // finit mounts /proc itself, which it does after this process has exec'd it, which is
-        // after activation. So activation ran without /proc, and said so in the one line of it
-        // that reads a sysctl:
-        //
-        //   .../activate: line 92: /proc/sys/kernel/modprobe: No such file or directory
-        //   Activation script snippet 'modprobe' failed (1)
-        //
-        // Here rather than in `mounts`, for the same reason step 1 is: /proc is this binary's own
-        // prerequisite and not a thing the configuration should have to ask for twice.
+        // /proc again: the first one went with the old root
         ensure_mount("proc", "/proc", "proc", MountFlags::NOSUID | MountFlags::NODEV | MountFlags::NOEXEC);
     }
 
-    // step 4 is gone, and that is the point.
-    //
-    // /sys, /dev and /run were mounted here unconditionally, by a binary nobody had asked to
-    // mount them. They are in the configuration's `mounts` now like everything else, so a backend
-    // which wants to own one of them says so by not asking for it - which is the difference
-    // between a contract and a set of assumptions.
-    //
-    // /proc is the exception and has to be: reading `finix_system=` needs /proc/cmdline, and the
-    // configuration that would declare /proc is found through it. It is mounted above, for this
-    // binary's own use, before anything is known.
-
-    // step 5: the filesystems the configuration says have to be there first
+    // step 4: the filesystems the configuration mounts first
     mount_all(&config.mounts);
 
-    // and only now is the closure's own path answerable, which is why nothing is said about it
-    // before here.
-    //
-    // There is no longer anything to work out: `system` is the absolute path the bootspec named
-    // and every path in the configuration agrees with it, and step 5 is where that becomes true
-    // of the filesystem as well. It used to be asked rather than assumed, because the pivot moved
-    // the store's filesystem and the prefix it was named with had to be put back on - and with
-    // the pivot leaving it where it was named, asking could only return the same answer or a
-    // wrong one. It returned the wrong one: /nix/nix/store/..., found because the old root was
-    // still mounted at /nix at the time, and mounted over a step later.
+    // the store is now at `system`
     say!("system is {}", system.display());
 
-    // step 6: activation, and its status.
-    //
-    // The service manager's own configuration is in /etc, and /etc is what this puts there, so
-    // there is no ordering in which the manager could do it for itself. Running it and not looking
-    // at the result was how a failure here turned into the manager complaining about a missing
-    // /etc/fstab three steps later.
+    // step 5: activation, which writes the service manager's /etc
     activate(&system);
 
-    // step 7: whatever the backend needs in place first
+    // step 6: whatever the backend needs in place first
     run_pre(&config.pre);
 
-    // step 8: the service manager, exec'd rather than spawned, because PID 1 is what it has to be
+    // step 7: exec the service manager
     exec_manager(&config, &system)
 }
 
-/// Mount `target` unless something is already there.
-///
-/// Idempotent because the finit path arrives with all of these mounted and the no-initrd path
-/// with none of them, and asking which is which is more fragile than trying.
+/// Mount `target` unless something is already mounted there.
 fn ensure_mount(source: &str, target: &str, fstype: &str, flags: MountFlags) {
     if is_mounted(target) {
         return;
     }
 
-    // an initramfs holds what was put in it and nothing else, so the mount point may not exist -
-    // and mount(2) on a missing path fails with the same ENOENT as a missing device
+    // an initramfs may lack the mount point
     if let Err(e) = fs::create_dir_all(target) {
         say!("cannot create {target}: {e}");
         return;
@@ -509,9 +389,8 @@ fn ensure_mount(source: &str, target: &str, fstype: &str, flags: MountFlags) {
     }
 }
 
-/// Whether anything is mounted at `target`, by asking whether it and its parent are on the same
-/// device. Cheaper than parsing /proc/mounts, and works before /proc is mounted, which is the
-/// case this is first used in.
+/// Whether something is mounted at `target`: it and its parent are on different devices.
+/// Works without /proc.
 fn is_mounted(target: &str) -> bool {
     let path = Path::new(target);
     let Ok(here) = fs::metadata(path) else {
@@ -528,20 +407,11 @@ fn is_mounted(target: &str) -> bool {
     here.dev() != up.dev()
 }
 
-/// The toplevel this boot is, under the two names it has during it.
+/// The toplevel, by two paths.
 ///
-/// `system` is the real one, `finix_system=` on the command line: what the closure is called once
-/// the store is mounted where it belongs, and so what activation runs out of and what
-/// /run/current-system points to. `init=` is the fallback, and is what finix-activate used: the
-/// kernel leaves it on the command line even when it exec'd something else, so the closure can be
-/// recovered from the directory holding the init that was named.
-///
-/// `here` is the same toplevel as it can be reached right now, which is the directory holding
-/// `init=`. With an initrd, or a root the kernel mounted itself, the two are identical. Under a
-/// tmpfs root they are not: the kernel was handed the store's own filesystem as `/`, so `init=` is
-/// spelled relative to it - /store/...-finix-system/init for a subvolume mounted at /nix - and
-/// /nix/store does not exist until `mount_all` has made it. Everything read before then is read
-/// through `here`.
+/// `system` is its real path, from `finix_system=` or else the directory of `init=`. `here` is
+/// where it is reachable now: the directory of `init=`. They differ with a tmpfs root until
+/// `mount_all` mounts the store.
 struct Boot {
     system: PathBuf,
     here: PathBuf,
@@ -581,17 +451,14 @@ fn activate(system: &Path) {
     match Command::new(&script).status() {
         Ok(status) if status.success() => {}
         Ok(status) => {
-            // loud, and not fatal on its own: an activation script reports failure if any of its
-            // snippets failed, and carries on past the ones that did. Some of what it does is not
-            // needed to reach a service manager, and a machine that boots far enough to be logged
-            // into is worth more than one that stops here.
+            // not fatal: activate carries on past failed snippets, and a booted machine is
+            // easier to fix
             say!("activation reported {status} - the system may be incomplete");
         }
         Err(e) => rescue(&format!("cannot run {}: {e}", script.display())),
     }
 
-    // both written through a temporary and renamed, so neither is ever a dangling or half-made
-    // link that something reads between the unlink and the symlink
+    // written through a temporary and renamed, so never dangling
     link_atomically(system, "/run/booted-system");
     link_atomically(system, "/run/current-system");
 }
@@ -613,8 +480,7 @@ fn exec_manager(config: &Config, system: &Path) -> ! {
         rescue("finix-init.json names no exec, so there is no service manager to hand over to")
     };
 
-    // anything the kernel passed after the init's own path. A service manager which takes
-    // arguments from the command line gets them; one which does not is handed nothing extra.
+    // pass on the kernel's arguments after the init path
     let passed: Vec<OsString> = std::env::args_os().skip(1).collect();
 
     say!("exec {program}");
@@ -625,12 +491,8 @@ fn exec_manager(config: &Config, system: &Path) -> ! {
     rescue(&format!("the service manager named by {}/finix-init.json did not start", system.display()))
 }
 
-/// The end of every path that cannot continue.
-///
-/// A shell if the store is reachable, because by then it usually is and a shell with the whole
-/// closure behind it is the difference between diagnosing this on the machine and rebooting into
-/// the same failure. Sleeping otherwise: returning from PID 1 is a kernel panic, and a panic
-/// scrolls the reason off the screen.
+/// The end of every path that cannot continue: a shell from the store if reachable, otherwise
+/// sleep, since PID 1 must not exit.
 fn rescue(why: &str) -> ! {
     say!("{why}");
 
@@ -648,9 +510,7 @@ fn rescue(why: &str) -> ! {
     }
 }
 
-/// Whether the store is there at all, which is the question behind most failures this early.
-/// Counted rather than tested for existence: the mount points are created before anything is
-/// mounted onto them, so the directory is there either way.
+/// Whether the store is mounted. Counts entries, since the mount point exists either way.
 fn count_store() -> usize {
     fs::read_dir("/nix/store").map(|d| d.count()).unwrap_or(0)
 }
