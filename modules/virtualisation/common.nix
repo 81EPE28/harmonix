@@ -32,18 +32,13 @@ in
       '';
     };
 
-    # The same declaration as `fileSystems`, reused rather than restated - this is the same
-    # kind of thing, said about a machine which does not exist yet.
+    # reuses the `fileSystems` declaration
     virtualisation.fileSystems = options.fileSystems // {
       description = ''
         The filesystems a virtual machine mounts, in the shape of {option}`fileSystems`.
 
-        Collected here separately and installed into `fileSystems` in one go, which is the only
-        way a real machine's disks can be replaced by a virtual machine's. `lib.mkVMOverride`
-        applied to `fileSystems` directly would not do it: a higher-priority definition of an
-        option discards the lower-priority ones outright rather than merging with them, so
-        overriding the root mount would take the 9p store mount away with it. Everything the
-        virtual machine wants goes in here, and this is what gets overridden in.
+        Installed into `fileSystems` with `lib.mkVMOverride` in one definition, so a VM can
+        replace a machine's disks without losing the store mount.
       '';
     };
 

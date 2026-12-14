@@ -114,9 +114,7 @@ let
           or config.boot.kernelPackages.stdenv.hostPlatform.linux-kernel.target
       }"
     ]
-    # a machine with no initrd is handed nothing but the kernel: the root parameters
-    # modules/boot/root.nix derives are already in `boot.kernelParams` below, and the kernel
-    # mounts the disk attached by `rootImage` itself.
+    # without an initrd, only the kernel; root parameters come from modules/boot/root.nix
     ++ lib.optionals config.boot.initrd.enable [
       "-initrd"
       "${config.boot.initrd.package}/initrd"
@@ -254,13 +252,8 @@ in
           A raw disk image to attach as the first virtio disk, which the guest sees as
           `/dev/vda`.
 
-          For a machine which boots without an initrd: the kernel has to mount the root
-          itself, so there has to be a root to mount, and the host's store cannot be it -
-          nothing is there to mount 9p before the init runs. An image holding the closure of
-          the system is, and `fileSystems."/"` names it the way any other machine names a
-          disk.
-
-          Writes go to a temporary overlay rather than to the image, which is in the store.
+          For booting without an initrd, where the kernel needs a disk to mount as the root.
+          Writes go to a temporary overlay.
         '';
       };
 
@@ -270,11 +263,8 @@ in
         description = ''
           Extra kernel parameters, appended to the ones the machine itself asks for.
 
-          These reach the guest only through qemu's command line, never through
-          `boot.kernelParams` - which is the point. A parameter naming a store path derived from
-          the system closure cannot go in the machine's own configuration, because the closure
-          is built from it: the path would depend on the parameter and the parameter on the path.
-          The guest reads what it needs out of /proc/cmdline instead.
+          Kept out of `boot.kernelParams`, so they can name store paths derived from the system
+          closure.
         '';
       };
 
@@ -302,10 +292,8 @@ in
     ]
     ++ lib.optional (cfg.sharedDirectories != { }) "9pnet_virtio";
 
-    # Into `virtualisation.fileSystems`, not `fileSystems` - and then straight back out again
-    # at ordinary priority, so that what this module produces is unchanged. The indirection is
-    # for `vm-variant.nix`, which needs one definition it can override a real machine's disks
-    # with, and cannot have the store mount discarded along with them.
+    # through `virtualisation.fileSystems`, so vm-variant.nix can replace the machine's disks
+    # without dropping the store mount
     virtualisation.fileSystems = lib.mkMerge (
       [
         (lib.mapAttrs' (tag: share: {
