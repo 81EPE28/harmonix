@@ -67,13 +67,10 @@ in
       permissions = "u+rx,g+x";
     };
 
-    # Only the udev backend: a machine on mdevd or keventd wants the equivalent
-    # rule in that backend's own vocabulary, which is not something this module
-    # can write for it.
-    services.udev.packages = lib.mkIf cfg.usbmon.enable [
-      (pkgs.writeTextDir "etc/udev/rules.d/85-wireshark-usbmon.rules" ''
-        SUBSYSTEM=="usbmon", MODE="0640", GROUP="wireshark"
-      '')
-    ];
+    providers.devices.rules.nodes.usbmon = lib.mkIf cfg.usbmon.enable {
+      match.subsystem = "usbmon";
+      group = "wireshark";
+      mode = "0640";
+    };
   };
 }

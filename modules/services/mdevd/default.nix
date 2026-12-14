@@ -129,9 +129,86 @@ let
   # fingerprints, the fingerprints need every command, and this command needed etc. finit keeps
   # its fingerprints elsewhere, which is the only reason this was ever expressible.
   mdevConf = pkgs.writeText "mdev.conf" config.services.mdevd.hotplugRules;
+
+  # mdevd matches the full device path, e.g. `snd/pcmC0D0p`.
+  # Allow any directory before the kernel name.
+  globToRegex =
+    lib.replaceStrings
+      [
+        "."
+        "+"
+        "("
+        ")"
+        "{"
+        "}"
+        "|"
+        "$"
+        "*"
+        "?"
+        "[!"
+      ]
+      [
+        "\\."
+        "\\+"
+        "\\("
+        "\\)"
+        "\\{"
+        "\\}"
+        "\\|"
+        "\\$"
+        "[^/]*"
+        "[^/]"
+        "[^"
+      ];
+
+  # Anchored: `usb` must not match `usbmisc`.
+  mdevMatch =
+    m:
+    lib.optionalString (m.subsystem != null) "SUBSYSTEM=^${m.subsystem}$;"
+    + lib.optionalString (m.devtype != null) "DEVTYPE=^${m.devtype}$;"
+    + (if m.kernel != null then "(.*/)?${globToRegex m.kernel}" else ".*");
+
+  # @ add, $ remove, * any. All run via /bin/sh.
+  mdevOn = {
+    add = "@";
+    remove = "$";
+    any = "*";
+  };
+
+  devices = config.providers.devices;
+
+  # A line without a leading `-` ends matching.
+  # Attributes and actions continue (order 400) and create no node (`!`).
+  # Nodes stop (order 900), ahead of the built-in rules.
+  # `extra` comes after the built-in rules.
+  carryOn =
+    lib.concatLists (
+      lib.mapAttrsToList (_: a: [
+        "-${mdevMatch a.match} root:root 0600 ! @${lib.getExe' pkgs.coreutils "chgrp"} ${a.group} /sys$DEVPATH/${a.attribute}"
+        "-${mdevMatch a.match} root:root 0600 ! @${lib.getExe' pkgs.coreutils "chmod"} ${a.mode} /sys$DEVPATH/${a.attribute}"
+      ]) devices.rules.attributes
+    )
+    ++ lib.mapAttrsToList (
+      _: a: "-${mdevMatch a.match} root:root 0600 ! ${mdevOn.${a.on}}${a.command}"
+    ) devices.rules.actions;
+
+  stopping = lib.mapAttrsToList (
+    _: n: "${mdevMatch n.match} ${n.owner}:${n.group} ${n.mode}"
+  ) devices.rules.nodes;
+
+  extra = devices.rules.extra.mdevd or "";
+
+  contractRules = lib.mkMerge [
+    (lib.mkIf (carryOn != [ ]) (lib.mkOrder 400 (lib.concatLines carryOn)))
+    (lib.mkIf (stopping != [ ]) (lib.mkOrder 900 (lib.concatLines stopping)))
+    (lib.mkIf (extra != "") extra)
+  ];
 in
 {
-  imports = [ ./providers.services.nix ];
+  imports = [
+    ./providers.devices.nix
+    ./providers.services.nix
+  ];
 
   options.services.mdevd = {
     enable = lib.mkOption {
@@ -201,6 +278,20 @@ in
   };
 
   config = mkIf cfg.enable {
+    # mdevd resolves names when it reads mdev.conf, and an unknown one stops it handling any
+    # device
+    assertions = lib.concatLists (
+      lib.mapAttrsToList (name: n: [
+        {
+          assertion = config.users.users ? ${n.owner};
+          message = "providers.devices.rules.nodes.${name}: owner `${n.owner}` is not in users.users.";
+        }
+        {
+          assertion = config.users.groups ? ${n.group};
+          message = "providers.devices.rules.nodes.${name}: group `${n.group}` is not in users.groups.";
+        }
+      ]) devices.rules.nodes
+    );
 
     # Populate with boot rules.
     services.mdevd = {
@@ -209,12 +300,21 @@ in
         (lib.mkOrder 250 modaliasRule)
         (lib.mkBefore devDiskRule)
         specialRules
+        contractRules
       ];
-      coldplugRules = lib.concatLines [
-        modaliasRule
-        specialRules
-        devDiskRule
+      coldplugRules = lib.mkMerge [
+        # initrd console node
+        (lib.mkIf config.hardware.console.enable "-console 0:${gidOf "tty"} 600")
+
+        (lib.concatLines [
+          modaliasRule
+          specialRules
+          devDiskRule
+        ])
       ];
+
+      # rebroadcast for libudev-zero
+      nlgroups = lib.mkIf devices.forwardEvents (lib.mkDefault 4);
     };
 
     environment.etc."mdev.conf".source = mdevConf;

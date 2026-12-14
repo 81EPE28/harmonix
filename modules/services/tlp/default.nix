@@ -96,19 +96,15 @@ in
     };
 
     services.dbus.packages = lib.mkIf cfg.pd.enable [ cfg.pd.package ];
-    services.udev.packages = [ cfg.package ];
+    providers.devices.rules.packages = [ cfg.package ];
 
-    # TODO: revisit rules... compare with udev
-    services.mdevd.hotplugRules = ''
-      # handle change of power source ac/bat
-      -SUBSYSTEM=power_supply;.* root:root 0600 &${tlpExe} auto
-
-      # handle added usb devices
-      # -SUBSYSTEM=usb;DEVTYPE=usb_device;.* root:root 0600 +${cfg.package}/lib/udev/tlp-usb-udev usb /sys/$DEVPATH
-
-      # handle added usb disk devices
-      # -SUBSYSTEM=block;DEVTYPE=disk;.* root:root 0600 +${cfg.package}/lib/udev/tlp-usb-udev disk /sys/$DEVPATH
-    '';
+    # TODO: mdevd lacks the package's usb rules (tlp-usb-udev usb|disk).
+    providers.devices.rules.actions.tlp-power-source = {
+      match.subsystem = "power_supply";
+      on = "any";
+      command = "${tlpExe} auto";
+      fallback = true;
+    };
 
   };
 }

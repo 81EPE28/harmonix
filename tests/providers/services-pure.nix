@@ -58,7 +58,8 @@
         # finit stanza, and so existed on finit and nowhere else
         assert status("mdevd") == "running", f"mdevd is {status('mdevd')}"
         machine.succeed("test -f /run/finit/cond/task/mdevd-started/success")
-        assert status("devices-settled") == "done", f"devices-settled is {status('devices-settled')}"
+        # mdevd has no separate settle
+        assert status("devices-coldplugged") == "done", f"devices-coldplugged is {status('devices-coldplugged')}"
 
     with subtest("the terminal is plain finit config, not a unit"):
         # `Starting tty-tty1`, not the unit's description: finit turns its progress display
@@ -77,7 +78,7 @@
             "ifupdown-ng", "keventd", "backdoor", "syslogd",
         }
         contract = {
-            "mdevd", "mdevd-started", "devices-settled", "marker",
+            "mdevd", "mdevd-started", "devices-coldplugged", "marker",
             "providers-services-shutdown",
             # emitted by the contract now, not by finit: putting volatile files in place and
             # installing the setuid wrappers are part of bringing a machine up, so every

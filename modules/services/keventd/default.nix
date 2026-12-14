@@ -17,7 +17,7 @@ let
         __structuredAttrs = true;
         preferLocalBuild = true;
         allowSubstitutes = false;
-        packages = lib.unique config.services.udev.packages;
+        packages = lib.unique config.providers.devices.rules.udevPackages;
       }
       ''
         mkdir -p $out
@@ -44,7 +44,10 @@ let
       '';
 in
 {
-  imports = [ ./providers.services.nix ];
+  imports = [
+    ./providers.devices.nix
+    ./providers.services.nix
+  ];
 
   options.services.keventd = {
     enable = lib.mkOption {
@@ -109,8 +112,8 @@ in
       pkgs.util-linux
     ];
 
-    # contribute finit's bundled rules to the udev packages list.
-    services.udev.packages = [ config.finit.package ];
+    # finit's bundled rules, first so other packages override them
+    providers.devices.rules.packages = lib.mkBefore [ config.finit.package ];
 
     environment.etc."udev/rules.d".source = rules;
 

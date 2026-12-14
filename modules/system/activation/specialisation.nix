@@ -10,9 +10,8 @@ in
     default = { };
     example = lib.literalExpression ''
       {
-        mdevd = {
-          services.mdevd.enable = lib.mkForce true;
-          services.udev.enable = lib.mkForce false;
+        nomodeset = {
+          boot.kernelParams = [ "nomodeset" ];
         };
       }
     '';

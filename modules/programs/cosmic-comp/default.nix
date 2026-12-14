@@ -7,13 +7,7 @@
 let
   inherit (lib) types;
   cfg = config.programs.cosmic-comp;
-  udevApi =
-    if config.services.gardendevd.enable then
-      pkgs.libudev-garden
-    else if config.services.mdevd.enable || config.services.keventd.enable then
-      pkgs.libudev-zero
-    else
-      null;
+  udevApi = config.providers.devices.libudev;
   sessionFile = pkgs.writeTextDir "share/wayland-sessions/cosmic.desktop" ''
     [Desktop Entry]
     Name=COSMIC

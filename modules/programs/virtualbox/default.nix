@@ -7,21 +7,14 @@
 let
   cfg = config.programs.virtualbox;
 
-  devVBoxScript = pkgs.execline.writeScript "mdevd-vbox.el" "" ''
-    # Usage: mdevd-vbox-usb.sh add|remove MAJOR MINOR SYSFS_PATH
+  # USB passthrough nodes under /dev/vboxusb
+  usbNode = pkgs.writeShellScript "vbox-usb-node" ''
+    create=${cfg.package}/libexec/virtualbox/VBoxCreateUSBNode.sh
 
-    importas -u ACTION 1
-    importas -u MAJOR 2
-    importas -u MINOR 3
-    importas -u SYSFS 4
-
-    ifelse { test "$ACTION" = "add" } {
-      redirfd -r 0 ''${SYSFS}/bDeviceClass
-      importas -i CLASS 0
-      exec ${cfg.package}/libexec/virtualbox/VBoxCreateUSBNode.sh $MAJOR $MINOR $CLASS
-    } {
-      exec ${cfg.package}/libexec/virtualbox/VBoxCreateUSBNode.sh --remove $MAJOR $MINOR
-    }
+    case "$ACTION" in
+      add) exec "$create" "$MAJOR" "$MINOR" "$(${pkgs.coreutils}/bin/cat "/sys$DEVPATH/bDeviceClass")" ;;
+      remove) exec "$create" --remove "$MAJOR" "$MINOR" ;;
+    esac
   '';
 in
 {
@@ -62,32 +55,31 @@ in
 
     environment.systemPackages = [ cfg.package ];
 
-    services.mdevd.hotplugRules = lib.mkMerge [
-      # fallthrough rules at the top
-      (lib.mkBefore ''
-        -SUBSYSTEM=usb;DEVTYPE=usb_device;.* root:root 0600 +${devVBoxScript} add $MAJOR $MINOR /sys$DEVPATH
-        -SUBSYSTEM=usb;DEVTYPE=usb_device;.* root:root 0600 -${devVBoxScript} remove $MAJOR $MINOR /sys$DEVPATH
-      '')
+    providers.devices.rules.actions.vbox-usb = {
+      match = {
+        subsystem = "usb";
+        devtype = "usb_device";
+      };
+      on = "any";
+      command = "${usbNode}";
+    };
 
-      ''
-        vboxdrv     root:vboxusers 0660
-        vboxdrvu    root:root 0666
-        vboxnetctl  root:vboxusers 0660
-      ''
-    ];
-
-    services.udev.packages = [
-      (pkgs.writeTextDir "/etc/udev/rules.d/virtualbox.rules" ''
-        SUBSYSTEM=="usb_device", ACTION=="add", RUN+="${cfg.package}/libexec/virtualbox/VBoxCreateUSBNode.sh $major $minor $attr{bDeviceClass}"
-        SUBSYSTEM=="usb", ACTION=="add", ENV{DEVTYPE}=="usb_device", RUN+="${cfg.package}/libexec/virtualbox/VBoxCreateUSBNode.sh $major $minor $attr{bDeviceClass}"
-        SUBSYSTEM=="usb_device", ACTION=="remove", RUN+="${cfg.package}/libexec/virtualbox/VBoxCreateUSBNode.sh --remove $major $minor"
-        SUBSYSTEM=="usb", ACTION=="remove", ENV{DEVTYPE}=="usb_device", RUN+="${cfg.package}/libexec/virtualbox/VBoxCreateUSBNode.sh --remove $major $minor"
-
-        KERNEL=="vboxdrv",    OWNER="root", GROUP="vboxusers", MODE="0660", TAG+="systemd"
-        KERNEL=="vboxdrvu",   OWNER="root", GROUP="root",      MODE="0666", TAG+="systemd"
-        KERNEL=="vboxnetctl", OWNER="root", GROUP="vboxusers", MODE="0660", TAG+="systemd"
-      '')
-    ];
+    providers.devices.rules.nodes = {
+      vboxdrv = {
+        match.kernel = "vboxdrv";
+        group = "vboxusers";
+        mode = "0660";
+      };
+      vboxdrvu = {
+        match.kernel = "vboxdrvu";
+        mode = "0666";
+      };
+      vboxnetctl = {
+        match.kernel = "vboxnetctl";
+        group = "vboxusers";
+        mode = "0660";
+      };
+    };
 
     users.groups = {
       vboxusers.gid = config.ids.gids.vboxusers;

@@ -22,12 +22,8 @@ let
       # required modules - included by default
       "dbus"
       "elogind"
-      "gardendevd"
-      "keventd"
-      "mdevd"
       "seatd"
       "sessiond"
-      "udev"
     ]
   );
 
@@ -64,12 +60,8 @@ in
       ./security
       ./services/dbus
       ./services/elogind
-      ./services/gardendevd
-      ./services/keventd
-      ./services/mdevd
       ./services/seatd
       ./services/sessiond
-      ./services/udev
       ./system/activation
       ./system/activation/specialisation.nix
       ./system/activation/switchable-system.nix

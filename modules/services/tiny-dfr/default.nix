@@ -54,7 +54,7 @@ in
     # The seat assignment, and the usb configuration switch for the T2 bridge. nixos gets this
     # the same way - `services.udev.packages` - and finix's udev module scans a package's
     # `lib/udev/rules.d` just as nixos' does.
-    services.udev.packages = [ cfg.package ];
+    providers.devices.rules.packages = [ cfg.package ];
 
     environment.etc."tiny-dfr/config.toml".source = configFile;
   };

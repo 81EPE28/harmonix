@@ -7,13 +7,7 @@
 let
   inherit (lib) types;
   cfg = config.programs.cosmic-workspaces-epoch;
-  udevApi =
-    if config.services.gardendevd.enable then
-      pkgs.libudev-garden
-    else if config.services.mdevd.enable || config.services.keventd.enable then
-      pkgs.libudev-zero
-    else
-      null;
+  udevApi = config.providers.devices.libudev;
   libinput = pkgs.libinput.override {
     udev = udevApi;
     wacomSupport = false;

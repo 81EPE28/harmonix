@@ -511,10 +511,8 @@ in
           providers.services.units.foo.requires = [
             "tmpfiles-setup"
           ]
-          ++ config.providers.services.lib.present [
-            "syslogd"
-            "devices-settled"
-          ];
+          ++ config.providers.services.lib.present [ "syslogd" ]
+          ++ config.providers.devices.lib.upTo "settled";
 
           # a gate: dependants of `dev-ttyUSB0` start once the device node is there
           providers.services.units.dev-ttyUSB0 = {

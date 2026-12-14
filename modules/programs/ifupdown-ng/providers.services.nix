@@ -34,8 +34,8 @@ in
       ++ config.providers.services.lib.present [
         "syslogd"
         "nftables"
-        "devices-settled"
-      ];
+      ]
+      ++ config.providers.devices.lib.upTo "settled";
 
       type.oneshot.command = pkgs.writeShellScript "ifup" ''
         ${lib.concatMapStrings (iface: ''

@@ -20,10 +20,8 @@ in
       # `after multi-user.target` on nixos. Tuning is something done to the devices a machine
       # has, so it waits for the device manager to have enumerated them; nothing else requires
       # this unit.
-      requires = config.providers.services.lib.present [
-        "syslogd"
-        "devices-settled"
-      ];
+      requires =
+        config.providers.services.lib.present [ "syslogd" ] ++ config.providers.devices.lib.upTo "settled";
 
       # A oneshot's only knob is its command, so nixos' preStart and postStart
       # have no equivalent here: a machine wanting either writes a script and

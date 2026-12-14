@@ -34,11 +34,11 @@ in
     package = lib.mkOption {
       type = lib.types.package;
       default = pkgs.dhcpcd.override {
-        withUdev = config.services.udev.enable;
+        withUdev = config.providers.devices.backend == "udev";
       };
       defaultText = lib.literalExpression ''
         pkgs.dhcpcd.override {
-          withUdev = config.services.udev.enable;
+          withUdev = config.providers.devices.backend == "udev";
         }
       '';
       description = ''

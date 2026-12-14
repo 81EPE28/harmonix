@@ -17,9 +17,6 @@ in
     providers.services.units.keventd = {
       description = "device event daemon (keventd)";
 
-      # a device manager requires nothing: it has to be up before anything which needs a device,
-      # and those name `devices-settled` - which keventd has none of, so they simply do not wait.
-
       # the udev cfg.rules keventd runs invoke helpers by name, so it needs a PATH. Every
       # implementation gives a unit one now - dinit's is scripted in by its backend rather
       # than declared unsupported - so this says what it wants and nothing about how.

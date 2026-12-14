@@ -7,14 +7,7 @@
 let
   cfg = config.services.ratbagd;
 
-  # gardendevd needs libudev-garden; mdevd/keventd need libudev-zero
-  udevApi =
-    if config.services.gardendevd.enable then
-      pkgs.libudev-garden
-    else if config.services.mdevd.enable || config.services.keventd.enable then
-      pkgs.libudev-zero
-    else
-      null;
+  udevApi = config.providers.devices.libudev;
 in
 {
   imports = [ ./providers.services.nix ];
@@ -59,7 +52,7 @@ in
 
   config = lib.mkIf cfg.enable {
     environment.systemPackages = [ cfg.package ];
-    services.udev.packages = [ cfg.package ];
+    providers.devices.rules.packages = [ cfg.package ];
 
   };
 }

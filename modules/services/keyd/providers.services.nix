@@ -27,10 +27,8 @@ in
       requires = [
         "tmpfiles-setup"
       ]
-      ++ config.providers.services.lib.present [
-        "syslogd"
-        "devices-settled"
-      ];
+      ++ config.providers.services.lib.present [ "syslogd" ]
+      ++ config.providers.devices.lib.upTo "settled";
 
       # keyd reads /etc/keyd and names none of it, so every file the tree was generated
       # from is listed: a changed keymap is then a changed unit. It has a `reload` below,

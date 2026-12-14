@@ -7,13 +7,7 @@
 let
   cfg = config.programs.cosmic-term;
   inherit (lib) types;
-  udevApi =
-    if config.services.gardendevd.enable then
-      pkgs.libudev-garden
-    else if config.services.mdevd.enable || config.services.keventd.enable then
-      pkgs.libudev-zero
-    else
-      null;
+  udevApi = config.providers.devices.libudev;
 in
 {
   options.programs.cosmic-term = {

@@ -42,7 +42,7 @@ let
 
           # `runlevels = "S"` was finit's earliest; what it has to come after is the device
           # manager having made the device nodes, or there is no device to encrypt
-          requires = config.providers.services.lib.present [ "devices-settled" ];
+          requires = config.providers.devices.lib.upTo "settled";
 
           type.oneshot.command = toString (
             pkgs.writeShellScript name ''

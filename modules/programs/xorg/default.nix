@@ -8,14 +8,7 @@
 let
   cfg = config.programs.xorg;
 
-  # gardendevd needs libudev-garden; mdevd/keventd need libudev-zero
-  udevApi =
-    if config.services.gardendevd.enable then
-      pkgs.libudev-garden
-    else if config.services.mdevd.enable || config.services.keventd.enable then
-      pkgs.libudev-zero
-    else
-      null;
+  udevApi = config.providers.devices.libudev;
 
   xf86-input-libinput' = pkgs.xf86-input-libinput.override {
     xorg-server = cfg.package;
@@ -125,8 +118,8 @@ in
       xf86-input-libinput'
     ];
 
-    # allows hotplugging in xserver with mdevd
-    services.mdevd.nlgroups = 4;
+    # xserver hotplug via libudev
+    providers.devices.forwardEvents = true;
 
     environment.pathsToLink = [
       "/share/X11"

@@ -23,15 +23,14 @@ in
       type = lib.types.package;
       default = package.override {
         logindSupport = config.services.elogind.enable;
-        udevSupport =
-          config.services.udev.enable || config.services.gardendevd.enable || config.services.keventd.enable;
+        udevSupport = config.providers.devices.readsUdevRules;
 
         systemdLibs = config.services.elogind.package;
       };
       defaultText = lib.literalExpression ''
         pkgs.brightnessctl.override {
           logindSupport = config.services.elogind.enable;
-          udevSupport = config.services.udev.enable;
+          udevSupport = config.providers.devices.readsUdevRules;
 
           systemdLibs = config.services.elogind.package;
         }
@@ -45,13 +44,23 @@ in
   config = lib.mkIf cfg.enable {
     environment.systemPackages = [ cfg.package ];
 
-    services.udev.packages = [ cfg.package ];
-    services.mdevd.hotplugRules = lib.mkBefore ''
-      -SUBSYSTEM=backlight;.* root:root 0600 @chgrp video /sys/class/backlight/$MDEV/brightness
-      -SUBSYSTEM=backlight;.* root:root 0600 @chmod g+w /sys/class/backlight/$MDEV/brightness
-
-      -SUBSYSTEM=leds;.* root:root 0600 @chgrp input /sys/class/leds/$MDEV/brightness
-      -SUBSYSTEM=leds;.* root:root 0600 @chmod g+w /sys/class/leds/$MDEV/brightness
-    '';
+    providers.devices.rules.packages = [ cfg.package ];
+    # mirrors the package's 90-brightnessctl.rules
+    providers.devices.rules.attributes = {
+      backlight = {
+        match.subsystem = "backlight";
+        attribute = "brightness";
+        group = "video";
+        mode = "g+w";
+        fallback = true;
+      };
+      leds = {
+        match.subsystem = "leds";
+        attribute = "brightness";
+        group = "input";
+        mode = "g+w";
+        fallback = true;
+      };
+    };
   };
 }

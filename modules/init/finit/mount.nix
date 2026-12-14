@@ -61,11 +61,7 @@ let
     else
       [ ];
 
-  deviceConditions =
-    lib.optionals config.services.mdevd.enable [ "run/coldplug/success" ]
-    ++ lib.optionals config.services.gardendevd.enable [ "run/gardendevctl:2/success" ]
-    ++ lib.optionals config.services.udev.enable [ "run/udevadm:5/success" ]
-    ++ lib.optionals config.services.keventd.enable [ "service/keventd/ready" ];
+  deviceConditions = config.providers.devices.initrdSettled;
 
   names = map (fs: utils.escapePath fs.mountPoint) mountable;
 

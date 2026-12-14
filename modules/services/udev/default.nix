@@ -6,6 +6,7 @@
 }:
 let
   cfg = config.services.udev;
+  devices = config.providers.devices;
 
   # Udev has a 512-character limit for ENV{PATH}, so create a symlink
   # tree to work around this.
@@ -143,7 +144,7 @@ let
         # libudev (systemd-minimal-libs) and ships no hwdb files, so eudev's own database
         # never reached hwdb.bin. NixOS's line reads `[ udev ]` with a local
         # `udev = config.systemd.package`, which is what this matches.
-        packages = lib.unique (map toString ([ cfg.package ] ++ cfg.packages));
+        packages = lib.unique (map toString ([ cfg.package ] ++ devices.rules.packages));
       }
       ''
         mkdir -p etc/udev/hwdb.d
@@ -166,7 +167,10 @@ let
       '';
 in
 {
-  imports = [ ./providers.services.nix ];
+  imports = [
+    ./providers.devices.nix
+    ./providers.services.nix
+  ];
 
   options.services.udev = {
     enable = lib.mkOption {
@@ -219,18 +223,7 @@ in
       '';
     };
 
-    packages = lib.mkOption {
-      type = with lib.types; listOf path;
-      default = [ ];
-      description = ''
-        List of packages containing {command}`udev` rules.
-        All files found in
-        {file}`«pkg»/etc/udev/rules.d` and
-        {file}`«pkg»/lib/udev/rules.d`
-        will be included.
-      '';
-      apply = map lib.getBin;
-    };
+    # packages: see providers.devices.rules.packages
 
     path = lib.mkOption {
       type = with lib.types; listOf path;
@@ -266,15 +259,11 @@ in
       cfg.package
     ];
 
-    # adapted from https://github.com/troglobit/finit/blob/master/system/10-hotplug.conf.in
-    # one unit rather than the five ordered `run` stanzas this was: the steps have to happen in
-    # order, and inside a script that is the shell's guarantee rather than something each
-    # backend has to be asked to reproduce.
-    environment.etc."udev/hwdb.bin" = lib.mkIf (cfg.packages != [ ]) { source = hwdbBin; };
+    environment.etc."udev/hwdb.bin" = lib.mkIf (devices.rules.packages != [ ]) { source = hwdbBin; };
     environment.etc."udev/rules.d".source = udevRulesFor {
       name = "udev-rules";
-      udevPackages = [ cfg.package ] ++ cfg.packages;
-      binPackages = [ cfg.package ] ++ cfg.packages;
+      udevPackages = [ cfg.package ] ++ devices.rules.udevPackages;
+      binPackages = [ cfg.package ] ++ devices.rules.udevPackages;
       udev = cfg.package;
 
       inherit udevPath;

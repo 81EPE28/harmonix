@@ -24,7 +24,10 @@ let
 
 in
 {
-  imports = [ ./providers.services.nix ];
+  imports = [
+    ./providers.devices.nix
+    ./providers.services.nix
+  ];
 
   options.services.gardendevd = {
     enable = lib.mkOption {
@@ -90,8 +93,8 @@ in
       pkgs.util-linux
     ];
 
-    # contribute gardendevd's bundled rules to the udev packages list
-    services.udev.packages = [ cfg.package ];
+    # gardendevd's bundled rules and hwdb
+    providers.devices.rules.packages = [ cfg.package ];
 
     # gardendevd can read standard hwdb.bin under /etc/udev/hwdb.bin
     environment.etc."udev/hwdb.bin".source =
@@ -100,7 +103,7 @@ in
           __structuredAttrs = true;
           preferLocalBuild = true;
           allowSubstitutes = false;
-          packages = lib.unique config.services.udev.packages;
+          packages = lib.unique config.providers.devices.rules.packages;
         }
         ''
           shopt -s nullglob
@@ -122,7 +125,7 @@ in
           __structuredAttrs = true;
           preferLocalBuild = true;
           allowSubstitutes = false;
-          packages = lib.unique config.services.udev.packages;
+          packages = lib.unique config.providers.devices.rules.udevPackages;
         }
         ''
           mkdir -p "$out"

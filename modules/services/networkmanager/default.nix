@@ -16,13 +16,7 @@ let
   # NetworkManager asked for wifi. It is a supervised service of its own now, below.
   packages = [ cfg.package ];
 
-  udevApi =
-    if config.services.gardendevd.enable then
-      pkgs.libudev-garden
-    else if config.services.mdevd.enable || config.services.keventd.enable then
-      pkgs.libudev-zero
-    else
-      null;
+  udevApi = config.providers.devices.libudev;
 in
 {
   imports = [
@@ -114,7 +108,7 @@ in
 
     services.dbus.enable = true;
     services.dbus.packages = packages;
-    services.udev.packages = packages;
+    providers.devices.rules.packages = packages;
 
     users.groups = {
       networkmanager.gid = config.ids.gids.networkmanager;

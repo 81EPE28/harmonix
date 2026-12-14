@@ -55,8 +55,11 @@ in
         fusermount3 = mkSetuidRoot "${pkgs.fuse3}/bin/fusermount3";
       };
 
-    services.mdevd.hotplugRules = ''
-      fuse 0:0 666
-    '';
+    # covered by udev's default rules
+    providers.devices.rules.nodes.fuse = {
+      match.kernel = "fuse";
+      mode = "0666";
+      fallback = true;
+    };
   };
 }

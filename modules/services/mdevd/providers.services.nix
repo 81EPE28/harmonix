@@ -45,17 +45,5 @@ in
       # absolutely instead: the daemon above, the modprobe in the modalias rule, and the disk
       # script, which sets its own.
     };
-
-    # the coldplug, which for mdevd is also the settle: `mdevd-coldplug` returns once every
-    # device present at boot has been through the rules, so this is "enumeration is finished".
-    #
-    # `devices-settled` is the name every device manager gives that, so a consumer names the
-    # one thing whichever of them is enabled - and, like the others, nothing waits for it unless
-    # it says so. It reports to its supervisor, so it wants no logging of its own.
-    providers.services.units.devices-settled = {
-      description = "cold plugging system";
-      requires = [ "mdevd" ];
-      type.oneshot.command = "${cfg.package}/bin/mdevd-coldplug" + lib.optionalString cfg.debug " -v 3";
-    };
   };
 }

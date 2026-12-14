@@ -161,9 +161,6 @@ in
       target = "/console-font";
     };
 
-    # Console node ownership and mode; mdevd has no defaults for this.
-    services.mdevd.coldplugRules = "-console 0:${toString config.ids.gids.tty} 600";
-
     # the initrd stays finit's, and keeps the stanza; stage 2 is the contract's, so the same
     # command becomes a unit there. Written as a stanza it loaded the keymap on finit and left
     # every other init with a us layout whatever was configured.

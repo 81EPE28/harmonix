@@ -19,8 +19,11 @@ in
 
     # Required for sandboxed builds with pasta to work
     boot.kernelModules = [ "tun" ];
-    services.mdevd.hotplugRules = lib.mkIf config.services.mdevd.enable (
-      lib.mkBefore "net/tun 0:0 666"
-    );
+    # covered by udev's default rules
+    providers.devices.rules.nodes.tun = {
+      match.kernel = "tun";
+      mode = "0666";
+      fallback = true;
+    };
   };
 }

@@ -8,13 +8,7 @@
 let
   cfg = config.programs.pipewire;
 
-  udevApi =
-    if config.services.gardendevd.enable then
-      pkgs.libudev-garden
-    else if config.services.mdevd.enable || config.services.keventd.enable then
-      pkgs.libudev-zero
-    else
-      null;
+  udevApi = config.providers.devices.libudev;
 
   format = pkgs.formats.json { };
 
@@ -69,39 +63,33 @@ let
 
   pipewire' =
     (pkgs.pipewire.override (
-      lib.optionalAttrs
-        (
-          config.services.mdevd.enable || config.services.keventd.enable || config.services.gardendevd.enable
-        )
-        {
-          enableSystemd = false;
-          udev = udevApi;
-        }
+      lib.optionalAttrs (udevApi != null) {
+        enableSystemd = false;
+        udev = udevApi;
+      }
     )).overrideAttrs
       (o: {
         # https://gitlab.freedesktop.org/pipewire/pipewire/-/issues/2398#note_2967898
         patches =
           o.patches or [ ]
-          ++ lib.optionals (config.services.mdevd.enable || config.services.keventd.enable) [
+          # fixes pipewire with libudev-zero (pipewire#2398)
+          ++ lib.optionals ((udevApi.pname or null) == "libudev-zero") [
             ./pipewire.patch
           ];
       });
 
   pipewire32' =
     (pkgs.pkgsi686Linux.pipewire.override (
-      lib.optionalAttrs
-        (
-          config.services.mdevd.enable || config.services.keventd.enable || config.services.gardendevd.enable
-        )
-        {
-          enableSystemd = false;
-          udev = udevApi;
-        }
+      lib.optionalAttrs (udevApi != null) {
+        enableSystemd = false;
+        udev = udevApi;
+      }
     )).overrideAttrs
       (o: {
         patches =
           o.patches or [ ]
-          ++ lib.optionals (config.services.mdevd.enable || config.services.keventd.enable) [
+          # fixes pipewire with libudev-zero (pipewire#2398)
+          ++ lib.optionals ((udevApi.pname or null) == "libudev-zero") [
             ./pipewire.patch
           ];
       });
@@ -271,10 +259,7 @@ in
     ]
     ++ lib.optionals cfg.jack.enable [ jack-libs ];
 
-    services.udev.packages = [ cfg.package ];
-    services.mdevd.hotplugRules = ''
-      snd/.*  root:audio 0660
-    '';
+    providers.devices.rules.packages = [ cfg.package ];
 
     environment.etc = {
       "security/limits.conf".text = ''

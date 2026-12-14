@@ -35,9 +35,7 @@ in
         # disk the logger would otherwise race the unit which creates it.
         "tmpfiles-setup"
       ]
-      ++ lib.optional config.services.udev.enable "udev-coldplug"
-      ++ lib.optional config.services.mdevd.enable "devices-settled"
-      ++ lib.optional config.services.gardendevd.enable "gardendevd-coldplug";
+      ++ config.providers.devices.lib.upTo "coldplugged";
     };
   };
 }

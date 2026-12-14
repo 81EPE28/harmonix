@@ -36,9 +36,7 @@ in
       # the old tiers put this first, and what the old optional `requires = [ "syslogd" ]` in the
       # service modules was reaching for before that.
       #
-      # The device manager is asked to populate /dev first where there is one. Every manager
-      # has a unit which triggers that - udev's and gardendevd's coldplug, mdevd's settle, which
-      # is the same step for it - and each is named.
+      # start after the device manager has begun populating /dev
       #
       # The trigger and not a settle. udev used to offer one and this named it, which meant a
       # logger waited for the entire device tree to drain before it could start - about two
@@ -50,9 +48,7 @@ in
         # disk the logger would otherwise race the unit which creates it.
         "tmpfiles-setup"
       ]
-      ++ lib.optional config.services.udev.enable "udev-coldplug"
-      ++ lib.optional config.services.mdevd.enable "devices-settled"
-      ++ lib.optional config.services.gardendevd.enable "gardendevd-coldplug"
+      ++ config.providers.devices.lib.upTo "coldplugged"
 
       # and the thing which mounts /var/log, where there is one.
       #

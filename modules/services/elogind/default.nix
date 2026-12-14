@@ -100,7 +100,7 @@ in
     # there - so being in a later tier than it is the whole of what this needs.
     services.dbus.enable = true;
     services.dbus.packages = [ cfg.package ];
-    services.udev.packages = [ cfg.package ];
+    providers.devices.rules.packages = [ cfg.package ];
 
     environment.systemPackages = [ cfg.package ];
 
