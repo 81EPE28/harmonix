@@ -9,9 +9,7 @@ let
 
   tmpfilesReader = "${config.finit.package}/libexec/finit/tmpfiles";
 
-  # handed to the reader by store path rather than left in /etc to be scanned, so that a rule
-  # change changes the task's command. finit reconciles from its own configuration, so a stanza
-  # whose text is identical between two generations is one it will not re-run.
+  # Passed by store path so a rule change changes the task; finit only re-runs changed stanzas.
   tmpfilesRules = pkgs.writeText "tmpfiles-finix.conf" ''
     # This file is created automatically and should not be modified.
     # Please change the option ‘finit.tmpfiles.rules’ instead.
@@ -19,60 +17,32 @@ let
     ${lib.concatStringsSep "\n" config.finit.tmpfiles.rules}
   '';
 
-  # boot-side stanzas sit in every runlevel from 1 to 9 except 0 (halt) and 6 (reboot) -
-  # deliberately not S. finit's own bootstrap wait (sm_check_bootstrap in src/sm.c) blocks
-  # entering the configured runlevel until every `task`/`run` stanza valid in S has completed,
-  # which is a second synchronization barrier the graph did not ask for: it would make finit's
-  # own "entering runlevel N" wait on whichever early task happens to be slowest -
-  # `network-online` on a machine with no route, which waits for as long as there is none -
-  # rather than on nothing at all. The
-  # graph already carries every ordering constraint that matters via `conditions`, so nothing
-  # here needs runlevel S to mean anything; landing in the configured runlevel as fast as finit
-  # can manage and letting the graph take it from there is the point.
+  # Every runlevel except 0, 6 and S. finit waits for all tasks in S before entering the
+  # runlevel, which would add a barrier the graph did not ask for.
   bootRunlevels = "12345789";
 
-  # what a companion runs when there is nothing to wait for, and what a chain link runs. `remain`
-  # stops it re-running, and its `task/<name>/success` then holds for the rest of the runlevel.
+  # run by companions with nothing to wait for, and by chain links
   true' = lib.getExe' config.programs.coreutils.package "true";
 
-  # every finit condition is live. `service/<n>/ready` de-asserts when the service stops, and
-  # `task/<n>/success` de-asserts when the task is stopped or restarted; finit acts on either
-  # by stopping whatever was conditioned on it. the contract's edges mean "this must have
-  # started before I start", which is a statement about the past, so each unit gets a companion
-  # task latching its readiness once, and dependants condition on the companion instead.
-  #
-  # this works because a companion's own success does not retract when the condition which
-  # triggered it goes away - tests/providers/services.nix pins exactly that.
-  #
-  # every unit gets one, not only services. a oneshot depended upon directly would drop its
-  # condition when restarted - by a switch which changed it, say - which would otherwise stop
-  # everything hanging off it.
+  # finit conditions are live: when one drops, finit stops what depends on it. The contract's
+  # edges only gate starting. So every unit gets a companion task that latches its readiness
+  # once, and dependants condition on the companion. A companion's success does not drop when
+  # its trigger does (tests/providers/services.nix checks this).
   companionOf = name: "${name}-started";
 
   conditionOf = name: "task/${companionOf name}/success";
 
-  # the tag names the kind, and carries whatever that kind needs
   kindOf = unit: lib.head (lib.attrNames unit.type);
   variantOf = unit: unit.type.${kindOf unit};
 
-  # what a companion waits for depends on how the unit it shadows reports being up
+  # the condition a companion waits for
   readyConditionOf =
     name:
     if kindOf cfg.units.${name} == "service" then "service/${name}/ready" else "task/${name}/success";
 
-  # finit keeps a service's condition list in a fixed-width field - MAX_COND_LEN in svc.h, 192
-  # bytes - and when the list does not fit it drops the whole thing with a warning rather than
-  # the excess. The ordering then quietly does not exist: the unit starts immediately and
-  # whatever it required is still coming up.
-  #
-  # A unit which waits for a dozen others - the early units a daemon names, its bus, its own
-  # helpers - exceeds this quickly: every entry costs `task/<name>-started/success`,
-  # twenty-two characters before the name.
-  #
-  # So a list which does not fit becomes a chain. Each link waits for a few of the conditions
-  # and for the link before it, and the unit waits only for the last - which means the same
-  # thing and fits, however many there are. A link is a task running `true` with `remain`, so its
-  # success holds for the rest of the runlevel, exactly as a companion's does.
+  # finit drops a condition list longer than 192 bytes (MAX_COND_LEN), and the unit then
+  # starts immediately. Longer lists become a chain of `true` tasks, each waiting for some
+  # conditions and the previous link; the unit waits for the last link.
   condLimit = 192;
 
   taskCondition = name: "task/${name}/success";
@@ -100,7 +70,7 @@ let
     let
       conds = map conditionOf unit.requires;
 
-      # every link but the first also waits for its predecessor, so the budget leaves room
+      # leave room for the previous link's condition
       budget = condLimit - (lib.stringLength (taskCondition (linkName name 99)) + 1);
       chunks = chunkConditions budget conds;
       last = lib.length chunks - 1;
@@ -137,34 +107,12 @@ let
       inherit (chainFor name unit) conditions;
       inherit (unit) environment;
 
-      # Everything a unit writes goes to the system log.
-      #
-      # finit does not redirect a stanza's stdout or stderr unless asked, and nothing asked - so
-      # a unit's own account of itself went nowhere at all. What finit records is that a task
-      # ended and with which status, which turns every failure into the same sentence regardless
-      # of cause, and leaves a unit that failed indistinguishable from one still running: both
-      # are simply a `Starting` line with no companion after it.
-      #
-      # That cost real time. An ssh host key that could not be generated, secrets that could not
-      # be decrypted, home-manager activation dying before it linked anything, a polkit agent
-      # unable to find its session, a portal rejecting its own configuration - each of them said
-      # exactly why, to a pipe with nothing on the end of it, and each was diagnosed instead by
-      # inference from the outside or by running the command by hand.
-      #
-      # `log` is finit's own answer, implemented with logit, and this is the behaviour every
-      # other init gives by default. Applied to companions as well, which run `true`
-      # and have nothing to say - there is no reason to make the rule conditional.
-      #
-      # Except for a unit which takes the terminal for its own output, where `logit` is worse
-      # than useless: it is a child of the unit's process, which `login` later inherits and
-      # mistakes for the shell. See `terminal` in the contract.
+      # Send output to syslog (finit discards it otherwise). Not for `terminal` units: the
+      # logger is a child process, which `login` would mistake for the shell.
       log = if (variantOf unit).terminal or false then null else { };
 
-      # finit notices a changed unit by its stanza file changing, so stamping each unit's
-      # fingerprint into its own file guarantees the file differs whenever the unit's definition
-      # does - even for a change finit's own stanza would not otherwise reflect. A reload
-      # trigger is exactly that: finit's module writes it into the file as a comment. It is
-      # also what a real `list` would read back were finit ever to stop reconciling on its own.
+      # The fingerprint, written into the stanza file as a comment, so the file changes
+      # whenever the unit does. finit restarts units whose file changed.
       reload-triggers = [ "fingerprint: ${cfg.switch.fingerprints.${name}}" ];
     }
     // lib.optionalAttrs (unit.path != [ ]) { inherit (unit) path; }
@@ -179,7 +127,7 @@ let
   readinessOf = unit: lib.head (lib.attrNames (variantOf unit).readiness);
   waitKindOf = unit: lib.head (lib.attrNames (variantOf unit).readiness.waitFor);
 
-  # the same, but safe to ask of any unit: null where readiness is not a waitFor at all
+  # null unless readiness is waitFor
   waitKindOf' =
     unit: if kindOf unit == "service" && readinessOf unit == "waitFor" then waitKindOf unit else null;
 
@@ -188,8 +136,7 @@ let
     notify = "systemd";
     s6 = "s6";
 
-    # finit observes a forking daemon itself; everything else under waitFor is waited for by
-    # the companion below, so the service itself is up as soon as it is running.
+    # the companion does the waiting (finit handles pidfile itself)
     waitFor = "none";
   };
 
@@ -201,9 +148,7 @@ let
     in
     common name unit
     // {
-      # the descriptor is appended here rather than written into the unit, because which one
-      # it is belongs to the supervisor: finit substitutes `%n` for the descriptor it chose.
-      # The unit says only which option its daemon takes to be told.
+      # s6 readiness: finit substitutes `%n` with the descriptor
       command =
         svc.command
         + lib.optionalString (
@@ -212,12 +157,8 @@ let
 
       notify = notify.${ready};
     }
-    # a forking daemon is something finit observes for itself, so it is told rather than
-    # waited for. Only `pidfile`, not `pidfile-create`: with that finit *manages* the pid file -
-    # creating it when it starts the service and removing it when it stops - which would assert
-    # the condition immediately and make the readiness meaningless. Without it, the daemon
-    # writes the file and finit watches for it, which is what was asked for. Before finit 5
-    # this was `pid:!<file>`, and the `!` was what said so.
+    # A forking daemon. `pidfile`, not `pidfile-create`, which would have finit create the file
+    # itself and report ready at once.
     // lib.optionalAttrs (ready == "waitFor" && waitKindOf unit == "pidfile") {
       type = "forking";
       pidfile = svc.readiness.waitFor.pidfile.file;
@@ -232,27 +173,12 @@ let
       remain-after-exit = true;
     };
 
-  # the shutdown side is emitted as a single stanza running a generated script, rather than as
-  # one stanza per unit.
-  #
-  # finit will not carry an arbitrary-length sequence on the way down. conditioned tasks stop
-  # cascading after a couple of hops, and `run` stanzas - documented as serialised - fare no
-  # better: with four of them in finit.conf, in the right order, finit ran the first two and
-  # then unmounted and powered off without touching the rest. see tests/providers/services.nix.
-  #
-  # so finit is asked to execute exactly one thing, and the ordering of the steps within it
-  # becomes the shell's job. That script is the contract's, not this module's - every
-  # implementation needed the same one, for its own version of the same reason.
+  # All shutdown units run as one script: finit does not reliably run a sequence of stanzas at
+  # shutdown (tests/providers/services.nix).
   shutdownScript = shutdownLib.scriptFor cfg;
 
-  # the companion latches a unit's readiness once, so that an edge means "this had started"
-  # rather than "this is still running" - see the note above conditionOf.
-  #
-  # It is also where the waiting happens for the `waitFor` kinds finit cannot observe itself.
-  # The service is up as soon as it is running; the companion then blocks until the socket
-  # answers or the path appears, and only then does its condition assert. Since dependants
-  # condition on the companion rather than the service, that is exactly the gate wanted -
-  # and it costs nothing for the kinds which need no waiting, where the command is `true`.
+  # A unit's companion (see companionOf). It also runs the wait for waitFor kinds finit cannot
+  # observe; otherwise its command is `true`.
   mkCompanion =
     name: unit:
     let
@@ -275,18 +201,13 @@ let
   services = lib.filterAttrs isService bootSide;
 in
 {
-  # enabling an implementation is what selects it: this names itself into the contract
-  # below, the same way every other providers implementation does when it is enabled.
   options.finit.enable = lib.mkOption {
     type = lib.types.bool;
     default = false;
     example = true;
     description = ''
-      Whether to boot finit as PID 1, supervising the system with it.
-
-      Enabling it points {option}`providers.services.backend` at `finit`, which is what
-      actually selects an implementation - so this is a default, and a machine naming a
-      backend directly still wins.
+      Whether to boot finit as PID 1. Sets {option}`providers.services.backend` to `finit` by
+      default.
     '';
   };
 
@@ -305,11 +226,8 @@ in
         Rules for creation, deletion and cleaning of volatile and temporary files
         automatically. See {manpage}`tmpfiles.d(5)` for the exact format.
 
-        Only read when finit is the selected backend, because reading them at all is a thing
-        finit can do and the other implementations cannot - it ships a {manpage}`tmpfiles.d(5)`
-        parser, and dinit, runit and s6 do not. Anything which should work under any init
-        belongs in {option}`providers.services.tmpfiles.rules`, which is declared as attrsets
-        lowered into commands at build time and so needs no parser at all.
+        Only used when finit is the backend. For rules that work with any init, use
+        {option}`providers.services.tmpfiles.rules`.
       '';
     };
 
@@ -351,37 +269,17 @@ in
   };
 
   config = lib.mkMerge [
-    # this module supplies an implementation for `providers.services`
     (lib.mkIf config.finit.enable {
       providers.services.backend = lib.mkDefault "finit";
     })
 
     (lib.mkIf (cfg.backend == "finit") {
-      # backend is a bare string key, so only this module can say which binary it means.
-      # Wiring it to boot.init is the contract's job, not this one's.
-      # an argv: finit needs nothing in place that finix-init has not already done. Activation is
-      # the exception it always was - the finix-setup plugin does it from PLUGIN_INIT, earlier than
-      # anything else could be attached to - so on this backend it now happens twice. Idempotent,
-      # and the plugin goes once it is confirmed to do only that.
+      # Activation also runs in finit's finix-setup plugin, so it runs twice here. It is
+      # idempotent; the plugin is to be removed.
       providers.services.exec = [ "${config.finit.package}/bin/finit" ];
 
-      # finit supervises through cgroups: it creates /sys/fs/cgroup/init, writes the controllers it
-      # wants into cgroup.subtree_control, and puts a cgroup under /sys/fs/cgroup/<group>/<service>
-      # per service it starts. That is ownership rather than use, so it mounts the hierarchy itself
-      # and claims it here, and finix-init leaves it alone.
-      #
-      # Mounting it twice would most likely have been harmless - finit would have found it mounted
-      # and carried on - but "most likely harmless" is not a thing to find out on PID 1, and the
-      # claim says which of the two is responsible for it either way.
-      #
-      # /dev/pts and /dev/shm are finit's too (src/finit.c): it mounts the first early, for
-      # plugins that want a pty, and remounts it with the tty group and mode=0620 once
-      # /etc/group exists; the second it mounts 1777 unless something already has.
-      #
-      # /dev/mqueue is asked for even though finit would mount one, because what finit mounts
-      # there is a tmpfs - `fs_mount("mqueue", "/dev/mqueue", "tmpfs", ...)` - which is a
-      # directory called mqueue rather than the message queue filesystem. Finding the real one
-      # mounted, it leaves it alone.
+      # finit mounts /sys/fs/cgroup (it manages cgroups), /dev/pts and /dev/shm itself. Its
+      # /dev/mqueue is a tmpfs, not mqueue, so finix-init mounts the real one first.
       providers.services.initPaths = {
         "/sys/fs/cgroup" = null;
         "/dev/pts" = null;
@@ -391,10 +289,6 @@ in
         import ../../providers/services/init-paths.nix { inherit config; }
       );
 
-      # finit ships all three, and they reach it over its own socket. They are on PATH anyway
-      # through finit.package being in systemPackages - naming them here is what stops that
-      # from being the reason they work, and so what stops them winning on a machine running
-      # some other backend.
       providers.services.shutdownCommands = {
         poweroff = "${config.finit.package}/bin/poweroff";
         reboot = "${config.finit.package}/bin/reboot";
@@ -402,14 +296,12 @@ in
       };
 
       providers.services.supportedFeatures = {
-        # finit can bound how long a unit takes to die - `kill`, the SIGTERM to SIGKILL delay -
-        # but has nothing to bound how long one takes to become ready
+        # finit can bound stopping (`kill`) but not starting
         startTimeout = false;
         stopTimeout = true;
 
-        # the only implementation which can observe everything. Both protocols are native, a
-        # forking daemon is watched through `pid:!<file>`, and the kinds finit has no mechanism
-        # for are waited out by the unit's companion task.
+        # all of them: notify and s6 natively, pidfile through `pidfile`, the rest through the
+        # companion task
         readiness = [
           "fork"
           "notify"
@@ -425,15 +317,8 @@ in
         path = true;
       };
 
-      # nothing said about the user scope, which is how an implementation says it cannot serve
-      # it: `providers.services.user.manager` is `none` until something claims otherwise.
-      #
-      # finit runs a unit as a given user, which is what `providers.services.units` with `user`
-      # is for, but it has no per-user instance to be one user's own supervisor - a finit whose
-      # pid is not 1 and whose euid is not root returns EX_NOPERM. the design for one is written
-      # down beside that check, reading ~/.config/finit.conf with its api socket in
-      # /run/user/$UID, so this is a "not yet" rather than a "never" - and when it arrives it
-      # sets the tag and nothing else here changes.
+      # No user scope: finit has no per-user mode yet (as non-root, non-PID-1 it exits
+      # EX_NOPERM).
 
       finit.services = lib.mapAttrs mkService services;
 
@@ -441,27 +326,12 @@ in
         lib.mapAttrs mkTask (lib.filterAttrs (n: u: !(isService n u)) bootSide)
         // lib.mapAttrs' (name: unit: lib.nameValuePair (companionOf name) (mkCompanion name unit)) bootSide
 
-        # the chain links, for any unit whose condition list finit would otherwise refuse. Most
-        # units have none; one waiting on a great many others has a few.
+        # chain links; see condLimit
         // lib.foldl (acc: name: acc // (chainFor name bootSide.${name}).links) { } (lib.attrNames bootSide)
-        # the tmpfiles.d(5) rules only finit can read. Named apart from the contract's own
-        # `tmpfiles-setup` unit, which finit also emits as a stanza - two stanzas of one name
-        # is refused by the contract.
+        # finit.tmpfiles.rules, named apart from the contract's `tmpfiles-setup`
         // lib.optionalAttrs (config.finit.tmpfiles.rules != [ ]) {
           tmpfiles-finit.command = "${tmpfilesReader} --create ${tmpfilesRules}";
         };
-
-      # the shutdown sequence as a hook script rather than a `run` stanza.
-      #
-      # `run` is documented as completing before the next *command*, which orders it against
-      # other commands and not against the power-off. With one shutdown command and little else
-      # to tear down, finit starts it and reaches "Powering down" before it has run at all -
-      # so whether the shutdown side executed came down to how long the rest of teardown
-      # happened to take.
-      #
-      # HOOK_SHUTDOWN is run-parts over this directory, forked and waited for, with a watchdog
-      # finit arms beforehand. It fires as the runlevel changes rather than after the services
-      # have stopped - which is where the `run` stanza effectively ran anyway.
 
       providers.scheduler.tasks = lib.mkIf config.finit.tmpfiles.clean.enable {
         tmpfiles-clean = {
@@ -473,27 +343,14 @@ in
         };
       };
 
-      # the shutdown units, as the one script finit runs on the way down - null when there are
-      # none, and then there is no hook at all.
+      # The shutdown script as a HOOK_SHUTDOWN hook, which finit waits for. A `run` stanza is
+      # not ordered against the power-off and can be skipped.
       environment.etc = lib.optionalAttrs (shutdownScript != null) {
         "finit/hook/sys/shutdown/providers-services-shutdown".source = shutdownScript;
       };
 
-      # finit reconciles by itself: `initctl reload` re-reads /etc/finit.d and starts, stops and
-      # restarts stanzas to match what it finds there - tests/finit/remain-after-exit.nix pins
-      # that. so there is nothing for the engine to compute here, and the honest implementation
-      # is to say so: report nothing running, let the engine hand over the whole tree, and reload
-      # once. an init which does not self-reconcile, as dinit does not, gives a real `list` and
-      # the engine's diff does the work instead.
-      # finit asserts a condition as a file under /run/finit/cond, and this module already
-      # names one per unit - `conditionOf`, the companion task's success - so state is read
-      # from the same thing dependants are ordered by. No tool to call and no output to parse:
-      # `initctl cond get` is documented for user-defined conditions, and the file is what the
-      # condition *is*.
-      #
-      # Whether a unit which has started is `running` or `done` is decided by its kind rather
-      # than observed, because the condition says only that it came up. For a oneshot that is
-      # the end state, which is what `done` means.
+      # A unit is up if its companion's condition file exists in /run/finit/cond. Oneshots that
+      # are up report `done`.
       providers.services.ctl.status = toString (
         pkgs.writeShellScript "finit-status" (
           lib.concatStrings (
@@ -510,6 +367,8 @@ in
         )
       );
 
+      # `initctl reload` reconciles finit with /etc/finit.d by itself
+      # (tests/finit/remain-after-exit.nix). So `list` reports nothing and both operations reload.
       providers.services.switch = {
         list = pkgs.writeShellScript "finit-list" ":";
 

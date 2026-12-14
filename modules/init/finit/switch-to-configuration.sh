@@ -78,17 +78,7 @@ if ! "$out/activate"; then
   res=2
 fi
 
-# Reconcile the running services against the incoming ones. Everything init-specific lives
-# behind this: the engine is the same whatever init is underneath, and the selected
-# providers.services implementation supplies the three operations it drives.
-#
-# Empty rather than absent is what an implementation which cannot supply all three - sinit's
-# minimal first version, for one - is asked to report, precisely so this can tell "nothing to
-# reconcile" from "reconciliation isn't possible here" and only warn about the second. It used
-# to instead call finit's own initctl directly, which was never a fallback for the second case
-# - only ever correct when finit genuinely was PID 1, which supplies all three itself, so
-# empty there means the first case too - and wrong for any other implementation this runs
-# against, since nothing checked which one was actually running before asking it to reload.
+# Reconcile running services with the new ones. Empty when the backend cannot, which warns.
 if [[ -n "$servicesSwitch" ]]; then
   if ! "$servicesSwitch"; then
     (( res == 0 )) && res=3

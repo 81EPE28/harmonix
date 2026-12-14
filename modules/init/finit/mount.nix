@@ -102,12 +102,8 @@ in
             let
               targetRoot = "/sysroot";
 
-              # an overlay names its layers as directories, and the kernel resolves them when
-              # the mount happens - which here is in the initrd, where the real root is still
-              # under /sysroot. Left as written they resolve against the initrd's own root and
-              # the mount fails with "overlayfs: failed to resolve '...': -2". The mount keeps
-              # working across switch_root, because what it holds is the directories rather
-              # than the paths they were named by.
+              # Overlay layer paths resolve when mounted, here in the initrd, so they are
+              # rebased under /sysroot.
               rebase =
                 opt:
                 let

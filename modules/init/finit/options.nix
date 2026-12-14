@@ -815,18 +815,10 @@ in
           configureFlags = o.configureFlags or [ ] ++ [
             "--with-plugin-path=${finix-setup}/lib/finit/plugins"
 
-            # the contract's shutdown-side units are one script, and it has to be run in a
-            # way that shutdown waits for. A `run` stanza is not that: finit documents `run`
-            # as completing before the next *command*, which orders it against other
-            # commands and not against the power-off - so with little else to tear down, the
-            # machine goes down before the script has executed at all.
-            #
-            # HOOK_SHUTDOWN is synchronous. finit arms a watchdog, calls the hook scripts,
-            # and only then changes runlevel, so the sequence cannot be outrun.
+            # synchronous shutdown hooks, for the shutdown script
             "--enable-hook-scripts-plugin=yes"
 
-            # not the default of $libexecdir/finit/hook, which is inside the store and so
-            # cannot be written into. /etc is where a generation puts its files.
+            # a writable path; the default is inside the store
             "--with-hook-scripts-path=${hookPath}"
           ];
         });

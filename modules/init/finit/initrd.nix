@@ -27,9 +27,7 @@ in
     };
   };
 
-  # the whole of this is stage one: the finit that runs it, the configuration it reads, the tty it
-  # opens on failure, and the switch-root that ends it. With `boot.initrd.enable = false` there is
-  # no stage at all - the kernel mounts the root itself and execs finix-init out of it.
+  # Stage one. With `boot.initrd.enable = false` the kernel mounts the root and runs finix-init.
   config.boot.initrd = lib.mkIf cfg.enable {
     # finit's own binary in the initramfs PATH
     path = [ config.finit.package ];
@@ -179,12 +177,7 @@ in
       { source = "${config.finit.package}/lib/finit/rescue.conf"; }
       { source = "${config.finit.package}/lib/finit/tmpfiles.d"; }
     ]
-    # `/sbin/modprobe` inside the initrd is already kmod's real modprobe (boot/initrd.nix
-    # puts it on `PATH` with `lib.hiPrio`, which is also the kernel's own default
-    # `modprobe_path`), so uevents during stage 1 already call it - but with no
-    # modprobe.d here, it has no blacklist to read. Without this, a module
-    # `programs.modprobe.blacklist`s only stops loading once the real root's /etc takes
-    # over after switch-root, same race as r8169 vs r8126 but for the whole of stage 1.
+    # modprobe blacklists, so stage 1 honours them too
     ++ lib.optional config.programs.modprobe.enable {
       target = "/etc/modprobe.d/00-nixos.conf";
       source = config.environment.etc."modprobe.d/00-nixos.conf".source;
