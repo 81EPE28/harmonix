@@ -38,9 +38,8 @@ in
       ./environment
       ./filesystems
 
-      # deliberately not sorted under ./init: this list's order is the order the modules are
-      # merged in, and list-valued options - environment.etc, PATH - keep it. Moving this entry
-      # to where it sorts changes those lists, and so every store path downstream of them.
+      # out of order on purpose: list options (environment.etc, PATH) keep merge order, so
+      # moving it changes store paths
       ./init/finit
 
       ./fonts
@@ -77,9 +76,7 @@ in
 // programModules
 // serviceModules
 // {
-  # alternative providers.services implementations, imported explicitly - importing one only
-  # makes its options exist, and its own `enable` is what selects it. finit is the one in
-  # `default` above; the rest live beside it under ./init and are opted into.
+  # alternative providers.services implementations; each is selected by its own `enable`
   dinit = ./init/dinit;
   s6-rc = ./init/s6-rc;
   runit = ./init/runit;
@@ -90,16 +87,13 @@ in
 
   # hardware
 
-  # a nixos-facter report, turned into the settings it implies. `reportPath` arms it.
+  # nixos-facter; setting `reportPath` enables it
   facter = ./hardware/facter;
 
-  # linux-firmware and friends, which `hardware.firmware` has had no way to be filled from.
-  # facter imports this itself; named here for a machine with no report which still needs
-  # blobs.
+  # firmware blobs, for machines without a facter report (facter imports this itself)
   firmware = ./hardware/all-firmware.nix;
 
-  # the cpu frequency governor. Sleep and resume hooks are not here - they are
-  # `providers.resumeAndSuspend`, which elogind implements.
+  # the cpu frequency governor
   power-management = ./system/power-management.nix;
 
   # virtualisation

@@ -102,9 +102,7 @@ in
   };
 
   config = {
-    # where pam_lastlog2 keeps its database. Every login path runs it as `required`, so this is
-    # the contract's rule rather than finit's: as `finit.tmpfiles.rules` it would exist on finit
-    # alone, and logins anywhere else would depend on the directory happening to be there.
+    # pam_lastlog2's database directory; every login path requires it
     providers.services.tmpfiles.rules = [
       {
         path = "/var/lib/lastlog";
@@ -133,11 +131,8 @@ in
             var: { default, override }: "${var}${toField "DEFAULT" default}${toField "OVERRIDE" override}"
           ) cfg.environment;
 
-        # Every pam_limits line names this file, because a bare `pam_limits.so` reads the
-        # limits.conf nixpkgs compiles into linux-pam's own store path - empty, and not
-        # this one. Owned here rather than by any one module that writes to it: a
-        # `required` pam_limits fails the session when its conf is missing, so the file
-        # has to exist wherever pam does, not only where something happens to set limits.
+        # pam_limits reads this file only when named; otherwise it reads linux-pam's empty
+        # store copy. Always present, as a `required` pam_limits fails without it.
         limits."security/limits.conf".text = lib.mkDefault "";
       in
       lib.mkMerge [
@@ -151,10 +146,7 @@ in
       NIX_REMOTE = "daemon";
       NIX_XDG_DESKTOP_PORTAL_DIR = "/run/current-system/sw/share/xdg-desktop-portal/portals";
       PATH = [
-        # first, and before the system profile: the setuid copies live here, and the ones in
-        # the profile are not setuid. Found the wrong way round, sudo refuses with "must be
-        # owned by uid 0 and have the setuid bit set" and su with "must be setuid root" -
-        # which reads as the program being broken rather than as the wrong one being run.
+        # first, before the system profile: only the copies here are setuid
         "/run/wrappers/bin"
 
         "/etc/profiles/per-user/@{PAM_USER}/bin"

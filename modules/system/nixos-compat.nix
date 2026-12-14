@@ -29,13 +29,8 @@
     };
   };
 
-  # Said in the vocabulary nixos tooling expects, so that tooling can ask and
-  # get an answer rather than an undefined variable. deploy-rs' `activate.nixos`
-  # is the case in hand: it reads `boot.loader.systemd-boot.enable` through a
-  # `with`, to decide whether to strip the `default` line out of loader.conf,
-  # and a missing attribute there is an eval error rather than a falsy value -
-  # so the activation script fails to build at all, for a machine that was
-  # never going to boot that way.
+  # in nixos's vocabulary, so nixos tooling can read it. deploy-rs reads
+  # `boot.loader.systemd-boot.enable`, and a missing attribute is an eval error.
   options.boot.loader.systemd-boot.enable = lib.mkOption {
     type = lib.types.bool;
     default = false;

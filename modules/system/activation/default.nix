@@ -130,15 +130,8 @@ in
       ln -sfn /run /var/run
     '';
 
-    # the base filesystem layout, declared against the contract rather than against finit: a
-    # machine needs these whichever init it boots.
-    #
-    # `mkBefore` because the rules are applied in the order they are merged, and every module's
-    # rules are underneath these: /var/lib/foo cannot be created with the right owner before
-    # /var exists with the right mode. That used to hold by accident - these are defined in a
-    # module which merges early - and it stopped holding the moment each module's rules moved
-    # into a file of their own, since an imported file merges ahead of the one importing it.
-    # Said outright, it does not depend on where anything happens to be written.
+    # The base filesystem layout, for any init. `mkBefore` so these apply before other
+    # modules' rules: /var must exist before /var/lib/foo.
     system.activation.path = map lib.getBin [
       config.programs.coreutils.package
       pkgs.gnugrep
@@ -188,8 +181,7 @@ in
             ${coreutils}/bin/ln -s ${config.boot.initrd.package}/initrd $out/initrd
           ''
           + lib.optionalString (config.providers.services.initConfig != null) ''
-            # what the kernel's init reads to find the service manager. Beside `activate`,
-            # because the two are the pair every boot needs and neither is any use alone.
+            # read by finix-init to find the service manager
             cp ${config.providers.services.initConfig} $out/finix-init.json
           ''
           + ''

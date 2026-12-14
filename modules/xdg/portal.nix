@@ -35,8 +35,7 @@ in
     };
 
     config = lib.mkOption {
-      # A list becomes the `;`-separated form portals.conf reads, so a caller can
-      # write either and the file is right either way.
+      # a list becomes portals.conf's `;`-separated form
       type =
         with lib.types;
         attrsOf (
@@ -51,10 +50,7 @@ in
         Which backend implements which portal interface, as
         {manpage}`portals.conf(5)`.
 
-        Installing a backend says it exists; this says when to use it. With one
-        backend the question does not arise - with two that implement the same
-        interface, `xdg-desktop-portal` picks between them by a rule nobody wants
-        to depend on, so it has to be told.
+        Needed when two backends implement the same interface.
 
         Each attribute becomes a file under
         {file}`/etc/xdg/xdg-desktop-portal`: `common` becomes

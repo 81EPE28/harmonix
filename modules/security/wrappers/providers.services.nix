@@ -1,9 +1,4 @@
-# the setuid and setcap wrappers, as a providers.services unit
-#
-# Separated from the module's own options and configuration so that what it asks of the
-# contract is in one place, the same way a module implementing a `providers.*` contract keeps
-# its implementation in a file named for it. The scripts which build the wrapper directory come
-# with the unit: nothing else in the module uses them, and they are what the unit runs.
+# The setuid and setcap wrappers, as a providers.services unit.
 {
   config,
   lib,
@@ -128,18 +123,13 @@ in
     providers.services.units.suid-sgid-wrappers = {
       description = "create suid/sgid wrappers";
 
-      # PATH set by the script rather than asked for as a unit property: dinit has no per-unit
-      # PATH at all, so a `path` here is a warning on that backend and a script which cannot
-      # find mktemp on any of them. Wrapping it needs nothing from the implementation.
+      # PATH set in the script: dinit has no per-unit PATH
       type.oneshot.command = pkgs.writeShellScript "suid-sgid-wrappers" ''
         export PATH=${lib.makeBinPath [ config.programs.coreutils.package ]}:$PATH
         exec ${wrappersScript}
       '';
 
-      # after the mount, not merely early: /run/wrappers is a tmpfs declared in fileSystems,
-      # and the script's first act is `chmod 755 /run/wrappers` under `set -e`. Attached to
-      # nothing, it races the unit which mounts it, and when it loses it dies on that
-      # chmod without saying anything.
+      # after the mount of /run/wrappers (a tmpfs), which the script chmods first
       requires = config.providers.services.lib.present [ "mount-filesystems" ];
     };
   };

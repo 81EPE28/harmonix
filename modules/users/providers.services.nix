@@ -1,8 +1,4 @@
-# the directories a machine's users need, as providers.services rules
-#
-# Separated from the module's own options and configuration so that what it asks of the
-# contract is in one place, the same way a module implementing a `providers.*` contract keeps
-# its implementation in a file named for it.
+# The directories a machine's users need, as providers.services rules.
 {
   config,
   pkgs,
@@ -11,10 +7,7 @@
 }:
 {
   config = {
-    # `mkOrder 400` rather than plain `mkBefore`: /home and the home directories under it have
-    # to be made before anything else, and the base layout in system/activation is `mkBefore`
-    # too - between two definitions of equal order the merge order decides, which is exactly
-    # what stopped being stable when each module took its rules into a file of its own.
+    # `mkOrder 400`: /home and home directories come before the base layout's `mkBefore` rules
     providers.services.tmpfiles.rules = lib.mkOrder 400 (
       [
         {

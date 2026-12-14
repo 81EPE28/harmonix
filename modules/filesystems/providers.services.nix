@@ -1,8 +1,4 @@
-# encrypted swap devices, as providers.services units
-#
-# Separated from the module's own options and configuration so that what it asks of the
-# contract is in one place, the same way a module implementing a `providers.*` contract keeps
-# its implementation in a file named for it.
+# Encrypted and plain swap devices, as providers.services units.
 {
   config,
   pkgs,
@@ -10,10 +6,8 @@
   ...
 }:
 let
-  # the swap devices which cannot be fstab lines: a random-encrypted swap is a fresh
-  # /dev/mapper/<name> with a brand new key on every boot, so it is set up imperatively. These
-  # three are restated here rather than shared with default.nix - they are two filters and a
-  # name, and a `let` cannot cross a module boundary.
+  # Random-encrypted swap gets a fresh /dev/mapper device and key every boot, so it is set up
+  # by a unit. These filters repeat default.nix's.
   isEncryptedSwap = sw: sw.randomEncryption.enable;
   encryptedSwapDevices = lib.filter isEncryptedSwap config.swapDevices;
   plainSwapDevices = lib.filter (sw: !isEncryptedSwap sw) config.swapDevices;
@@ -40,8 +34,7 @@ let
         {
           description = "Encrypted swap device on ${sw.device}";
 
-          # `runlevels = "S"` was finit's earliest; what it has to come after is the device
-          # manager having made the device nodes, or there is no device to encrypt
+          # after the device manager has made the device node
           requires = config.providers.devices.lib.upTo "settled";
 
           type.oneshot.command = toString (
@@ -66,34 +59,13 @@ in
     providers.services.units = lib.mkMerge [
       (lib.listToAttrs (lib.map makeEncryptedSwapTask encryptedSwapDevices))
 
-      # the plain swap devices, which fstab lists and nothing was turning on.
-      #
-      # `mount -a` mounts filesystems; swap is `swapon -a`'s business and it was nobody's. So a
-      # configuration naming a swapfile got an fstab line, a file on disk, and no swap - which
-      # is the worst of the three outcomes, because `swapDevices` reads as having worked. On
-      # this machine that was 24G sitting unused while a parallel build exhausted 16G of RAM and
-      # 8G of zram, and zram cannot stand in for a disk: its pages live in the memory being
-      # competed for, so filling it turns a shortage into a livelock rather than a slowdown.
-      #
-      # finix had the other two cases already - zram has its own unit, and random-encrypted swap
-      # has one per device because its /dev/mapper node is new on every boot. This is the
-      # ordinary one.
-      #
-      # Its own unit rather than a line in `mount-filesystems`, because a failed oneshot holds
-      # its dependents: a swapfile that was never `mkswap`'d would otherwise stop the boot over
-      # swap, which nothing needs to be ready. Alone, it fails alone.
-      #
-      # After `mount-filesystems` because the swapfile lives on a filesystem that has to be
-      # mounted first - /persistent, here - and `swapon -a` reads the same fstab that unit just
-      # acted on.
+      # Plain swap devices, enabled by `swapon -a` (`mount -a` does not), after the filesystems
+      # holding them are mounted. A separate unit, so a failure does not hold other units.
       (lib.mkIf (plainSwapDevices != [ ]) {
         swap = {
           description = "swap devices from fstab";
           requires = config.providers.services.lib.present [ "mount-filesystems" ];
-          # tolerant, because a failed oneshot holds its dependants - so a swapfile that was never
-          # `mkswap`'d, or one btrfs refuses because it was made without `nocow`, would stop the
-          # boot. A machine with no swap boots fine; a machine that will not boot because of swap
-          # is a worse outcome than the thing being reported. So it says so and carries on.
+          # tolerant: a swapfile that cannot be enabled is reported but does not stop the boot
           type.oneshot.command = toString (
             pkgs.writeShellScript "swapon-fstab" ''
               if ! ${pkgs.util-linuxMinimal}/bin/swapon -a; then

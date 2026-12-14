@@ -46,11 +46,8 @@ let
 
   # A package set this module built, from `source` and the declared platforms.
   #
-  # `crossSystem` only when the platforms actually differ. Passing it always - even
-  # equal to `localSystem` - puts nixpkgs in cross mode regardless, and a package
-  # reaching for another set from inside that one can then chase itself: gamemode's
-  # `postPatch` asks for `pkgsi686Linux.gamemode.lib` and never comes back. nixos'
-  # own module branches the same way, for the same reason.
+  # `crossSystem` only when the platforms differ: passing it always puts nixpkgs in cross mode,
+  # where some packages recurse forever (e.g. gamemode via `pkgsi686Linux`).
   constructedPkgs =
     let
       isCross = cfg.buildPlatform != cfg.hostPlatform;
@@ -70,19 +67,15 @@ let
       )
     );
 
-  # A package set handed in whole takes precedence, and can only be extended:
-  # its `config` and its platform were fixed when whoever made it imported
-  # nixpkgs, so the options describing those are ignored rather than silently
-  # half-applied.
+  # A package set handed in whole takes precedence and can only be extended; its `config` and
+  # platform options are ignored.
   finalPkgs =
     if opt.pkgs.isDefined then
       cfg.pkgs.appendOverlays cfg.overlays
     else if opt.source.isDefined && opt.hostPlatform.isDefined then
       constructedPkgs
     else
-      # Not an assertion: `pkgs` is forced long before assertions are collected,
-      # so the failure has to speak for itself here or it arrives as a bare
-      # "option was accessed but has no value defined".
+      # Not an assertion: `pkgs` is forced before assertions are checked.
       throw ''
         This machine has no package set. Either hand one in:
 
@@ -103,10 +96,8 @@ in
         A package set to use as-is, instead of one built here from
         {option}`nixpkgs.source` and {option}`nixpkgs.hostPlatform`.
 
-        Setting this makes {option}`nixpkgs.config`, {option}`nixpkgs.hostPlatform`
-        and {option}`nixpkgs.buildPlatform` inert: they describe how to build a
-        package set, and this one is already built. {option}`nixpkgs.overlays`
-        still apply, because a built set can be extended.
+        Setting this ignores {option}`nixpkgs.config`, {option}`nixpkgs.hostPlatform` and
+        {option}`nixpkgs.buildPlatform`. {option}`nixpkgs.overlays` still apply.
       '';
     };
 
@@ -151,12 +142,7 @@ in
       description = ''
         Overlays to apply to the package set every module sees as `pkgs`.
 
-        A module needing a package nixpkgs does not have - or a different build
-        of one it does - says so here, rather than the caller having to know
-        what every module on the machine will want. Unlike the options above
-        these apply either way: to a set built here, and to one handed in
-        through {option}`nixpkgs.pkgs`, where they are appended after whatever
-        it already carries.
+        These apply both to a set built here and to one from {option}`nixpkgs.pkgs`.
       '';
     };
 
@@ -165,16 +151,12 @@ in
       example = {
         system = "aarch64-linux";
       };
-      # Elaborated so that everything reading this sees every field, the same
-      # way `pkgs.stdenv.hostPlatform` has them.
+      # elaborated, so it has every field `pkgs.stdenv.hostPlatform` has
       apply = lib.systems.elaborate;
       description = ''
         The platform this machine runs on.
 
-        A fact about the machine rather than about the package set, which is
-        what lets it be checked: when a package set is also handed in, an
-        assertion compares the two rather than trusting that whoever built it
-        chose the same answer.
+        When {option}`nixpkgs.pkgs` is set, an assertion checks it matches.
 
         To cross-compile, set {option}`nixpkgs.buildPlatform` as well.
       '';
@@ -233,9 +215,7 @@ in
       }
 
       {
-        # The one check the old shape could not make: nineteen modules branch on
-        # `pkgs.stdenv.hostPlatform`, and with a handed-in set nothing confirmed
-        # it was built for the machine the rest of the configuration describes.
+        # modules branch on `pkgs.stdenv.hostPlatform`, so a handed-in set must match the machine
         assertion =
           opt.pkgs.isDefined
           -> opt.hostPlatform.isDefined

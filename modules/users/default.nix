@@ -63,8 +63,7 @@ in
       ${pkgs.userborn}/bin/userborn ${configFile}
     '';
 
-    # home directories are not finit's business either - a user declared with createHome has
-    # one whichever init the machine boots
+    # home directories, for any init
     # default user & group definitions
     users.users.root = {
       uid = 0;
@@ -79,10 +78,7 @@ in
       group = "nogroup";
     };
 
-    # toShellPath points a shellPackage at /run/current-system/sw, not at the store directly -
-    # so without this, a user's declared shell is a passwd entry to a path nothing ever puts
-    # there, and login fails past the password prompt with "no shell" no matter how correctly
-    # everything else was configured.
+    # toShellPath points shells at /run/current-system/sw, so they must be installed there
     environment.systemPackages = lib.unique (
       lib.filter (shell: lib.types.shellPackage.check shell) (
         lib.mapAttrsToList (_: u: u.shell) (lib.filterAttrs (_: u: u.enable) cfg.users)

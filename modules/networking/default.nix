@@ -104,29 +104,6 @@ in
       ];
     };
 
-    # writing /etc/hostname is not the same as having that hostname: something has to call
-    # sethostname(2) with it. finit does that itself as part of being finit, which is why this
-    # was never needed before - on any other init the machine comes up as "noname" with the
-    # right value sitting in a file nobody read.
-    # "the machine can reach the network", as a unit rather than as a condition.
-    #
-    # `net/route/default` is a finit netlink condition, and seven modules were waiting on one.
-    # Nothing else has netlink conditions, so the portable form of the same question is a unit
-    # which does not complete until the kernel has a default route - anything which needs the
-    # network requires this, on every implementation.
-    #
-    # Unbounded, as the finit condition it replaces is: a unit which requires it starts once
-    # there is a route, and on a machine with no network it does not start at all - which is
-    # what an unsatisfied `net/route/default` meant too.
-    #
-    # It was bounded, first at thirty seconds and then five, while the boot was tiers and this
-    # sat in an early one: everything after it waited, the console included, so a machine with
-    # no route - every test VM among them - came up late for a check that had already failed.
-    # There are no tiers now and nothing waits for this unless it requires it, so a bound only
-    # bought the other failure: units which need the network starting without one.
-    #
-    # What it still does not promise is that the route stays: it is seen once, and a daemon has
-    # to cope with losing it afterwards, as it always has.
     environment.etc = {
       hostname.text = cfg.hostName + "\n";
 

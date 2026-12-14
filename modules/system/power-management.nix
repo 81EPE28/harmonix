@@ -1,13 +1,5 @@
-# The cpu frequency governor to run at.
-#
-# Not a sleep concern, and nothing to do with `providers.resumeAndSuspend` - commands to run
-# around a suspend belong to that contract, which elogind implements. This is the one part of
-# nixos' `powerManagement` namespace which is a property of the machine rather than an event
-# on it, and it is here because the option has to live somewhere a module tree can write to:
-# `nixos-apple-silicon` sets it, asking for `schedutil` on Apple Silicon.
-#
-# Imported explicitly, because the governor is a decision rather than a default. Leaving it
-# unset is a position: the kernel picks, and on a current kernel that is already `schedutil`.
+# The cpu frequency governor (nixos' `powerManagement.cpuFreqGovernor`, which
+# nixos-apple-silicon sets). Imported explicitly; unset, the kernel chooses.
 {
   config,
   lib,
@@ -31,9 +23,7 @@ in
   };
 
   config = lib.mkIf (cfg.cpuFreqGovernor != null) {
-    # A oneshot rather than a service: it writes and finishes. Requiring nothing, because the
-    # governor is a property of the machine rather than of anything running on it, and the
-    # sooner it is set the less of boot runs under the wrong one.
+    # no requires: set it as early as possible
     providers.services.units.cpufreq-governor = {
       description = "select the cpu frequency governor";
 
