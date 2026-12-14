@@ -1,40 +1,17 @@
-// what a login session runs instead of running its payload directly
+// Runs a login session: what a session command runs instead of its payload.
 //
-// The shell this replaces is in the history of modules/providers/services/users.nix. It was the
-// largest piece of generated shell left in the contract, and the reason to replace it is not
-// speed - it runs once per login - but that everything it handled was shell, and so everything
-// it handled could run. A supervisor was a command line a shell evaluated; it is an argv that is
-// executed here, so a redirection or a pipe among those values is a literal argument. A session
-// variable was exported from inside double quotes, which expanded it - and a value containing a
-// command substitution would have run that too.
+// No shell runs, so configuration values cannot execute anything; see `expand`. The
+// configuration is a directory of files written by modules/providers/services/users.nix.
 //
-// Variables are still substituted, because two real ones cannot be anything else:
-// `SSH_AUTH_SOCK` is `$XDG_RUNTIME_DIR/ssh-agent`, whose runtime directory holds a uid nobody
-// pinned, and `XDG_CONFIG_DIRS` extends itself the way environment.d(5) allows. What does it is
-// `expand` below - four forms, none of which is a subshell, so a command substitution in a value
-// is text. That is the difference worth having: no shell runs at any point in a session's life,
-// so a value in this configuration cannot execute anything.
+// In order:
 //
-// The configuration is a directory of files rather than a parsed format, which is what keeps
-// this dependency-free. Nix writes it; the layout is documented in users.nix beside the code
-// that writes it, and read by `Config::load` below.
-//
-// What it does, in order, and the order is the whole design:
-//
-//   1. set the user's session variables, before the payload exists. The payload spawns a
-//      session's applications, so anything it is not told it cannot pass on.
-//   2. start the session bus, unless the session already has one. Before the payload for the
-//      same reason as the variables, and because a compositor registers names on it as it
-//      starts - one which comes up without a bus does not go looking for it later.
-//   3. start the payload - a compositor, a shell, whatever the session is.
-//   4. run `--session-env` until it succeeds. Succeeding is readiness; what it prints is what
-//      the session has to tell the tree about itself, a wayland socket's name being the case
-//      that matters. The payload cannot do this for itself: it is this process's child, so
-//      nothing it exports reaches back here.
-//   5. start the supervisor, which inherits all of that and passes it to every unit it runs.
-//      That inheritance is the entire mechanism.
-//   6. wait for the payload. When it exits the session is over, so the tree goes with it, and
-//      the bus after the tree: the units are what was talking on it.
+//   1. set the user's session variables, so the payload passes them on
+//   2. start the session bus, unless there is one, before the payload registers on it
+//   3. start the payload: a compositor, a shell, whatever the session is
+//   4. run `--session-env` until it succeeds, which is readiness, and export what it prints
+//      (e.g. the wayland socket)
+//   5. start the supervisor, which inherits all of that and passes it to its units
+//   6. wait for the payload, then stop the tree, then the bus
 
 use std::collections::BTreeMap;
 use std::env;
@@ -49,39 +26,28 @@ use std::sync::Mutex;
 use std::thread::{self, sleep, JoinHandle};
 use std::time::Duration;
 
-/// where the generated configuration lives. Not a flag: `sessionLauncher` is interpolated
-/// directly into greetd configuration and into tests, as one path with no arguments, and it
-/// stays that way.
+/// the generated configuration. A fixed path, as `sessionLauncher` is used with no arguments.
 const CONFIG_DIR: &str = "/etc/finix/session-launch";
 
 const POLL: Duration = Duration::from_millis(100);
 
-/// how long the payload may take to become ready before this says so. Not a deadline - the wait
-/// below is unbounded, because the payload is this process's own child and so the wait ends when
-/// it exits whether or not it was ever ready. A machine stuck here would otherwise have no way
-/// to say why.
+/// how long the payload may take to become ready before a warning. The wait itself is
+/// unbounded; it ends when the payload exits.
 const READY_REPORT_AFTER: u32 = 300;
 
-/// how long a supervisor has to stop before SIGKILL. The launcher's half of the bound the
-/// contract promises: whatever `stop` does or fails to do, a session ends.
+/// how long a supervisor has to stop before SIGKILL
 const STOP_GRACE: u32 = 50;
 
-/// where `--log` sends the session's output: syslog's socket, spoken to directly. A datagram per
-/// line is the whole protocol, and std has the socket, so this stays dependency-free where
-/// finix-rc reaches for libc's syslog(3).
+/// where `--log` sends output: syslog's socket, one datagram per line
 const SYSLOG_SOCKET: &str = "/dev/log";
 
-/// facility `user`, severity `info`. One priority for both streams, because by the time they
-/// reach the relay they are one pipe: a compositor's stderr is where it logs, not where it
-/// reports errors.
+/// facility `user`, severity `info`, for both streams
 const SYSLOG_PRIORITY: u8 = 14;
 
-/// how long teardown waits for the relay to drain. What a payload says as it dies - the reason it
-/// died - is the line most worth having, and the last one to arrive.
+/// how long teardown waits for the relay to drain; a payload's last lines say why it died
 const DRAIN_GRACE: u32 = 10;
 
-/// the writing end of the `--log` relay, once there is one. `warn` writes here too, so a session
-/// that logs says everything in one place, this program's own complaints included.
+/// the writing end of the `--log` relay, if any. `warn` writes here too.
 static LOG: Mutex<Option<PipeWriter>> = Mutex::new(None);
 
 fn warn(args: std::fmt::Arguments) {
@@ -103,39 +69,31 @@ macro_rules! warn {
 
 /// what the system knows about one user's tree.
 struct UserConfig {
-    /// the argv which supervises her units, run as her, inside her session
+    /// the argv that supervises the user's units, run as the user in the session
     supervisor: Vec<String>,
-    /// what stops it, where signalling the process above would not. See `supervisor.stop`.
+    /// what stops it, if not a signal; see `supervisor.stop`
     stop: Option<Vec<String>>,
-    /// her session's environment, set before the payload. Ordered so that two runs of the same
-    /// configuration set them in the same order.
+    /// the user's session environment, set before the payload, in a stable order
     variables: BTreeMap<String, String>,
 }
 
 struct Config {
-    /// the signal which asks a supervisor to stop - `supervisor.stopSignal`, one name for the
-    /// implementation rather than one per user.
+    /// the signal that asks the supervisor to stop (`supervisor.stopSignal`)
     stop_signal: String,
-    /// `kill`, by store path. std can send SIGKILL and nothing else, so a named signal is one
-    /// exec, and the path comes from the configuration rather than from a PATH this process
-    /// cannot vouch for.
+    /// `kill`, by store path: std can only send SIGKILL
     kill: PathBuf,
-    /// the session bus daemon, as an argv this adds its own flags to, or None on a machine
-    /// without dbus. From the configuration rather than PATH for the same reason `kill` is.
+    /// the session bus daemon argv, or None without dbus. From the configuration, not PATH.
     bus: Option<Vec<String>>,
     users: BTreeMap<String, UserConfig>,
 }
 
-/// a file's contents with the trailing newline removed, or None if it is not there. A missing
-/// value is distinguishable from an empty one, which is what a directory of files buys.
+/// A file's contents without the trailing newline, or None if missing (distinct from empty).
 fn read_field(path: &Path) -> Option<String> {
     let text = fs::read_to_string(path).ok()?;
     Some(text.trim_end_matches('\n').to_string())
 }
 
-/// an argv: one argument per line, so that an argument with a space in it is still one argument
-/// and nothing has to be quoted. A line-per-argument format cannot carry a newline inside one,
-/// which no store path and no option value in this contract has.
+/// An argv, one argument per line, so nothing needs quoting. Arguments cannot contain newlines.
 fn read_argv(path: &Path) -> Option<Vec<String>> {
     let text = read_field(path)?;
     let argv: Vec<String> = text.lines().map(str::to_string).collect();
@@ -162,8 +120,7 @@ impl Config {
                 let name = entry.file_name().to_string_lossy().into_owned();
                 let path = entry.path();
 
-                // a user with no supervisor is not an error here: the tree may be declared with
-                // no implementation able to run it, which the contract refuses at evaluation.
+                // not an error here; the contract refuses that at evaluation
                 let Some(supervisor) = read_argv(&path.join("supervisor")) else {
                     continue;
                 };
@@ -200,20 +157,15 @@ impl Config {
 
 struct Args {
     user: String,
-    /// an executable, run with no arguments. A shell command would need a shell; the contract
-    /// asks for a program, and a caller with something to say in shell says it in a script.
+    /// an executable, run with no arguments (no shell)
     session_env: Option<PathBuf>,
     /// the syslog tag to relay the session's output under, or None to leave it where it was.
     log: Option<String>,
     payload: Vec<OsString>,
 }
 
-/// the user this process runs as, by name - what `--user` defaults to.
-///
-/// Optional because a session entry cannot know it: a `.desktop` file a greeter offers is one
-/// file for everyone who logs in, so a launcher which had to be told the name could not be what
-/// that file runs. From the real uid and /etc/passwd rather than `$USER`, which is whatever the
-/// caller left in the environment - under `setpriv --reuid`, the previous user's.
+/// The user this process runs as, by name: the default for `--user`. From the real uid and
+/// /etc/passwd, not `$USER`, which may be stale under `setpriv --reuid`.
 fn current_user() -> Option<String> {
     let status = fs::read_to_string("/proc/self/status").ok()?;
     let uid = status
@@ -288,28 +240,14 @@ fn parse_args() -> Args {
     }
 }
 
-/// a command from an argv. The first element is the program; there is no shell, so a redirection
-/// substitute variable references in a session variable's value.
+/// Substitute variable references in a session variable's value.
 ///
-/// Not a shell, and the difference is the point. Four forms are recognised - `$NAME`,
-/// `${NAME}`, `${NAME:+text}` and `${NAME:-text}` - and nothing else means anything. A `$`
-/// which does not begin one of them is a literal `$`, so a value containing `$(hostname)` or a
-/// backtick is that text and not a command: there is no subshell here to run one, which is the
-/// property the shell version could not offer.
+/// Recognises `$NAME`, `${NAME}`, `${NAME:+text}` and `${NAME:-text}`, as in a shell. Anything
+/// else is literal, so `$(cmd)` is text. Unset is empty. Variables are set in order, so a
+/// reference sees earlier ones.
 ///
-/// This exists because two real values need it. `SSH_AUTH_SOCK` is
-/// `$XDG_RUNTIME_DIR/ssh-agent`, which cannot be computed at build time - the runtime directory
-/// holds a uid, and a configuration which does not pin one has no uid to write down. And
-/// `XDG_CONFIG_DIRS` is a store path plus `${XDG_CONFIG_DIRS:+:$XDG_CONFIG_DIRS}`, which is how
-/// environment.d(5) spells "extend this, if there is anything to extend".
-///
-/// `:+` and `:-` are the same two the shell has: `:+` substitutes its text when the variable is
-/// set and non-empty, `:-` when it is not. The text is substituted in turn, which is what makes
-/// the `XDG_CONFIG_DIRS` form work - the thing being appended is itself a reference.
-///
-/// Unset is empty, as in a shell. A reference to a variable this pass has already set sees the
-/// new value, because they are set one at a time in the order Nix wrote them - the same
-/// sequential behaviour the exports had.
+/// Needed for `SSH_AUTH_SOCK=$XDG_RUNTIME_DIR/ssh-agent` and environment.d(5)'s
+/// `${XDG_CONFIG_DIRS:+:$XDG_CONFIG_DIRS}`.
 fn expand(input: &str) -> String {
     let bytes = input.as_bytes();
     let mut out = String::with_capacity(input.len());
@@ -317,8 +255,7 @@ fn expand(input: &str) -> String {
 
     while i < bytes.len() {
         if bytes[i] != b'$' {
-            // not a reference. Pushed by byte index rather than by char because the only thing
-            // being matched is ASCII, and a multi-byte character cannot contain one of these.
+            // not a reference. Byte indexing is safe: the matched bytes are ASCII.
             let start = i;
             while i < bytes.len() && bytes[i] != b'$' {
                 i += 1;
@@ -400,7 +337,7 @@ fn is_name(name: &str) -> bool {
             .all(|(i, b)| is_name_byte(b, i == 0))
 }
 
-/// or a pipe in a configuration value is a literal argument rather than something that happens.
+/// A command from an argv. No shell, so a redirection or pipe is a literal argument.
 fn command(argv: &[String]) -> Command {
     let mut c = Command::new(&argv[0]);
     c.args(&argv[1..]);
@@ -414,11 +351,9 @@ fn status_code(status: ExitStatus) -> i32 {
         .unwrap_or_else(|| 128 + status.signal().unwrap_or(0))
 }
 
-/// run `--session-env` until it succeeds, exporting what it printed.
+/// Run `--session-env` until it succeeds, exporting what it printed.
 ///
-/// Returns Err with the payload's status if the payload exits first, which is not a failure of
-/// this program: a session whose compositor died before it was usable exits with the
-/// compositor's status.
+/// Err with the payload's status if the payload exits first.
 fn await_session(probe: &Path, payload: &mut Child, payload_argv0: &str) -> Result<(), i32> {
     let mut waited = 0u32;
 
@@ -427,8 +362,7 @@ fn await_session(probe: &Path, payload: &mut Child, payload_argv0: &str) -> Resu
 
         if let Ok(output) = output {
             if output.status.success() {
-                // one NAME=VALUE per line, set one at a time: a value may contain spaces, and
-                // the shell this replaces had to be careful not to split them into arguments.
+                // one NAME=VALUE per line
                 for line in String::from_utf8_lossy(&output.stdout).lines() {
                     if let Some((name, value)) = line.split_once('=') {
                         env::set_var(name, value);
@@ -452,12 +386,7 @@ fn await_session(probe: &Path, payload: &mut Child, payload_argv0: &str) -> Resu
     }
 }
 
-/// wait for the payload, watching the supervisor beside it.
-///
-/// Polled rather than a blocking wait so that a supervisor which fails is reported when it
-/// happens. That report used to be each backend's own business - a line the systemd module's
-/// wrapper printed - and it was the only evidence there was when that backend's user manager
-/// could not start. Here it is every implementation's, for free.
+/// Wait for the payload, polling so a failed supervisor is reported when it fails.
 fn await_payload(payload: &mut Child, supervisor: Option<&mut Child>, user: &str) -> i32 {
     let mut supervisor = supervisor;
     let mut reported = false;
@@ -476,8 +405,7 @@ fn await_payload(payload: &mut Child, supervisor: Option<&mut Child>, user: &str
                         warn!("the supervisor for {user} exited {code}");
                     }
                 }
-                // stop looking at it: it is reaped, and the session continues without a tree
-                // rather than ending because of one.
+                // reaped; the session continues without a tree
                 supervisor = None;
             }
         }
@@ -486,8 +414,7 @@ fn await_payload(payload: &mut Child, supervisor: Option<&mut Child>, user: &str
     }
 }
 
-/// wait for a child that has been asked to stop, killing it if it takes longer than the grace
-/// period. Shared by the supervisor and the bus, which are stopped differently and must both end.
+/// Wait for a child asked to stop, killing it after the grace period.
 fn reap_within_grace(child: &mut Child, what: &str) {
     let mut waited = 0u32;
     while waited < STOP_GRACE {
@@ -525,8 +452,7 @@ fn stop_supervisor(config: &Config, user: &UserConfig, name: &str, child: &mut C
     reap_within_grace(child, &format!("the supervisor for {name}"));
 }
 
-/// stdout and stderr for a child: the relay's pipe when `--log` asked for one, and this
-/// process's own streams otherwise, which is what a child gets by default.
+/// stdout and stderr for a child: the relay's pipe with `--log`, otherwise inherited.
 fn output() -> (Stdio, Stdio) {
     let clone = || {
         LOG.lock()
@@ -542,10 +468,7 @@ fn output() -> (Stdio, Stdio) {
     }
 }
 
-/// SGR sequences removed, and nothing else. A log is not a terminal, and colour arrives as
-/// `ESC [ <digits and semicolons> m` - dinit's `[ OK ]` among it - which syslog would keep as
-/// noise. Other escapes, an OSC palette sequence say, are not what anything renders colour with,
-/// and are left as they came.
+/// SGR (colour) sequences removed; other escapes are kept.
 fn strip_sgr(line: &str) -> String {
     let mut out = String::with_capacity(line.len());
     let mut rest = line;
@@ -570,15 +493,8 @@ fn strip_sgr(line: &str) -> String {
     out
 }
 
-/// relay everything written to the returned pipe to syslog, a line per message, under `tag`.
-///
-/// What it replaces is a session wrapper's `exec > >(sed | logger)`: a shell, two more processes,
-/// and a pipeline that existed because greetd gives a session a terminal and keeps nothing it
-/// says. Here it is a thread, and the colour is stripped by the same code that sends the line.
-///
-/// A line that cannot be sent goes to this process's own stderr instead, so a machine with no
-/// syslog daemon - or one whose daemon restarted mid-session - loses nothing it would not have
-/// lost anyway. A restart is retried once with a fresh connection before falling back.
+/// Relay everything written to the returned pipe to syslog, a line per message, under `tag`.
+/// Lines that cannot be sent go to stderr, after one reconnect.
 fn relay(tag: String) -> io::Result<(PipeWriter, JoinHandle<()>)> {
     let (reader, writer) = io::pipe()?;
     let pid = std::process::id();
@@ -616,18 +532,10 @@ fn relay(tag: String) -> io::Result<(PipeWriter, JoinHandle<()>)> {
     Ok((writer, handle))
 }
 
-/// start the session bus, unless the session already has one.
+/// Start the session bus, unless the session already has one.
 ///
-/// What `dbus-run-session` did around every session, done here so that a session is one command:
-/// a bus is something every graphical session needs and none of them should have to remember.
-/// One already in the environment is used as it is - a nested session, or one started under
-/// something else that provides a bus - because a second would split the session in two.
-///
-/// `unix:dir=` rather than a fixed path: the socket is in the session's runtime directory, so it
-/// goes when the session does, under a name the daemon picks, so two sessions of one user do not
-/// contend for it. What that gives up is being findable by convention - something outside the
-/// session cannot guess the address, and learns it the way the session's children do, by
-/// inheriting it. That is what dbus-run-session gave, too.
+/// The socket is `unix:dir=` in the runtime directory, so two sessions of one user do not
+/// collide. Children learn the address by inheritance.
 fn start_bus(argv: &[String]) -> Option<Child> {
     if env::var_os("DBUS_SESSION_BUS_ADDRESS").is_some() {
         return None;
@@ -650,8 +558,7 @@ fn start_bus(argv: &[String]) -> Option<Child> {
         }
     };
 
-    // the address, on one line, once the daemon is listening - which makes reading it the
-    // readiness check as well. Nothing else is ever written there, so the pipe can be dropped.
+    // the daemon prints its address once listening, which is the readiness check
     let mut address = String::new();
     let read = child
         .stdout
@@ -684,8 +591,7 @@ fn stop_bus(config: &Config, child: &mut Child) {
     reap_within_grace(child, "the session bus");
 }
 
-/// the end of every session, whichever way it ended: the bus goes, the relay is given what is
-/// left in the pipe, and the payload's status is this process's.
+/// The end of every session: stop the bus, drain the relay, exit with the payload's status.
 fn finish(
     config: &Config,
     bus: Option<&mut Child>,
@@ -697,9 +603,8 @@ fn finish(
     }
 
     if let Some(handle) = relay {
-        // the relay ends when every writer has closed. The payload, the supervisor and the bus
-        // are gone by now; this is the last copy. Bounded, because something the bus activated
-        // can outlive it holding the pipe, and a logout does not wait on that.
+        // the relay ends when the last writer closes. Bounded: a bus-activated process may
+        // still hold the pipe.
         if let Ok(mut log) = LOG.lock() {
             log.take();
         }
@@ -717,8 +622,7 @@ fn finish(
 fn main() {
     let args = parse_args();
 
-    // first, so that everything after it - this program's own warnings included - is said where
-    // the session asked for it to be said.
+    // first, so this program's own warnings go to the log too
     let relay = args.log.clone().and_then(|tag| match relay(tag) {
         Ok((writer, handle)) => {
             if let Ok(mut log) = LOG.lock() {
@@ -742,13 +646,11 @@ fn main() {
 
     let user = config.users.get(&args.user);
     if user.is_none() {
-        // the same thing the shell said, and not fatal: the session is the point, and a user
-        // with no tree declared for her should still get one.
+        // not fatal: the session still starts
         warn!("no service tree is declared for {}", args.user);
     }
 
-    // before the payload, which is the half that was broken when these were exported by a
-    // supervisor started at boot: everything the payload spawns inherits from here.
+    // before the payload, so everything it spawns inherits them
     if let Some(user) = user {
         for (name, value) in &user.variables {
             env::set_var(name, expand(value));
@@ -778,9 +680,7 @@ fn main() {
         }
     }
 
-    // after the readiness check, for the same reason the variables are before the payload: a
-    // value the payload publishes on becoming ready is in this environment by now, and the
-    // supervisor is what passes it on to the tree.
+    // after readiness, so the supervisor passes on what `--session-env` printed
     let mut supervisor = user.and_then(|user| {
         let (out, err) = output();
         match command(&user.supervisor).stdout(out).stderr(err).spawn() {
@@ -794,9 +694,7 @@ fn main() {
 
     let status = await_payload(&mut payload, supervisor.as_mut(), &args.user);
 
-    // the session is over, so the tree goes with it. This is the half a supervisor started at
-    // boot cannot do at all: nothing tells it a session ended, so its units keep running with
-    // nothing to serve.
+    // the session is over; stop the tree
     if let (Some(user), Some(child)) = (user, supervisor.as_mut()) {
         stop_supervisor(&config, user, &args.user, child);
     }
