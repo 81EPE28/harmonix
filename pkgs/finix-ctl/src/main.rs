@@ -1,34 +1,8 @@
-//! `initctl`: one front-end for inspecting and controlling units, whichever init is underneath.
+//! `initctl`: one front-end for inspecting and controlling units, whatever the init.
 //!
-//! The primitives already existed and were only reachable one backend at a time. Every
-//! implementation supplies `switch.list`, `switch.activate` and `switch.deactivate` - that is
-//! what reconciles a generation - and `shutdownCommands`, which is how the machine halts. What
-//! was missing was a way to ask for one unit by name, and a way to reach a *user's* supervisor at
-//! all: its socket path was a convention inside the dinit module and nothing surfaced it.
-//!
-//! So the shape of the problem was a tool per backend per tree - finit's `initctl` on PATH
-//! talking to an init which is not running, `dinitctl` not installed despite dinit supervising
-//! the whole session. One name, resolved to the backend this machine actually runs.
-//!
-//! # Why this is a program
-//!
-//! Not for speed: it is typed by a person, and the forks it used to cost were invisible. It is
-//! because the two bugs this file's shell ancestor recorded in its own comments were both
-//! argument handling, and both were silent:
-//!
-//!   - the refusal in `resolve` was computed inside `$(...)`, so its `exit` ended the subshell
-//!     and `initctl` went on to report success. A caller testing the exit status - the only
-//!     thing a script can do - was told the unit existed.
-//!   - `--user` was recognised immediately after the command and ignored everywhere else, so
-//!     `initctl status nix-daemon --user bella` answered about the system unit as though the flag
-//!     had not been given.
-//!
-//! Neither had a test. Both do now, written against the shell before this existed, so that this
-//! had something to agree with other than itself: `tests/providers/core/initctl.nix` and
-//! `tests/providers/initctl-trees.nix`.
-//!
-//! The third thing it buys is that `resolve` became testable at all - see resolve.rs, which has
-//! the cases a VM test would need a whole machine to reach.
+//! Each backend supplies the commands (see manifest.rs); this picks which to run, including a
+//! user's supervisor. Tested by tests/providers/core/initctl.nix and
+//! tests/providers/initctl-trees.nix.
 
 mod manifest;
 mod resolve;
@@ -55,11 +29,8 @@ another user's."
     ExitCode::from(2)
 }
 
-/// `id -un`, which is what decides whether an unqualified name means the caller's own tree.
-///
-/// Through `getpwuid`, so it is an NSS lookup and means the same thing the shell's `id -un` did -
-/// which is why this crate is dynamically linked while the rest of finix's binaries are not. See
-/// default.nix.
+/// The caller's user name (`getpwuid`, an NSS lookup), which decides whether an unqualified
+/// name means the caller's own tree.
 fn whoami() -> String {
     unsafe {
         let passwd = libc::getpwuid(libc::geteuid());
@@ -73,9 +44,7 @@ fn whoami() -> String {
     }
 }
 
-/// Run a command line and collect its stdout. Used for the `status` commands, which are specified
-/// to answer `name<TAB>state` and are the only things here whose output this program reads rather
-/// than passes through.
+/// Run a command line and collect its stdout (the `status` commands' `name<TAB>state`).
 fn capture(shell: &str, command: &str) -> Option<String> {
     let out = Command::new(shell).arg("-c").arg(command).output().ok()?;
     Some(String::from_utf8_lossy(&out.stdout).into_owned())
@@ -90,9 +59,7 @@ fn states(shell: &str, command: &str) -> Vec<(String, String)> {
         .collect()
 }
 
-/// `printf '%s\n' "$unit" | <command>`: both `switch.activate` and `switch.deactivate` take unit
-/// names on stdin, one per line, because that is the interface `switch-to-configuration` uses and
-/// this is just another caller of it.
+/// Pass the unit name on stdin, as `switch-to-configuration` does.
 fn feed(shell: &str, command: &str, unit: &str) -> std::io::Result<std::process::ExitStatus> {
     let mut child = Command::new(shell)
         .arg("-c")
@@ -108,9 +75,7 @@ fn feed(shell: &str, command: &str, unit: &str) -> std::io::Result<std::process:
     child.wait()
 }
 
-/// A user's supervisor takes a subcommand and a name as arguments, so its command line is split
-/// into an argv and the two are appended - exactly what the shell did with an unquoted array
-/// expansion, written out so that it is a decision rather than a side effect of word splitting.
+/// Run a user supervisor's command, split into an argv, with the subcommand and name appended.
 fn user_ctl(ctl: &str, command: &str, unit: &str) -> std::io::Result<std::process::ExitStatus> {
     let mut argv = ctl.split_whitespace();
 
@@ -125,9 +90,7 @@ fn user_ctl(ctl: &str, command: &str, unit: &str) -> std::io::Result<std::proces
         .status()
 }
 
-/// The machine goes down through whichever command the backend named, and this process is
-/// replaced rather than waiting on it - `exec` in the shell, and for the same reason: there is
-/// nothing left for this to do afterwards and on several backends the command never returns.
+/// Exec the backend's shutdown command, which may never return.
 fn shutdown(shell: &str, command: Option<&String>) -> ExitCode {
     let Some(command) = command else {
         eprintln!("initctl: this backend supplies no command for that");
@@ -145,11 +108,7 @@ struct Args {
     tree: Option<String>,
 }
 
-/// Arguments in any order.
-///
-/// The shell version only recognised `--user` immediately after the command and silently ignored
-/// it anywhere else, which is a worse answer than refusing it: the flag appearing to be accepted
-/// is what made the bug invisible. Here there is one loop and position carries no meaning.
+/// Parse arguments in any order.
 fn parse(argv: &[String]) -> Option<Args> {
     let mut command = None;
     let mut unit = None;
@@ -199,8 +158,7 @@ fn act(manifest: &Manifest, args: &Args) -> ExitCode {
     let tree = match resolve::resolve(&manifest.index, unit, args.tree.as_deref(), &whoami()) {
         Ok(tree) => tree,
         Err(e) => {
-            // on stderr and with a failing status, which is the bug this replaces: the shell's
-            // refusal happened inside a command substitution and never reached the exit code.
+            // to stderr, with a failing status
             eprintln!("{e}");
             return ExitCode::from(1);
         }
@@ -253,8 +211,7 @@ fn act(manifest: &Manifest, args: &Args) -> ExitCode {
 fn main() -> ExitCode {
     let argv: Vec<String> = std::env::args().skip(1).collect();
 
-    // the manifest is first and is not something a person types: the wrapper in ctl.nix supplies
-    // it, the same way every other finix binary is handed what Nix resolved.
+    // the manifest comes first, supplied by the wrapper in ctl.nix
     let [manifest_path, rest @ ..] = argv.as_slice() else {
         return usage();
     };

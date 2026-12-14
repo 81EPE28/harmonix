@@ -1,27 +1,7 @@
-//! Block until a unit is live, for the `waitFor` readiness kinds.
+//! Block until a unit is live, for the `waitFor` readiness kinds. One subcommand per kind.
 //!
-//! One binary with a subcommand per kind, rather than a generated shell script per unit. The
-//! scripts it replaces were correct about what to wait for and could not be correct about how:
-//!
-//!   - They polled on a whole-second interval, because that is what `providers.services.`
-//!     `readinessPollInterval` could express and what `sleep` takes. A socket whose `listen()`
-//!     lands a millisecond after the first check then costs a full second, and on this machine
-//!     one of those sat directly in front of the compositor: nix-daemon latched 1.05s after the
-//!     level it depends on, which was one failed connect, one `sleep 1`, and one that worked.
-//!
-//!   - They used inotify to avoid that, and could not close the window it opens. `inotifywait`
-//!     was backgrounded and the target re-checked immediately, but nothing says the watch is
-//!     established by then - `-qq` silences the line that would have - so a file created in the
-//!     gap is missed and the wait runs to the watch's timeout, thirty times the poll interval.
-//!
-//!   - Every check cost a fork: bash, `dirname`, `inotifywait`, `socat`, `sleep`. With every
-//!     dependency edge in the system waiting this way, that is hundreds of processes on the
-//!     critical path.
-//!
-//! So there is no inotify here. The reason to reach for it was that a shell cannot poll cheaply,
-//! which is not true of a program that can stat in a microsecond: polling on a short backoff is
-//! simpler, has no watch to arm and therefore no window to miss, and is indistinguishable from
-//! an event at these timescales. Waiting a second costs about sixty stat calls.
+//! Polls on a short backoff: a stat costs microseconds, and unlike inotify there is no window
+//! between arming a watch and checking.
 
 use std::os::unix::net::UnixStream;
 use std::path::Path;
@@ -29,9 +9,7 @@ use std::process::ExitCode;
 use std::thread::sleep;
 use std::time::Duration;
 
-/// Starts tight and backs off to a ceiling. The first attempt is nearly always the one that
-/// matters - these are all things that have just been asked to happen - so the first retry is
-/// immediate-ish, and the ceiling is what keeps a genuinely absent target from spinning.
+/// Starts tight and backs off to a ceiling, so a missing target does not spin.
 const FIRST_DELAY: Duration = Duration::from_millis(1);
 const MAX_DELAY: Duration = Duration::from_millis(20);
 
@@ -52,10 +30,7 @@ fn wait_path(path: &Path) {
     }
 }
 
-/// The path existing is not the same as the socket accepting: it is there from `bind()` and
-/// `listen()` comes after, so a socket which is demonstrably present can still refuse the next
-/// client. Nothing about the filesystem separates "not listening yet" from "never going to", so
-/// this connects, which is the only thing that answers the question.
+/// Connects rather than checking the path: the socket exists from `bind()`, before `listen()`.
 fn wait_socket(path: &Path) {
     wait_path(path);
 
@@ -65,10 +40,7 @@ fn wait_socket(path: &Path) {
     }
 }
 
-/// The file alone proves nothing - it outlives the process it names, so a stale one from a
-/// previous boot would report a daemon which is not running. /proc rather than `kill(pid, 0)`
-/// because it answers the same question with no signal sent and nothing to get wrong about
-/// permissions, and /proc is mounted before any unit runs.
+/// The pid in the file must be alive in /proc; a stale file outlives its process.
 fn pid_is_live(path: &Path) -> bool {
     let Ok(contents) = std::fs::read_to_string(path) else {
         return false;

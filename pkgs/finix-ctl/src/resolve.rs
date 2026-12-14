@@ -1,23 +1,9 @@
-//! Which tree a bare unit name means.
+//! Which tree a bare unit name means, in order:
 //!
-//! The only real logic in this tool, and the reason it is a program. The rest is argument parsing
-//! and execing a command somebody else supplied; this is a decision, it is made from a table
-//! known at build time, and getting it wrong means acting on the wrong machine's idea of a unit.
-//!
-//! The order is deliberate and is not "closest match":
-//!
-//!   1. the caller's own tree. A person typing `initctl restart mako` means the mako in their
-//!      session, and having to say so with `--user` every time is the thing this tool exists to
-//!      stop.
-//!   2. the system's.
-//!   3. the only candidate, if there is exactly one.
-//!   4. otherwise refuse, naming the choice. Acting on whichever supervisor answered first would
-//!      make the tool do different things depending on timing.
-//!
-//! In shell this was a function which could not return a value - it set a variable instead,
-//! because the first version printed the answer, was therefore called in `$(...)`, and its
-//! refusal `exit`ed the subshell rather than the script. `initctl` reported "no unit named ..."
-//! and then exited 0. That is what a `Result` is.
+//!   1. the caller's own tree
+//!   2. the system's
+//!   3. the only candidate, if there is exactly one
+//!   4. otherwise refuse, naming the choices
 
 use serde::Deserialize;
 
@@ -58,7 +44,7 @@ impl std::fmt::Display for Error {
     }
 }
 
-/// `me` is the caller's own name, which is `id -un` - the tree they own, if they own one.
+/// `me` is the caller's user name: the tree they own, if any.
 pub fn resolve(
     index: &[Entry],
     unit: &str,
@@ -122,8 +108,7 @@ mod tests {
 
     #[test]
     fn and_the_system_tree_for_a_caller_who_owns_none() {
-        // root owns no tree, so the system's is what an unqualified name means. The alternative
-        // is a tool which answers about somebody else's units when asked without qualification.
+        // root owns no tree, so an unqualified name means the system's
         assert_eq!(resolve(&index(), "shared", None, "root").unwrap(), "system");
     }
 
@@ -157,8 +142,7 @@ mod tests {
 
     #[test]
     fn naming_a_tree_overrides_the_preference_order() {
-        // the case the flag exists for: `shared` is in the system tree and alice's, and without
-        // this the system's would win for root whatever was asked.
+        // `shared` is in both the system tree and alice's; the flag picks alice's
         assert_eq!(
             resolve(&index(), "shared", Some("alice"), "root").unwrap(),
             "alice"
@@ -192,8 +176,7 @@ mod tests {
 
     #[test]
     fn the_system_tree_can_be_forced_by_name() {
-        // `--system` is `--user system` with a nicer spelling, which is worth pinning: the tree
-        // named `system` is an ordinary entry in the index and nothing special-cases it here.
+        // `--system` is `--user system`; the `system` tree is an ordinary index entry
         assert_eq!(
             resolve(&index(), "shared", Some("system"), "alice").unwrap(),
             "system"
