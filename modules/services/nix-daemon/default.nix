@@ -280,9 +280,7 @@ in
       '';
     };
 
-    # exposed so that providers.services.nix can name it: a unit which reads this file has
-    # to name it to be rebuilt when it changes, and it cannot reach it through
-    # `environment.etc`, which is where implementations put the unit itself.
+    # for providers.services.nix: a unit names the files it reads, so a change restarts it
     configFile = lib.mkOption {
       type = lib.types.raw;
       internal = true;
@@ -295,15 +293,10 @@ in
   config = lib.mkIf cfg.enable {
     environment.etc."nix/nix.conf".source = configFile;
 
-    # the socket the daemon listens on has to exist before a client looks for it, and a client
-    # which does not find it reports "cannot connect to socket ... No such file or directory"
-    # rather than anything about the daemon
     environment.systemPackages = [
       cfg.package
     ];
 
-    # moved with the unit: left as finit.tmpfiles.rules these would not exist on any other
-    # backend, and the daemon would start with nowhere to put its socket
     users.users = lib.listToAttrs (
       map (nr: {
         name = "nixbld${toString nr}";

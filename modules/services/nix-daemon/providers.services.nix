@@ -1,8 +1,4 @@
-# how services.nix-daemon runs, as providers.services units
-#
-# Separated from the module's own options and configuration so that what this module asks of
-# the service contract is in one place, the same way a module implementing a `providers.*`
-# contract keeps its implementation in a file named for it.
+# services.nix-daemon as providers.services units
 {
   config,
   pkgs,
@@ -17,46 +13,24 @@ in
     providers.services.units.nix-daemon = {
       description = "nix daemon";
 
-      # read from a fixed path and named nowhere else, so a changed configuration
-      # would otherwise leave the daemon running with the old one
+      # nix.conf's source, so a change restarts the daemon
       type.service.reloadTriggers = [ cfg.configFile ];
 
       type.service = {
-        # the daemon reads /etc/nix/nix.conf, but the unit names the file that was generated
-        # from, so a changed configuration is a changed unit and the daemon is restarted with
-        # it. The "standard nixos trick" this replaces was appended to finit.d/nix-daemon.conf
-        # - a trick only finit ever fell for.
         command = "${cfg.package}/bin/nix-daemon --daemon";
 
-        # Ready when it answers, not when it has forked.
-        #
-        # `fork` meant the daemon was called ready the moment it existed, which is well before it
-        # accepts anything - and a client starting in that window does not wait, it fails:
-        #
-        #   error: cannot connect to socket at '/nix/var/nix/daemon-socket/socket':
-        #   Connection refused
-        #
-        # which is what home-manager activation hit, and because a display manager was ordered
-        # behind that activation the whole session was lost with it. Intermittently, since it is a
-        # race the daemon usually wins.
-        #
-        # `waitFor.socket` connects rather than testing that a path exists, which is the
-        # difference that matters here: the socket file appears at bind(), before anything is
-        # listening on it, so `[ -S ... ]` is true during exactly the window that breaks clients.
+        # Ready when it accepts connections. The socket exists from bind(), before listen(), so
+        # `waitFor.socket` connects rather than checking the path.
         readiness = [ { waitFor.socket.path = "/nix/var/nix/daemon-socket/socket"; } ];
       };
 
       environment.CURL_CA_BUNDLE = config.security.pki.caBundle;
 
-      # its state and the logger, and nothing else: nothing early needs to build anything, and
-      # whatever does names this unit.
+      # nothing early builds; whatever does requires this unit
       requires = [ "tmpfiles-setup" ] ++ config.providers.services.lib.present [ "syslogd" ];
     };
 
-    # Kept as a name for consumers to require, now that `nix-daemon` itself means "answering":
-    # its readiness is the connect above, so requiring either is the same gate. It was this unit
-    # doing the waiting before, with `[ -S ... ]`, which is the test that let clients through
-    # early - see the note on readiness.
+    # a name to require; the same gate as `nix-daemon`'s readiness
     providers.services.units.nix-daemon-socket = {
       description = "the nix daemon is accepting connections";
       requires = [ "nix-daemon" ];

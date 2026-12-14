@@ -1,8 +1,4 @@
-# how services.php-fpm runs, as providers.services units
-#
-# Separated from the module's own options and configuration so that what this module asks of
-# the service contract is in one place, the same way a module implementing a `providers.*`
-# contract keeps its implementation in a file named for it.
+# services.php-fpm as providers.services units
 {
   config,
   pkgs,
@@ -17,8 +13,7 @@ in
     providers.services.units.php-fpm = {
       description = "php fastcgi process manager";
 
-      # the logger, which is what `service/syslogd/ready` said, and the firewall where there is
-      # one, since this is the machine listening
+      # the logger, and the firewall, if any
       requires = [
         "tmpfiles-setup"
       ]
@@ -30,16 +25,13 @@ in
       type.service = {
         command = "${cfg.package}/bin/php-fpm -y ${cfg.configFile}";
 
-        # php-fpm speaks sd_notify, which only finit can observe here; elsewhere it is taken
-        # as ready once spawned
+        # notify where the backend supports it
         readiness = [
           "notify"
           "fork"
         ];
 
-        # USR2 is a graceful reload of the workers, and it is the master which must receive
-        # it. `$MAINPID` was finit's; the portable way to say the same thing is to match the
-        # title php-fpm gives its master process, since every worker is an `php-fpm` too.
+        # USR2 gracefully reloads the workers; it must go to the master process
         reload = "${lib.getExe' pkgs.procps "pkill"} -USR2 -f '^php-fpm: master process'";
       };
     };

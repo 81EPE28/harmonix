@@ -1,8 +1,4 @@
-# how services.sddm runs, as providers.services units
-#
-# Separated from the module's own options and configuration so that what this module asks of
-# the service contract is in one place, the same way a module implementing a `providers.*`
-# contract keeps its implementation in a file named for it.
+# services.sddm as providers.services units.
 {
   config,
   pkgs,
@@ -17,12 +13,8 @@ in
     providers.services.units.sddm = {
       description = "sddm display manager";
 
-      # a greeter: the filesystems, the logger, the bus and polkit, and whichever seat and
-      # session managers this machine has. `runlevels = "34"` goes, having meant that on a
-      # machine booting to 2 the greeter never started at all.
-      #
-      # sddm takes a vt of its own rather than one of the login prompts' - it asks logind or
-      # seatd for the next free one - so unlike ly or lemurs it claims no `tty-<device>` unit.
+      # A greeter: filesystems, logger, bus, polkit, and the seat and session managers. sddm
+      # takes a free vt from logind or seatd, so it claims no `tty-<device>` unit.
       requires = [
         "tmpfiles-setup"
       ]
@@ -55,14 +47,7 @@ in
         type.directory.mode = "0711";
       }
 
-      # the auth files a previous boot left in /tmp. These ran at every boot under finit's
-      # reader too - the `r!` which would have made it boot-only is the TODO that was here -
-      # and the rules are only run once, by `tmpfiles-setup`, so a glob matching nothing is
-      # the ordinary case rather than a mistake.
-      #
-      # The `X` rules which paired with these are gone: they told a periodic /tmp cleaner to
-      # leave these files alone, and the contract's rules describe what to put in place at
-      # boot rather than a policy for something else to read later.
+      # auth files left in /tmp by a previous boot; often none match
       {
         type = "remove";
         path = "/tmp/sddm-auth*";

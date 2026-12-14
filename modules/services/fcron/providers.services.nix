@@ -1,8 +1,4 @@
 # how services.fcron runs, as providers.services units
-#
-# Separated from the module's own options and configuration so that what this module asks of
-# the service contract is in one place, the same way a module implementing a `providers.*`
-# contract keeps its implementation in a file named for it.
 {
   config,
   pkgs,
@@ -19,8 +15,7 @@ in
     providers.services.units.fcrontab = {
       description = "reload fcrontab";
 
-      # the setuid wrappers are a contract unit, so this is an ordinary edge now rather than a
-      # condition naming finit's own task
+      # the setuid wrappers
       requires = [
         "tmpfiles-setup"
         "suid-sgid-wrappers"
@@ -39,8 +34,7 @@ in
     providers.services.units.fcron = {
       description = "fcron daemon";
 
-      # not after `fcrontab`: fcron notices a changed systab and reloads it itself, while an edge
-      # to the oneshot restarted the daemon whenever the systab changed
+      # not after `fcrontab`: fcron reloads a changed systab itself
       requires = [ "tmpfiles-setup" ] ++ config.providers.services.lib.present [ "syslogd" ];
 
       # `--foreground`, so the process running is all any backend can observe

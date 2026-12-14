@@ -1,8 +1,4 @@
-# the machines nix may send builds to, as /etc/nix/machines
-#
-# Separated from the module's own options the way providers.services.nix is: this is one
-# coherent thing the daemon can be told, and it is a file of its own rather than a nix.conf
-# setting, so it is written in a file of its own here.
+# /etc/nix/machines: the machines nix may send builds to
 {
   config,
   lib,
@@ -11,9 +7,8 @@
 let
   cfg = config.services.nix-daemon;
 
-  # The format /etc/nix/machines is read in: nine whitespace-separated fields per line, `-`
-  # standing in for an unset one. Order is the format's, not ours - see the `builders` setting
-  # in {manpage}`nix.conf(5)`.
+  # /etc/nix/machines' format: nine whitespace-separated fields per line, `-` for unset. See
+  # `builders` in {manpage}`nix.conf(5)`.
   line =
     machine:
     lib.concatStringsSep " " [
@@ -34,8 +29,7 @@ let
       (toString machine.maxJobs)
       (toString machine.speedFactor)
 
-      # mandatory features are supported features too, so a machine does not have to say one
-      # of them twice
+      # mandatory features are also supported features
       (
         let
           features = machine.supportedFeatures ++ machine.mandatoryFeatures;
@@ -131,9 +125,8 @@ in
               type = lib.types.int;
               default = 1;
               description = ''
-                How many jobs this machine takes at once. The machine enforces its own limit
-                regardless; saying it here is what lets a scheduler distribute sensibly
-                without work-stealing.
+                How many jobs this machine takes at once, for scheduling. The machine enforces
+                its own limit regardless.
               '';
             };
 
@@ -214,15 +207,12 @@ in
         }
       ];
 
-    # Written whenever there are machines, and read or not according to `builders` below -
-    # which is what makes `distributedBuilds = false` a switch rather than a rewrite.
+    # written whenever there are machines; `builders` below decides whether it is read
     environment.etc."nix/machines" = lib.mkIf (cfg.buildMachines != [ ]) {
       text = lib.concatMapStrings (m: line m + "\n") cfg.buildMachines;
     };
 
-    # `builders` defaults to `@/etc/nix/machines` in nix itself, so the file being there is
-    # already enough to use it. Turning distribution off therefore means clearing the setting,
-    # not clearing the file.
+    # nix reads /etc/nix/machines by default, so turning distribution off clears `builders`
     services.nix-daemon.settings = lib.mkIf (!cfg.distributedBuilds) { builders = null; };
   };
 }

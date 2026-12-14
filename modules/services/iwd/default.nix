@@ -48,9 +48,7 @@ in
       '';
     };
 
-    # exposed so that providers.services.nix can name it: a unit which reads this file has
-    # to name it to be rebuilt when it changes, and it cannot reach it through
-    # `environment.etc`, which is where implementations put the unit itself.
+    # for providers.services.nix: a unit names the files it reads, so a change restarts it
     configFile = lib.mkOption {
       type = lib.types.raw;
       internal = true;
@@ -63,9 +61,7 @@ in
   config = lib.mkIf cfg.enable {
     services.iwd.settings = {
       General = {
-        # upstream defaults this to false, expecting another service to own IP.
-        # default it on so iwd works standalone, but let users hand IP
-        # configuration to a dhcp client instead.
+        # on by default, so iwd works alone; disable to leave IP to a dhcp client
         EnableNetworkConfiguration = lib.mkDefault true;
       };
 

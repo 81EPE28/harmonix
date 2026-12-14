@@ -1,8 +1,4 @@
-# how services.vnstat runs, as providers.services units
-#
-# Separated from the module's own options and configuration so that what this module asks of
-# the service contract is in one place, the same way a module implementing a `providers.*`
-# contract keeps its implementation in a file named for it.
+# services.vnstat as providers.services units.
 {
   config,
   pkgs,
@@ -20,18 +16,13 @@ in
       description = "vnStat network traffic monitor";
       requires = [ "tmpfiles-setup" ] ++ config.providers.services.lib.present [ "syslogd" ];
 
-      # read from a fixed path and named nowhere else, so a changed configuration
-      # would otherwise leave the daemon running with the old one
+      # read from /etc, which the command does not name
       type.service.reloadTriggers = [ cfg.configFile ];
 
       type.service = {
-        # vnstatd reads /etc/vnstat.conf, but the unit names the file that was generated from,
-        # so a changed configuration is a changed unit. The `# reload trigger` this replaces
-        # was appended to finit.d/vnstat.conf, and so reached finit alone.
         command = "${cfg.package}/bin/vnstatd ${lib.escapeShellArgs cfg.extraArgs}";
 
-        # and it is a reload now rather than a restart: vnstatd rereads its configuration on
-        # SIGHUP, and restarting it drops whatever it has not yet written to the database
+        # vnstatd rereads its configuration on SIGHUP; a restart loses unwritten data
         reload = "${lib.getExe' pkgs.procps "pkill"} -HUP -x vnstatd";
       };
     };

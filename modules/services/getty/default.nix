@@ -48,11 +48,11 @@ in
       default = "agetty";
       description = ''
         How {option}`services.getty.package` is invoked: `"agetty"`, `"busybox"`, or a function
-        from `{ device, login, autologin, extraArgs }` to its argument list. It has to match the
-        package - a busybox `getty` handed agetty's flags refuses them and respawns forever.
+        from `{ device, login, autologin, extraArgs }` to its argument list. Must match the
+        package.
 
-        `autologin` is a user name or `null`; a getty which cannot log anyone in without a prompt
-        should throw when it is set.
+        `autologin` is a user name or `null`. A getty without autologin should throw when it is
+        set.
       '';
       example = lib.literalExpression ''
         {
@@ -83,12 +83,8 @@ in
       description = ''
         The list of tty devices on which to start a login prompt.
 
-        Each is the unit `tty-<device>`, and that name is how a terminal is claimed. The prompt's
-        command, description and `requires` are set at `mkDefault`, so a display manager or an
-        autologin which wants the same device defines `tty-<device>` with its own command and
-        wins; two of them wanting one device is a merge conflict which names both. Anything
-        which runs on a terminal should use the same name, whether or not this module is
-        enabled, or it will hold the device at the same time as a getty does.
+        Each is the unit `tty-<device>`, defined at `mkDefault`. Anything else that runs on a
+        terminal, such as a display manager, claims it by defining that unit.
       '';
     };
 
@@ -97,16 +93,9 @@ in
       default = null;
       example = "bella";
       description = ''
-        A user to log in as on the first of {option}`ttys`, with no password asked for.
+        A user to log in as on the first of {option}`ttys`, with no password.
 
-        The terminal is claimed the way anything else claims one: by defining it, at normal
-        priority, over the `mkDefault` prompt this module offers on every tty in the list. A
-        display manager which wants that same terminal still wins in the ordinary way, by
-        saying so - nothing about it is special.
-
-        Anyone who can open the lid gets that user's session. That is what it is for, and it
-        is the whole of the security model around it: set it only where physical access to the
-        machine is already the boundary.
+        Anyone with physical access gets that user's session.
       '';
     };
   };

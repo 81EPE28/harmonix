@@ -1,8 +1,4 @@
-# how services.zram-swap runs, as providers.services units
-#
-# Separated from the module's own options and configuration so that what this module asks of
-# the service contract is in one place, the same way a module implementing a `providers.*`
-# contract keeps its implementation in a file named for it.
+# services.zram-swap as providers.services units.
 {
   config,
   pkgs,
@@ -17,9 +13,7 @@ in
     providers.services.units.zram-swap = {
       description = "zram swap (${toString cfg.memoryPercent}% RAM, ${cfg.algorithm})";
 
-      # swap belongs early, so it requires nothing. `task/modprobe/success` named a finit task
-      # of finit's own; the module is always present, so what this actually
-      # waits on is the kernel module being loadable, which `zramctl` does for itself.
+      # early, so nothing; zramctl loads the module itself
       requires = [ ];
 
       path = [

@@ -48,7 +48,7 @@ in
       '';
     };
 
-    # exposed so that providers.services.nix can name it, as services.sessiond does.
+    # for the unit, as in services.sessiond
     configFile = lib.mkOption {
       type = lib.types.raw;
       internal = true;

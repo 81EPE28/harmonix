@@ -1,8 +1,4 @@
-# how services.incus runs, as providers.services units
-#
-# Separated from the module's own options and configuration so that what this module asks of
-# the service contract is in one place, the same way a module implementing a `providers.*`
-# contract keeps its implementation in a file named for it.
+# services.incus as providers.services units
 {
   config,
   pkgs,
@@ -17,7 +13,7 @@ in
     providers.services.units.incusd = {
       description = "incus container hypervisor";
 
-      # the logger, and the firewall where there is one: a hypervisor brings up bridges
+      # the firewall, if any: incus sets up bridges
       requires = [
         "tmpfiles-setup"
       ]
@@ -26,8 +22,7 @@ in
         "nftables"
       ];
 
-      # a hypervisor being asked to stop has guests to stop first, and 30 seconds was finit's
-      # figure for it
+      # time to stop the guests
       type.service.stopTimeout = 30;
 
       type.service.command = pkgs.writeShellApplication {
@@ -81,12 +76,7 @@ in
           zfs
         ];
 
-        # the resource limits were `rlimits` on the finit stanza; the contract does not model
-        # them, because setting them is `ulimit` in the shell which is already starting this
-        # and needs nothing from an implementation.
-        #
-        # `cgroup.settings."pids.max"` is not carried over: it is finit's own cgroup handling,
-        # and the limit it lifts is one finit imposed in the first place.
+        # resource limits, as in nixpkgs' incus module:
         # https://github.com/NixOS/nixpkgs/blob/92e1950ebadc72d89e7da09dd54f815c454cec0e/nixos/modules/virtualisation/incus.nix#L404-L407
         text = ''
           ulimit -l unlimited

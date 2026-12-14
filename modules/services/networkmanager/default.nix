@@ -11,9 +11,6 @@ let
 
   configFile = format.generate "00-nixos.conf" cfg.settings;
 
-  # wpa_supplicant is not here any more: it was put on the bus as a package, which installed its
-  # activation file, so dbus-daemon started it - as root, unsupervised - the first time
-  # NetworkManager asked for wifi. It is a supervised service of its own now, below.
   packages = [ cfg.package ];
 
   udevApi = config.providers.devices.libudev;
@@ -75,9 +72,7 @@ in
       '';
     };
 
-    # exposed so that providers.services.nix can name it: a unit which reads this file has
-    # to name it to be rebuilt when it changes, and it cannot reach it through
-    # `environment.etc`, which is where implementations put the unit itself.
+    # for providers.services.nix: a unit names the files it reads, so a change restarts it
     configFile = lib.mkOption {
       type = lib.types.raw;
       internal = true;
@@ -89,14 +84,11 @@ in
 
   config = lib.mkIf cfg.enable {
     services.networkmanager.settings.main = lib.optionalAttrs config.programs.resolvconf.enable {
-      # nixpkgs builds NetworkManager with a hardcoded resolvconf path, so the
-      # default rc-manager=auto always selects resolvconf, even when nothing
-      # has set it up, silently dropping DNS updates.
+      # only with resolvconf: nixpkgs' `auto` picks it even when it is not set up
       rc-manager = lib.mkDefault "resolvconf";
     };
 
-    # NetworkManager's wifi backend, which it reaches over the bus. A default rather than a
-    # requirement, so a machine using iwd as the backend can turn it off.
+    # NetworkManager's wifi backend; a default, so iwd can replace it
     services.wpa_supplicant.enable = lib.mkDefault true;
 
     boot.kernelModules = [

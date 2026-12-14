@@ -1,8 +1,4 @@
-# how services.sessiond-power runs, as providers.services units
-#
-# Separated from the module's own options and configuration so that what this module asks of
-# the service contract is in one place, the same way a module implementing a `providers.*`
-# contract keeps its implementation in a file named for it.
+# services.sessiond-power as providers.services units.
 {
   config,
   lib,
@@ -16,7 +12,7 @@ in
     providers.services.units.sessiond-power = {
       description = "Power action handler for sessiond";
 
-      # a client of sessiond's, over the bus, so it waits for sessiond rather than for a tier
+      # a sessiond client, over the bus
       requires = [ "sessiond" ];
 
       type.service.command = "${lib.getExe cfg.package} --config ${cfg.configFile} --log-target syslog";

@@ -1,8 +1,4 @@
-# how services.ntpdate runs, as providers.services units
-#
-# Separated from the module's own options and configuration so that what this module asks of
-# the service contract is in one place, the same way a module implementing a `providers.*`
-# contract keeps its implementation in a file named for it.
+# services.ntpdate as providers.services units
 {
   config,
   pkgs,
@@ -25,8 +21,7 @@ in
     providers.services.units.ntpdate = {
       description = "set the system clock from ntp";
 
-      # it asks the network, so it waits for a route; the logger and the firewall where there
-      # are those.
+      # a route, the logger, and the firewall, if any
       requires = [
         "network-online"
       ]
@@ -35,13 +30,7 @@ in
         "nftables"
       ];
 
-      # No bound and no retries of its own: `network-online` holds it until there is a route,
-      # and `ntpd -q` retries a failed lookup or an unanswered query by itself and exits only
-      # once the clock is set. A machine which joins a network late gets its clock set then,
-      # rather than left wrong until the next boot.
-      #
-      # A failure it cannot retry - a socket it cannot bind - fails the unit, and the rtc is
-      # left alone rather than given a time nobody set.
+      # no timeout: `ntpd -q` retries until the clock is set. The rtc is written only on success.
       type.oneshot.command = pkgs.writeShellScript "ntpdate" ''
         ${bb "ntpd"} -n -q ${peers} || exit
         ${lib.optionalString cfg.writeRtc ''

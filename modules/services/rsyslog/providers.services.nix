@@ -1,8 +1,4 @@
-# how services.rsyslog runs, as providers.services units
-#
-# Separated from the module's own options and configuration so that what this module asks of
-# the service contract is in one place, the same way a module implementing a `providers.*`
-# contract keeps its implementation in a file named for it.
+# services.rsyslog as providers.services units.
 {
   config,
   pkgs,
@@ -20,19 +16,14 @@ in
       type.service = {
         command = "${pkgs.rsyslog-light}/bin/rsyslogd -n -d -f ${cfg.configFile}";
 
-        # `-n` is foreground, so ready-on-fork is the only honest answer here - the same
-        # bargain sysklogd makes, and for the same reason
+        # `-n` runs in the foreground, so ready means running
         readiness = "fork";
       };
 
-      # `syslogd` whichever logger it is, so anything wanting to log from its first line names
-      # that. The device manager comes first where there is one: /dev/log has to exist before
-      # anything can log to it. This is the same shape as sysklogd's unit, deliberately - the two
-      # are alternatives under one name, and a machine enabling both is one definition of
-      # `syslogd` colliding with another, which is exactly the error it should be.
+      # The unit is `syslogd`, as for sysklogd, so enabling both conflicts. The device manager
+      # first, for /dev/log.
       requires = [
-        # /var/log is one of the base tmpfiles rules, and on a machine where it is not already on
-        # disk the logger would otherwise race the unit which creates it.
+        # /var/log is created by the base tmpfiles rules
         "tmpfiles-setup"
       ]
       ++ config.providers.devices.lib.upTo "coldplugged";

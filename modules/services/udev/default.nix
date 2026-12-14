@@ -140,10 +140,7 @@ let
       {
         preferLocalBuild = true;
         allowSubstitutes = false;
-        # `cfg.package`, the eudev the daemon runs, rather than `pkgs.udev`: that is nixpkgs'
-        # libudev (systemd-minimal-libs) and ships no hwdb files, so eudev's own database
-        # never reached hwdb.bin. NixOS's line reads `[ udev ]` with a local
-        # `udev = config.systemd.package`, which is what this matches.
+        # the daemon's eudev, not `pkgs.udev` (systemd's libudev, which has no hwdb files)
         packages = lib.unique (map toString ([ cfg.package ] ++ devices.rules.packages));
       }
       ''
@@ -183,31 +180,7 @@ in
 
     package = lib.mkOption {
       type = lib.types.package;
-      # Plain `pkgs.eudev`, which is what upstream finix takes.
-      #
-      # This used to carry eudev-project/eudev#290 as a fetchpatch, for the `--ready-notify=FD`
-      # option it adds: the nixpkgs this was pinned to still had 3.2.14, where taking the plain
-      # package meant a udevd that never reports readiness and an initrd that waits for it,
-      # times out, and carries on without saying why.
-      #
-      # 3.2.15 released with that merged, and the pin has now moved to it, so the override had
-      # to go: patch(1) found its own change already in the source and refused the build.
-      #
-      #   applying patch /nix/store/...-s6-readiness.patch
-      #   patching file src/udev/udevd.c
-      #   Reversed (or previously applied) patch detected!  Assume -R? [n]
-      #   Skipping patch.
-      #   6 out of 6 hunks ignored -- saving rejects to file src/udev/udevd.c.rej
-      #
-      # Which is the good failure: an override that is no longer needed stops the build rather
-      # than quietly producing something. `strings udevd` on the plain 3.2.15 confirms what
-      # replaced it - `-r --ready-notify=FD  Notify readiness via file descriptor`.
-      #
-      # Still needed on this branch, which is worth saying because the system unit no longer
-      # asks for it: `providers.services` spawns udevd with `readiness = "fork"`, %n being a
-      # finit substitution no other init has. It is the initrd's finit stanza below that still
-      # passes `--ready-notify=%n` with `notify = "s6"`, so the version floor below is load
-      # bearing for any host with `boot.initrd.enable`.
+      # 3.2.15 or newer: the initrd's udevd uses `--ready-notify` (see the assertion below)
       default = pkgs.eudev;
       defaultText = lib.literalExpression "pkgs.eudev";
       description = ''
@@ -239,10 +212,7 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    # Upstream's, kept because it is still load bearing here: the initrd's udevd passes
-    # `--ready-notify=%n`, which is 3.2.15 or newer, and an older eudev would simply not report
-    # readiness rather than failing to start. Stated rather than assumed now that nothing
-    # pins the version by patching it.
+    # the initrd's udevd uses `--ready-notify=%n`, added in 3.2.15
     assertions = [
       {
         assertion = lib.versionAtLeast cfg.package.version "3.2.15";

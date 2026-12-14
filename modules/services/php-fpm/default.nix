@@ -127,9 +127,7 @@ in
       '';
     };
 
-    # exposed so that providers.services.nix can name it: a unit which reads this file has
-    # to name it to be rebuilt when it changes, and it cannot reach it through
-    # `environment.etc`, which is where implementations put the unit itself.
+    # for providers.services.nix: a unit names the files it reads, so a change restarts it
     configFile = lib.mkOption {
       type = lib.types.raw;
       internal = true;

@@ -1,8 +1,4 @@
-# how services.rtkit runs, as providers.services units
-#
-# Separated from the module's own options and configuration so that what this module asks of
-# the service contract is in one place, the same way a module implementing a `providers.*`
-# contract keeps its implementation in a file named for it.
+# services.rtkit as providers.services units.
 {
   config,
   pkgs,
@@ -17,9 +13,7 @@ in
     providers.services.units.rtkit-daemon = {
       description = "RealtimeKit scheduling policy service";
 
-      # polkit, which it asks whether a client may have what it asks for, and the bus it is
-      # reached over. `nohup` and `cgroup` are gone with the stanza: finit's own process
-      # handling, which the contract does not model and no other implementation would honour.
+      # polkit, which it asks about clients, and the bus it is reached over
       requires = [
         "polkit"
       ]

@@ -1,8 +1,4 @@
-# how services.mariadb runs, as providers.services units
-#
-# Separated from the module's own options and configuration so that what this module asks of
-# the service contract is in one place, the same way a module implementing a `providers.*`
-# contract keeps its implementation in a file named for it.
+# services.mariadb as providers.services units
 {
   config,
   pkgs,
@@ -21,8 +17,7 @@ in
 
       description = "mariadb database init";
 
-      # the data directory, which is on a mounted filesystem; and the daemon which serves the
-      # database it creates names this unit
+      # the data directory; the server unit requires this one
       requires = [ "tmpfiles-setup" ];
 
       type.oneshot.command = pkgs.writeShellApplication {
@@ -46,7 +41,7 @@ in
 
       description = "mariadb database service";
 
-      # the database, the logger, and the firewall where there is one
+      # the database, the logger, and the firewall, if any
       requires = [
         "tmpfiles-setup"
         "mariadb-init"
@@ -56,14 +51,13 @@ in
         "nftables"
       ];
 
-      # a database flushing its buffer pool on the way out is the case this option exists for
+      # time to flush the buffer pool
       type.service.stopTimeout = 120;
 
       type.service = {
         command = "${cfg.package}/bin/mysqld --defaults-file=/etc/my.cnf ${mysqldOptions}";
 
-        # mysqld speaks sd_notify, which only finit can observe here; elsewhere it is taken as
-        # ready once spawned
+        # notify where the backend supports it
         readiness = [
           "notify"
           "fork"

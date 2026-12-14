@@ -8,9 +8,7 @@
 let
   cfg = config.services.keventd;
 
-  # in the `let` rather than inline in `environment.etc`, so the unit below can name it without
-  # reading it back out of `environment.etc` - which is where most implementations put the unit
-  # itself, making it a definition in terms of itself
+  # in the `let`, so the unit can name it without reading `environment.etc`
   rules =
     pkgs.runCommand "keventd-rules"
       {
@@ -86,9 +84,7 @@ in
       '';
     };
 
-    # exposed so that providers.services.nix can name it: a unit which reads this file has
-    # to name it to be rebuilt when it changes, and it cannot reach it through
-    # `environment.etc`, which is where implementations put the unit itself.
+    # for providers.services.nix: a unit names the files it reads, so a change restarts it
     rules = lib.mkOption {
       type = lib.types.raw;
       internal = true;

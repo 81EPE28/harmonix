@@ -1,8 +1,4 @@
-# how services.system76-scheduler runs, as providers.services units
-#
-# Separated from the module's own options and configuration so that what this module asks of
-# the service contract is in one place, the same way a module implementing a `providers.*`
-# contract keeps its implementation in a file named for it.
+# services.system76-scheduler as providers.services units.
 {
   config,
   pkgs,
@@ -17,7 +13,7 @@ in
     providers.services.units.system76-scheduler = {
       description = "system76 scheduler";
 
-      # the bus, which is how it is reached - what `service/dbus/ready` said - and the logger
+      # the bus it is reached over, and the logger
       requires = [
         "tmpfiles-setup"
       ]
@@ -29,12 +25,11 @@ in
       type.service = {
         command = "${lib.getExe cfg.package} daemon";
 
-        # self-contained: the daemon is asked to reload rather than signalled, so a switch
-        # which only changed the config need not drop the scheduler's process assignments
+        # the daemon reloads its config without dropping process assignments
         reload = "${lib.getExe cfg.package} daemon reload";
       };
 
-      # it shells out to modprobe, and to tar and xz to read the profile database
+      # it runs modprobe, and tar and xz to read the profile database
       path = with pkgs; [
         kmod
         gnutar

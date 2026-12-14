@@ -1,8 +1,4 @@
-# how services.tzupdate runs, as providers.services units
-#
-# Separated from the module's own options and configuration so that what this module asks of
-# the service contract is in one place, the same way a module implementing a `providers.*`
-# contract keeps its implementation in a file named for it.
+# services.tzupdate as providers.services units.
 {
   config,
   pkgs,
@@ -17,8 +13,7 @@ in
     providers.services.units.tzupdate = {
       description = "timezone update service";
 
-      # it asks the network where it is, so it waits for a route - `network-online`, which is
-      # the portable unit for that - and the logger
+      # the network, which it asks where it is, and the logger
       requires = [
         "tmpfiles-setup"
         "network-online"

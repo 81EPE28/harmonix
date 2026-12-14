@@ -1,8 +1,4 @@
-# how services.seatd runs, as providers.services units
-#
-# Separated from the module's own options and configuration so that what this module asks of
-# the service contract is in one place, the same way a module implementing a `providers.*`
-# contract keeps its implementation in a file named for it.
+# services.seatd as providers.services units.
 {
   config,
   pkgs,
@@ -21,26 +17,14 @@ in
         command =
           "${pkgs.seatd.bin}/bin/seatd -u root -g ${cfg.group}" + lib.optionalString cfg.debug " -l debug";
 
-        # best first. `-n <fd>` is seatd writing a newline to a descriptor the supervisor
-        # chose, which is the s6 protocol - finit and s6-rc observe it directly, and the flag
-        # is all they need to be told. dinit and runit cannot, and fall to the socket, which
-        # is the thing a compositor actually waits for anyway.
-        #
-        # Neither needs a unit. This replaces a `seatd-socket` gate whose body was a loop
-        # waiting for that same path - written out because the contract had no way to say it
-        # at the time, and it has had one since.
+        # s6 (`-n <fd>`) where the backend supports it, otherwise the socket
         readiness = [
           { s6.flag = "-n"; }
           { waitFor.socket.path = "/run/seatd.sock"; }
         ];
       };
 
-      # no runlevels: the contract has no notion of a level a service is simply not considered
-      # on, which is what `runlevels = "34"` meant here - and on a machine booting to 2 it
-      # meant seatd never started, reported as "halted" rather than as anything being wrong.
-      #
-      # /run, where its socket goes, and the logger. Anything which wants a seat - a greeter, a
-      # compositor - names this unit.
+      # /run for its socket, and the logger
       requires = [ "tmpfiles-setup" ] ++ config.providers.services.lib.present [ "syslogd" ];
     };
   };

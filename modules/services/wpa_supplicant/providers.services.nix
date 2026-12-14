@@ -1,8 +1,4 @@
-# how services.wpa_supplicant runs, as providers.services units
-#
-# Separated from the module's own options and configuration so that what this module asks of
-# the service contract is in one place, the same way a module implementing a `providers.*`
-# contract keeps its implementation in a file named for it.
+# services.wpa_supplicant as providers.services units.
 {
   config,
   pkgs,
@@ -12,9 +8,7 @@
 let
   cfg = config.services.wpa_supplicant;
 
-  # each interface introduced by `-i` and closed by `-N` before the next, which is how one
-  # process is told about several. nl80211 first, and wext for the drivers nl80211 has not
-  # reached.
+  # one `-i ... -N` group per interface; nl80211, with wext as fallback
   interfaceArgs = lib.concatMapStringsSep " -N " (
     i: "-i ${i} -c ${cfg.configFile} -D nl80211,wext"
   ) cfg.interfaces;
@@ -41,23 +35,16 @@ in
         "nftables"
       ];
 
-      # read from the store path named in the command, so a changed configuration is already a
-      # changed unit; this is for the reload below rather than for the restart
+      # for the reload; the command already names the config
       type.service.reloadTriggers = lib.optional (cfg.interfaces != [ ]) cfg.configFile;
 
       type.service = {
         inherit command;
 
-        # rereads the configuration of the interfaces it manages itself. Ones added over D-Bus
-        # belong to whoever added them, and a HUP leaves them alone.
+        # rereads the config of interfaces it manages; ones added over D-Bus are untouched
         reload = "${lib.getExe' pkgs.procps "pkill"} -HUP -x wpa_supplicant";
 
-        # up once it owns its bus name, which is the moment a network manager can use it. A
-        # manager started before then finds the name unowned, and with no activation file to
-        # fall back on - see default.nix - has no wifi until the name appears.
-        #
-        # Bounded, like every other check: a supplicant that never reaches the bus has failed,
-        # and saying so is better than holding everything that requires it.
+        # up once it owns its bus name, so a network manager can use it. Bounded.
         readiness = lib.mkIf cfg.dbus {
           waitFor.check.command = pkgs.writeShellScript "wpa_supplicant-ready" ''
             for _ in $(${lib.getExe' pkgs.coreutils "seq"} 100); do

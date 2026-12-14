@@ -53,10 +53,7 @@ let
   #
   # Note: The by-id symlinks just use the device name as a placeholder.
   # Real unique IDs would require querying device serial numbers, etc.
-  # mdevd hands this to /bin/sh with whatever environment mdevd itself was given, so it names
-  # every command absolutely rather than relying on one. `path` is a contract capability dinit
-  # does not have, and a unit which cannot be given a PATH must not need one - otherwise this
-  # works on finit and quietly does nothing on the backend that cannot.
+  # mdevd runs this with its own environment, so the script sets its own PATH
   devDiskScript = pkgs.writeScript "mdevd-disk.sh" ''
     #!/bin/sh
     PATH=${
@@ -120,14 +117,8 @@ let
   # Use * prefix to run via /bin/sh on any action (add/remove).
   devDiskRule = "-SUBSYSTEM=block;.* 0:${gidOf "disk"} 660 *${devDiskScript}";
 
-  # the rules as a store path, which is what the daemon is pointed at - not
-  # `config.environment.etc."mdev.conf".source`, which is the same file reached the long way
-  # round and cannot be asked for here.
-  #
-  # dinit and s6-rc write their unit fingerprints into /etc. So on those two, asking for an
-  # entry of environment.etc from inside a unit's command is a cycle: etc needs the
-  # fingerprints, the fingerprints need every command, and this command needed etc. finit keeps
-  # its fingerprints elsewhere, which is the only reason this was ever expressible.
+  # a store path, not read back from `environment.etc`: on backends that keep fingerprints in
+  # /etc that would be a cycle
   mdevConf = pkgs.writeText "mdev.conf" config.services.mdevd.hotplugRules;
 
   # mdevd matches the full device path, e.g. `snd/pcmC0D0p`.
@@ -265,9 +256,7 @@ in
       '';
     };
 
-    # exposed so that providers.services.nix can name it: a unit which reads this file has
-    # to name it to be rebuilt when it changes, and it cannot reach it through
-    # `environment.etc`, which is where implementations put the unit itself.
+    # for providers.services.nix: a unit names the files it reads, so a change restarts it
     mdevConf = lib.mkOption {
       type = lib.types.raw;
       internal = true;
@@ -278,8 +267,7 @@ in
   };
 
   config = mkIf cfg.enable {
-    # mdevd resolves names when it reads mdev.conf, and an unknown one stops it handling any
-    # device
+    # an unknown user or group in mdev.conf stops mdevd handling any device
     assertions = lib.concatLists (
       lib.mapAttrsToList (name: n: [
         {

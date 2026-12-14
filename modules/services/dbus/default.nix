@@ -89,9 +89,6 @@ in
       };
     };
 
-    # the contract's rules, not finit's: the unit below moved, and the directories it needs
-    # have to move with it. Left behind, dbus starts on any other init and immediately fails
-    # to bind a socket in a directory nobody created.
     # Install dbus for dbus tools even when using dbus-broker
     environment.systemPackages = [
       cfg.package

@@ -86,11 +86,6 @@ in
       "-1"
     ];
 
-    # `-N %n` was here: chrony's notification flag, and finit's substitution for the descriptor
-    # it chose. Only the flag is chrony's; the descriptor belongs to whichever implementation is
-    # listening, and s6-rc uses 3 rather than substituting anything. So the flag is declared as
-    # part of the unit's readiness below, and the descriptor is appended by the implementation.
-
     environment.systemPackages = [ cfg.package ];
 
     users.users = {

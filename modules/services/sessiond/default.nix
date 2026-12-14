@@ -52,9 +52,7 @@ in
       '';
     };
 
-    # exposed so that providers.services.nix can name it: a unit which reads this file has
-    # to name it to be rebuilt when it changes, and it cannot reach it through
-    # `environment.etc`, which is where implementations put the unit itself.
+    # for the unit, which cannot read it through `environment.etc`
     configFile = lib.mkOption {
       type = lib.types.raw;
       internal = true;

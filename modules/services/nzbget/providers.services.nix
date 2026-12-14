@@ -1,8 +1,4 @@
-# how services.nzbget runs, as providers.services units
-#
-# Separated from the module's own options and configuration so that what this module asks of
-# the service contract is in one place, the same way a module implementing a `providers.*`
-# contract keeps its implementation in a file named for it.
+# services.nzbget as providers.services units
 {
   config,
   pkgs,
@@ -49,10 +45,7 @@ in
           "nftables"
         ];
 
-        # `pre` was finit's own start action, and `stop`/`reload` its own verbs - none of which
-        # the contract models. The seeding `pre` did is folded into the command, which is the
-        # one place every implementation runs: it has to happen before the server starts and
-        # nothing else waits on it, so it needs no unit of its own.
+        # seeds the config file on first start
         type.service.command = pkgs.writeShellScript "nzbget-server" ''
           if [ ! -f ${configFile} ]; then
             ${lib.getExe' config.programs.coreutils.package "install"} -o ${cfg.user} -g ${cfg.group} -m 0700 ${cfg.package}/share/nzbget/nzbget.conf ${configFile}

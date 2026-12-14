@@ -54,10 +54,7 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    # a session started here takes a seat, and one which cannot is not a working session. Two
-    # modules can provide one - seatd, and elogind, which is logind and so manages seats itself
-    # - so this is a requirement on the pair rather than on either. Ordering after whichever
-    # happened to be enabled, and running seatless when neither was, made it invisible.
+    # a session needs a seat, from seatd or elogind
     assertions = [
       {
         assertion = config.services.seatd.enable || config.services.elogind.enable;

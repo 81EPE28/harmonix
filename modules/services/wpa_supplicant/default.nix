@@ -13,12 +13,8 @@ let
     lib.concatStrings (lib.mapAttrsToList (k: v: "${k}=${render v}\n") cfg.settings) + cfg.extraConfig
   );
 
-  # the bus policy without the activation file beside it. The policy is what lets root own
-  # `fi.w1.wpa_supplicant1` and anyone talk to it; the activation file is
-  # `Exec=wpa_supplicant -u`, which dbus-daemon would run itself - as root, unsupervised - for
-  # the first caller to find the name unowned. That caller is usually NetworkManager, at boot,
-  # racing the unit below for the name: the copy dbus-daemon started wins, and the supervised
-  # one exits with "name already in use" and is restarted against it for ever.
+  # the bus policy without the activation file, so dbus-daemon cannot start an unsupervised
+  # wpa_supplicant that races the unit for its bus name
   busPolicy = pkgs.runCommand "wpa_supplicant-dbus-policy" { } ''
     mkdir -p $out/share/dbus-1
     cp -r ${cfg.package}/share/dbus-1/system.d $out/share/dbus-1/
@@ -111,8 +107,7 @@ in
       '';
     };
 
-    # exposed so that providers.services.nix can name it: a unit which reads this file has
-    # to name it to be rebuilt when it changes.
+    # for the unit to name
     configFile = lib.mkOption {
       type = lib.types.raw;
       internal = true;

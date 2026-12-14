@@ -1,8 +1,4 @@
-# how services.polkit runs, as providers.services units
-#
-# Separated from the module's own options and configuration so that what this module asks of
-# the service contract is in one place, the same way a module implementing a `providers.*`
-# contract keeps its implementation in a file named for it.
+# services.polkit as providers.services units
 {
   config,
   pkgs,
@@ -13,11 +9,7 @@ let
   cfg = config.services.polkit;
 in
 {
-  # the agent, in every user's tree. Said by extending the tree's own submodule rather than by
-  # defining `providers.services.users.<name>` for a list of names: which users have trees is
-  # whatever the rest of the machine declares, and reading that back to decide what to declare
-  # into it is a recursion. A submodule extension is merged into each tree that exists and
-  # creates none that does not.
+  # the agent, in every user's tree, as a submodule extension: listing the users would recurse
   options.providers.services.users = lib.mkOption {
     type = lib.types.attrsOf (
       lib.types.submodule {
@@ -33,8 +25,7 @@ in
     providers.services.units.polkit = {
       description = "policykit authorization manager";
 
-      # the bus, the logger, and whichever of the session trackers this machine has: polkit
-      # answers "is this an active local session", which it asks of them.
+      # the bus, the logger, and the session trackers polkit asks about active sessions
       requires = [
         "tmpfiles-setup"
       ]

@@ -1,8 +1,4 @@
-# how services.lact runs, as providers.services units
-#
-# Separated from the module's own options and configuration so that what this module asks of
-# the service contract is in one place, the same way a module implementing a `providers.*`
-# contract keeps its implementation in a file named for it.
+# services.lact as providers.services units
 {
   config,
   pkgs,
@@ -17,21 +13,13 @@ in
     providers.services.units.lactd = {
       description = "LACT GPU control daemon";
 
-      # `After=multi-user.target` in the unit lact ships, which here is what it actually uses:
-      # its state and the logger.
+      # lact's unit orders after multi-user.target; what it uses is its state and the logger
       requires = [ "tmpfiles-setup" ] ++ config.providers.services.lib.present [ "syslogd" ];
 
-      # `Nice=-10` in that unit, which the contract has no word for, so it is
-      # said to the process instead. A GPU control daemon losing the CPU is a
-      # fan curve that responds late.
-      #
-      # `Restart=on-failure` needs nothing: a supervisor restarting a service
-      # that died is what makes it a service rather than a oneshot.
+      # `Nice=-10` from lact's unit, applied with nice(1)
       type.service.command = "${lib.getExe' pkgs.coreutils "nice"} -n -10 ${lib.getExe' cfg.package "lact"} daemon";
 
-      # The daemon reads this from a fixed path, so without naming it here the
-      # file could change while the unit stayed identical and lactd kept running
-      # with what it started with.
+      # the config file's source, so a change restarts the daemon
       type.service.reloadTriggers = lib.optional (
         cfg.settings != { }
       ) config.environment.etc."lact/config.yaml".source;

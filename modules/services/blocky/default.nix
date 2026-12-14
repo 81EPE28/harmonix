@@ -76,9 +76,8 @@ in
       '';
     };
 
-    # exposed so that providers.services.nix can name it: a unit which reads this file has
-    # to name it to be rebuilt when it changes, and it cannot reach it through
-    # `environment.etc`, which is where implementations put the unit itself.
+    # exposed so the unit can name it; reading it back from `environment.etc` would be
+    # recursive
     configFile = lib.mkOption {
       type = lib.types.raw;
       internal = true;

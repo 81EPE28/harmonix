@@ -1,8 +1,4 @@
-# how services.postgresql runs, as providers.services units
-#
-# Separated from the module's own options and configuration so that what this module asks of
-# the service contract is in one place, the same way a module implementing a `providers.*`
-# contract keeps its implementation in a file named for it.
+# services.postgresql as providers.services units.
 {
   config,
   pkgs,
@@ -43,18 +39,13 @@ in
         "nftables"
       ];
 
-      # `kill = 120` was finit's; a database is the case the option was written for. A
-      # checkpoint on shutdown can take minutes on a large cluster, and being killed part way
-      # through one is how a cluster comes back needing recovery.
+      # a shutdown checkpoint can take minutes; killing it forces recovery
       type.service.stopTimeout = 120;
 
       type.service = {
         command = "${lib.getExe' cfg.package "postgres"} " + lib.escapeShellArgs cfg.extraArgs;
 
-        # postgres rereads postgresql.conf, pg_hba.conf and pg_ident.conf on SIGHUP, which is
-        # what the commented-out "reload trigger" in the generated finit stanza was reaching
-        # for. Signalled directly rather than through `pg_ctl reload`, which refuses to run as
-        # root, and a reload command is run by whatever is doing the switch.
+        # SIGHUP rereads the configuration. Not `pg_ctl reload`, which refuses to run as root.
         reload = "${lib.getExe' pkgs.coreutils "kill"} -HUP \"$(${lib.getExe' pkgs.coreutils "head"} -n1 ${cfg.dataDir}/postmaster.pid)\"";
       };
 

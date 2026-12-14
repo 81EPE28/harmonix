@@ -1,8 +1,4 @@
-# how services.nvidia-persistenced runs, as providers.services units
-#
-# Separated from the module's own options and configuration so that what this module asks of
-# the service contract is in one place, the same way a module implementing a `providers.*`
-# contract keeps its implementation in a file named for it.
+# services.nvidia-persistenced as providers.services units
 {
   config,
   pkgs,
@@ -25,11 +21,8 @@ in
       type.service = {
         command = "${lib.getExe cfg.package} " + lib.escapeShellArgs cfg.extraArgs;
 
-        # deliberately not a list ending in `fork`. This daemon forks and the process which was
-        # spawned exits - which finit and dinit watch natively, and which runsv and
-        # s6-supervise read as a crash and restart forever. Offering `fork` as a fallback would
-        # trade a build-time refusal for a restart loop on the machine, so the contract is left
-        # to refuse it where it cannot work.
+        # no `fork` fallback: runsv and s6-supervise would restart the forking daemon forever, so
+        # backends that cannot watch a pidfile are refused
         readiness.waitFor.pidfile.file = "${runtimeDir}/nvidia-persistenced.pid";
       };
     };

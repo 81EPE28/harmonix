@@ -122,8 +122,5 @@ in
 
     environment.etc."my.cnf".source = configFile;
 
-    # the `d` rule creates it, the `permissions` rule fixes up what is already inside it -
-    # which is what the `Z` lines were for, and is recursive here rather than the FIXME it was
-
   };
 }

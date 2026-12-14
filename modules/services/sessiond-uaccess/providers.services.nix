@@ -1,8 +1,4 @@
-# how services.sessiond-uaccess runs, as providers.services units
-#
-# Separated from the module's own options and configuration so that what this module asks of
-# the service contract is in one place, the same way a module implementing a `providers.*`
-# contract keeps its implementation in a file named for it.
+# services.sessiond-uaccess as providers.services units.
 {
   config,
   pkgs,
@@ -17,8 +13,7 @@ in
     providers.services.units.sessiond-uaccess = {
       description = "grant device access to active local sessions";
 
-      # sessiond itself, by name: this watches that daemon's sessions, so it is one of the
-      # few edges which is genuinely about a particular service rather than about a tier
+      # sessiond, whose sessions it watches
       requires = [ "sessiond" ];
 
       type.service.command =

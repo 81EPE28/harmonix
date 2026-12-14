@@ -61,9 +61,7 @@ in
       '';
     };
 
-    # exposed so that providers.services.nix can name it: a unit which reads this file has
-    # to name it to be rebuilt when it changes, and it cannot reach it through
-    # `environment.etc`, which is where implementations put the unit itself.
+    # for the unit, which cannot read it through `environment.etc`
     configFile = lib.mkOption {
       type = lib.types.raw;
       internal = true;
@@ -74,9 +72,7 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    # this watches sessiond's sessions over the bus and does nothing without it, so it turns
-    # it on rather than ordering after a daemon which may not be there - the same thing
-    # sessiond itself does with polkit
+    # it needs sessiond's sessions over the bus
     services.sessiond.enable = true;
 
   };

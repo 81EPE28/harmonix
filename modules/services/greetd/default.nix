@@ -41,9 +41,7 @@ in
       '';
     };
 
-    # exposed so that providers.services.nix can name it: a unit which reads this file has
-    # to name it to be rebuilt when it changes, and it cannot reach it through
-    # `environment.etc`, which is where implementations put the unit itself.
+    # for providers.services.nix: a unit names the files it reads, so a change restarts it
     configFile = lib.mkOption {
       type = lib.types.raw;
       internal = true;
@@ -59,11 +57,7 @@ in
       default_session = {
         command = lib.mkDefault "${pkgs.greetd}/bin/agreety";
 
-        # A default like the command above it, and for the same reason: the pair only
-        # means anything together. `default_session` is the greeter, so running it as
-        # `greeter` is right for a greeter - and a configuration which replaces the
-        # command with a session and the user with whoever is logging in is how greetd
-        # is told to log that person straight in. Pinned, that was unsayable.
+        # a default, so a configuration can set a session and user here for autologin
         user = lib.mkDefault "greeter";
       };
     };

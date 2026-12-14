@@ -1,8 +1,4 @@
-# how services.powertop runs, as providers.services units
-#
-# Separated from the module's own options and configuration so that what this module asks of
-# the service contract is in one place, the same way a module implementing a `providers.*`
-# contract keeps its implementation in a file named for it.
+# services.powertop as providers.services units.
 {
   config,
   pkgs,
@@ -17,18 +13,13 @@ in
     providers.services.units.powertop = {
       description = "powertop tunings";
 
-      # `after multi-user.target` on nixos. Tuning is something done to the devices a machine
-      # has, so it waits for the device manager to have enumerated them; nothing else requires
-      # this unit.
+      # tunes the devices present, so it waits for the device manager to settle
       requires =
         config.providers.services.lib.present [ "syslogd" ] ++ config.providers.devices.lib.upTo "settled";
 
-      # A oneshot's only knob is its command, so nixos' preStart and postStart
-      # have no equivalent here: a machine wanting either writes a script and
-      # makes that the command.
       type.oneshot.command = "${lib.getExe cfg.package} --auto-tune";
 
-      # powertop loads msr to read turbo and C-state residency.
+      # powertop loads msr
       path = [ pkgs.kmod ];
     };
   };

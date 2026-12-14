@@ -88,7 +88,6 @@ in
 
     environment.systemPackages = [ cfg.package ];
 
-    # `post` was finit's stop action; the shutdown side is where that lives now
     users.users = lib.optionalAttrs (cfg.user == "nvidia-persistenced") {
       nvidia-persistenced = {
         inherit (cfg) group;

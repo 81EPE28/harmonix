@@ -137,9 +137,6 @@ in
     environment.etc."postgresql/${cfg.package.psqlSchema}/postgresql.conf".source =
       format.generate "postgresql.conf" cfg.settings;
 
-    # `pre` was finit running this as part of starting the service; the contract has no
-    # such step, and a database which has to be created before it can be served is a unit of
-    # its own anyway - it runs as the postgres user, exactly as the `pre` did.
     users.users.${cfg.user} = {
       name = cfg.user;
       inherit (cfg) group;

@@ -1,16 +1,7 @@
-# elogind as the implementation of the `providers.resumeAndSuspend` contract.
+# elogind as the `providers.resumeAndSuspend` implementation, via /etc/elogind/system-sleep.
 #
-# elogind has two sleep-hook directories compiled into it, and `/etc/elogind/system-sleep` is
-# the one a configuration can write to. Every executable there is run twice per sleep cycle -
-# `pre <kind>` before the machine goes down, `post <kind>` after it comes back - which is the
-# protocol systemd's `system-sleep` hooks use, so this is the same shape both sides of the
-# fence.
-#
-# The contract's three events map onto those two calls rather than onto three of their own:
-# `suspend` and `hibernate` are both `pre`, told apart by the kind in `$2`, and `resume` is
-# `post` regardless of which one it is waking from. That asymmetry is the kernel's - there is
-# no separate notification for coming back from a hibernate - and it is why a resume hook
-# which needs to know should read `$2` itself.
+# Hooks run as `pre <kind>` before sleep and `post <kind>` after. `suspend` and `hibernate` are
+# both `pre`, with the kind in `$2`; `resume` is `post` for either.
 {
   config,
   lib,
@@ -22,10 +13,7 @@ let
 
   enabled = lib.filterAttrs (_: hook: hook.enable) config.providers.resumeAndSuspend.hooks;
 
-  # Ordered by the priority the contract gives each hook, then by name, so that two hooks at
-  # the same priority land in a defined order rather than whatever attribute order happens to
-  # be. One script for all of them: elogind runs the directory's entries in filename order and
-  # gives no way to order them beyond that, so ordering is done here where it can be exact.
+  # sorted by priority, then name, into one script: elogind only orders by filename
   ordered = lib.sort (
     a: b: if a.priority != b.priority then a.priority < b.priority else a.name < b.name
   ) (lib.mapAttrsToList (name: hook: hook // { inherit name; }) enabled);
@@ -39,9 +27,7 @@ let
     '') (lib.filter (hook: hook.event == event) ordered);
 
   sleepHook = pkgs.writeShellScript "elogind-system-sleep" ''
-    # Deliberately not `set -e`: these hooks belong to different things which happen to run at
-    # the same moment, and one of them failing is not a reason to skip the rest. A hook which
-    # wants to stop on an error can say so itself.
+    # no `set -e`: one hook failing should not skip the others
     set -u
 
     case "$1" in

@@ -19,7 +19,7 @@ in
 
     # Required for sandboxed builds with pasta to work
     boot.kernelModules = [ "tun" ];
-    # covered by udev's default rules
+    # a fallback: udev's default rules already cover it
     providers.devices.rules.nodes.tun = {
       match.kernel = "tun";
       mode = "0666";

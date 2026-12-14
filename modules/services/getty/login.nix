@@ -1,16 +1,12 @@
 # the command line of a login prompt on a terminal
 #
-# A function file rather than a module, because more than this module needs it: a virtual
-# machine's serial console is a login prompt too, and wants the same getty the machine's own
-# terminals get whether or not services.getty is enabled.
+# A function file, not a module: the VM's serial console uses it too.
 {
   pkgs,
   lib,
 }:
 let
-  # a getty's compiled-in default login program is /bin/login, and finix has no /bin at all - so
-  # without this the prompt never appears and the unit just respawns forever against a missing
-  # file
+  # gettys default to /bin/login, which finix does not have
   loginProgram = "/run/current-system/sw/bin/login";
 
   agetty = pkgs.util-linux // {
@@ -19,17 +15,9 @@ let
     };
   };
 
-  # how each getty wants to be invoked, keyed by name so a configuration can say
-  # `args = "busybox"` rather than write the function out.
-  #
-  # The arguments are the getty's business and not the contract's. This used to be agetty's
-  # flags written into `commandFor` for every package, so a busybox `getty` was handed
-  # `--login-program`, refused it, and respawned forever - with nothing on the console, because
-  # the only thing which would have drawn there was the prompt that never started.
-  #
-  # Each takes the same set: the device, the login program, an optional user to log in without
-  # a prompt, and the configuration's extra arguments - placed by the getty, because where
-  # options may go is part of its syntax (busybox's must precede the positional baud rate).
+  # how each getty is invoked, by name, so a configuration can say `args = "busybox"`. Each
+  # takes the device, the login program, an optional autologin user and extra arguments, and
+  # places them in its own syntax.
   args = {
     agetty =
       {
@@ -43,9 +31,7 @@ let
         login
         "--noclear"
       ]
-      # `--login-pause` waits for a keypress before handing the terminal over. With no prompt
-      # to read, that is the only thing which makes whatever the boot left on the screen
-      # readable.
+      # `--login-pause` waits for a keypress, so the boot output stays readable
       ++ lib.optionals (autologin != null) [
         "--autologin"
         autologin
@@ -57,9 +43,7 @@ let
         "linux"
       ];
 
-    # `getty [OPTIONS] BAUD_RATE[,BAUD_RATE]... TTY [TERMTYPE]`. Short options only, no
-    # `--noclear` because it does not clear in the first place, and a baud rate which is not
-    # optional: `0` leaves the line's rate as it is.
+    # `getty [OPTIONS] BAUD_RATE... TTY [TERMTYPE]`; `0` keeps the line's rate
     busybox =
       {
         device,
@@ -88,11 +72,8 @@ in
 {
   inherit args;
 
-  # the device is the program's own argument: it opens the terminal, claims the session and
-  # sets it up. That is true of every login prompt worth running - agetty, and the `agetty -nil
-  # <greeter>` a display manager wants - so an implementation never has to wire up a terminal
-  # itself, and the same command works whether it is supervised as a service or handed to an
-  # init which knows what a tty is.
+  # The device is the getty's own argument: it opens the terminal itself, so this command
+  # works supervised or as an init's tty.
   commandFor =
     {
       package ? null,

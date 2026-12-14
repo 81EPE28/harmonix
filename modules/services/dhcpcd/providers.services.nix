@@ -1,8 +1,4 @@
 # how services.dhcpcd runs, as providers.services units
-#
-# Separated from the module's own options and configuration so that what this module asks of
-# the service contract is in one place, the same way a module implementing a `providers.*`
-# contract keeps its implementation in a file named for it.
 {
   config,
   pkgs,
@@ -12,10 +8,7 @@
 let
   cfg = config.services.dhcpcd;
 
-  # dhcpcd shells out to its hook scripts - dhcpcd-run-hooks and libexec/dhcpcd-hooks/* - and
-  # those are upstream's, calling bare `mkdir`/`cat`/`rm`/`chmod` rather than absolute paths.
-  # So anything which can end up running them needs this, and that is both of the commands
-  # below: `dhcpcd -w` runs hooks the same as the supervised one does.
+  # dhcpcd's hook scripts call coreutils (and resolvconf) by name, from both commands below
   hookPath = lib.makeBinPath (
     [ pkgs.coreutils ]
     ++ lib.optional config.programs.resolvconf.enable config.programs.resolvconf.package
@@ -27,52 +20,19 @@ in
       description = "dhcp client";
 
       type.service = {
-        # PATH set in the command rather than asked for as a unit property: dinit has no
-        # per-unit PATH, and dhcpcd needs it - not for itself, but for the hook scripts it
-        # shells out to (dhcpcd-run-hooks and libexec/dhcpcd-hooks/*), which are themselves
-        # plain shell scripts calling bare `mkdir`/`cat`/`rm`/`chmod` rather than absolute
-        # paths, same as every other unit-provided PATH gets built - unlike this repo's own
-        # generated scripts, these are upstream's and outside its control. coreutils covers
-        # those unconditionally; resolvconf is added on top only when there's a resolvconf
-        # hook that will actually run.
+        # PATH in the command, since dinit has no per-unit PATH
         command = pkgs.writeShellScript "dhcpcd" ''
           export PATH=${hookPath}
           exec ${lib.getExe cfg.package} ${lib.escapeShellArgs cfg.extraArgs}
         '';
 
-        # dhcpcd is not asked whether it is `notify`/`s6`-aware because it isn't - neither
-        # protocol is something it speaks. `-w` on the supervised command itself blocks it from
-        # doing anything past bringing an interface up until an address exists, which is real
-        # and worth having independent of what this reports, but it is not what this reports:
-        # `fork` readiness here touches the moment the unit is exec'd, before the command has
-        # done anything at all, whatever flags it was given.
-        #
-        # A second, short-lived invocation of the same flag is what actually observes it:
-        # `dhcpcd -w` run again while the supervised one is already up talks to that running
-        # manager instead of starting a competing one - the same mechanism `-n`/`-N`/`-x`
-        # document as "signal an existing process" - and blocks until it returns the answer
-        # rather than polling for one. `timeout` is a backstop, not the real bound: dhcpcd's
-        # own reboot/discover/IPv4LL fallbacks already resolve this one way or another well
-        # inside it - it exists so a stuck manager cannot hang whatever requires this outright.
-        #
-        # It carries the same PATH as the command, and for the same reason: this one also
-        # runs the hooks. What happens without it is a lease which arrives and is never
-        # written down - the hooks fail on `mkdir: command not found` and dhcpcd carries on
-        # regardless - and it went unseen because finit sets a PATH of its own which happens
-        # to hold coreutils, so the one backend which did not need this was the one it was
-        # written on. runit and sinit hand a unit nothing.
+        # dhcpcd has no readiness protocol. A second `dhcpcd -w` asks the running manager and
+        # blocks until it has an address; `timeout` stops a stuck manager hanging dependants. It
+        # runs the hooks too, so it needs the same PATH.
         readiness.waitFor.check.command = pkgs.writeShellScript "dhcpcd-ready" ''
           export PATH=${hookPath}
 
-          # nothing is asked until there is something to ask. `dhcpcd -w` talks to a running
-          # manager, and if there is no manager it *becomes* one - so a probe which runs
-          # before the supervised command has got there starts a second dhcpcd, which then
-          # backgrounds itself out of the supervisor's sight. What follows is the unit
-          # restarting forever: every start finds that manager already in place, sends it a
-          # control command and exits, which the supervisor reads as the service dying.
-          #
-          # The socket is the manager's own, created once it is up, so waiting for it is
-          # waiting for the thing this is supposed to be querying.
+          # wait for the manager's socket: `dhcpcd -w` with no manager running becomes one
           while [ ! -S /run/dhcpcd/sock ]; do
             ${lib.getExe' pkgs.coreutils "sleep"} 0.1
           done
@@ -81,11 +41,8 @@ in
         '';
       };
 
-      # its state directory, the logger, and the firewall where there is one: a lease is the
-      # machine becoming reachable, which it should not be before its ruleset is loaded.
-      #
-      # Nothing waits for dhcpcd itself - `network-online` is the unit that promises a lease,
-      # to whatever actually needs one - so it only has to be running, not done.
+      # the firewall first, so the machine is not reachable before its ruleset loads. Units that
+      # need a lease use `network-online`.
       requires = [
         "tmpfiles-setup"
       ]

@@ -1,8 +1,4 @@
-# how services.sessiond runs, as providers.services units
-#
-# Separated from the module's own options and configuration so that what this module asks of
-# the service contract is in one place, the same way a module implementing a `providers.*`
-# contract keeps its implementation in a file named for it.
+# services.sessiond as providers.services units.
 {
   config,
   pkgs,
@@ -17,8 +13,7 @@ in
     providers.services.units.sessiond = {
       description = "Session management daemon";
 
-      # the bus, which is how it is reached, the logger, and /run. A session manager is the same
-      # kind of thing as a seat manager, and anything which wants one names it.
+      # the bus it is reached over, the logger, and /run
       requires = [
         "tmpfiles-setup"
       ]
@@ -30,9 +25,7 @@ in
       type.service = {
         command = "${lib.getExe' cfg.package "sessiond"} --config ${cfg.configFile} --log-target syslog";
 
-        # sessiond speaks sd_notify, which only finit can observe here. Asking for it on a
-        # backend which cannot is refused outright by the contract, so where it cannot be
-        # observed the daemon is taken as ready once spawned - the same bargain mdevd makes.
+        # sd_notify where the backend supports it, otherwise ready once spawned
         readiness =
           if lib.elem "notify" config.providers.services.supportedFeatures.readiness then
             "notify"
@@ -40,8 +33,6 @@ in
             "fork";
       };
 
-      # `cgroup.delegate` is gone with the stanza: it is finit's own cgroup handling, which the
-      # contract does not model and no other implementation would honour.
       environment =
         if cfg.debug then
           {

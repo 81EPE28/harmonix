@@ -1,15 +1,7 @@
-# tiny-dfr, which draws the Touch Bar on Apple laptops and turns taps on it into key events.
+# tiny-dfr draws the Touch Bar on Apple laptops and turns taps on it into key events.
 #
-# The package ships a systemd unit and a udev rules file, and the rules file does two separable
-# jobs. The first works here unchanged: `ID_SEAT=seat-touchbar` and `TAG-="master-of-seat"`
-# move the Touch Bar's DRM device and its input devices off seat0, which is what stops a
-# compositor treating the strip as a second monitor. That is plain udev, and finix runs udev.
-#
-# The second job does not work here and is not meant to: `TAG+="systemd"` with SYSTEMD_WANTS
-# and SYSTEMD_ALIAS is device-based activation, so upstream the daemon is started by the
-# Touch Bar appearing and bound to it disappearing. Nothing reads those tags here, so the
-# daemon is an ordinary unit instead - started once the system is up, by which point udev has
-# long since settled, and restarted by the supervisor if the device goes away and comes back.
+# The package's udev rules move the Touch Bar off seat0. Its systemd device activation does
+# not apply here; the daemon is an ordinary supervised unit.
 {
   config,
   lib,
@@ -51,9 +43,7 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    # The seat assignment, and the usb configuration switch for the T2 bridge. nixos gets this
-    # the same way - `services.udev.packages` - and finix's udev module scans a package's
-    # `lib/udev/rules.d` just as nixos' does.
+    # the package's rules: seat assignment, and the usb configuration for the T2 bridge
     providers.devices.rules.packages = [ cfg.package ];
 
     environment.etc."tiny-dfr/config.toml".source = configFile;

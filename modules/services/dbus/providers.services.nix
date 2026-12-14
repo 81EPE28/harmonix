@@ -1,8 +1,4 @@
 # how services.dbus runs, as providers.services units
-#
-# Separated from the module's own options and configuration so that what this module asks of
-# the service contract is in one place, the same way a module implementing a `providers.*`
-# contract keeps its implementation in a file named for it.
 {
   config,
   pkgs,
@@ -22,24 +18,15 @@ in
     providers.services.units.dbus = {
       description = "d-bus message bus daemon";
 
-      # the machine-id generation that was finit's `pre` moves into the command, which needs
-      # nothing from the implementation at all.
+      # generates the machine-id before starting
       type.service = {
         command = pkgs.writeShellScript "dbus-daemon" ''
           ${cfg.package}/bin/dbus-uuidgen --ensure
           exec ${cfg.package}/bin/dbus-daemon --nofork --system --syslog-only
         '';
 
-        # the bus is running well before it is listening, and a client which connects in
-        # between simply fails - so neither kind here is `fork`, which would call it ready at
-        # the first of those moments rather than the second.
-        #
-        # `notify` first, which is what this module said before the port: dbus-daemon speaks
-        # sd_notify and sends READY=1 once it is listening, and finit observes that directly.
-        # Dropping it for a `waitFor` everywhere would have thrown away a better answer on the
-        # one implementation that can hear it - which is the mistake the list exists to
-        # prevent. Where it cannot be heard the socket says the same thing, a moment later and
-        # by inference.
+        # ready once listening, not once running: sd_notify where the backend observes it,
+        # otherwise the socket
         readiness = [
           "notify"
           { waitFor.socket.path = "/run/dbus/system_bus_socket"; }
@@ -48,14 +35,7 @@ in
 
       environment = lib.optionalAttrs cfg.debug { DBUS_VERBOSE = "1"; };
 
-      # early, beside logging and the device managers: the bus is infrastructure in the same
-      # sense they are, and the seat and session managers name it.
-      #
-      # `tmpfiles-setup` because that is where /run/dbus comes from. Before it was named, dbus
-      # raced the unit which creates the directory, and lost: it died with "Failed to bind socket
-      # /run/dbus/system_bus_socket: No such file or directory" and finit restarted it every two
-      # seconds until the directory appeared - four attempts in a VM, and on slower hardware
-      # enough of them to look like a hung boot.
+      # /run/dbus comes from `tmpfiles-setup`
       requires = [ "tmpfiles-setup" ];
     };
 

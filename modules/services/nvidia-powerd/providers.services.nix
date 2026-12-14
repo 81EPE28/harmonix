@@ -1,8 +1,4 @@
-# how services.nvidia-powerd runs, as providers.services units
-#
-# Separated from the module's own options and configuration so that what this module asks of
-# the service contract is in one place, the same way a module implementing a `providers.*`
-# contract keeps its implementation in a file named for it.
+# services.nvidia-powerd as providers.services units
 {
   config,
   pkgs,
@@ -20,8 +16,6 @@ in
 
       path = [ pkgs.util-linux ]; # nvidia-powerd wants lscpu
 
-      # `restart = -1` is gone with the stanza - restarting a service which dies is what a
-      # supervisor does, on all four.
       type.service.command = "${cfg.package.bin}/bin/nvidia-powerd";
     };
   };

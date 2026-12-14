@@ -40,13 +40,11 @@ in
       };
       default = { };
       description = ''
-        `lact` configuration, written to {file}`/etc/lact/config.yaml`. The
-        readable way to arrive at a value is to leave this empty, set what you
-        want in the GUI, and look at the file it wrote.
+        `lact` configuration, written to {file}`/etc/lact/config.yaml`. To find values, leave
+        this empty, set them in the GUI and read the file.
 
         ::: {.note}
-        Setting anything here makes that file a symlink into the store, so the
-        daemon can no longer write to it and the GUI can no longer change these.
+        Setting anything here makes the file read-only, so the GUI cannot change it.
         :::
       '';
     };
@@ -55,8 +53,7 @@ in
   config = lib.mkIf cfg.enable {
     environment.systemPackages = [ cfg.package ];
 
-    # Left alone when empty, so the daemon owns the file and the GUI can write
-    # it. Naming it here is what takes that away.
+    # unset when empty, so the daemon owns the file and the GUI can write it
     environment.etc."lact/config.yaml" = lib.mkIf (cfg.settings != { }) {
       source = format.generate "lact-config.yaml" cfg.settings;
     };

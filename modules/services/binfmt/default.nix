@@ -1,16 +1,7 @@
-# binfmt_misc: teaching the kernel to run a foreign binary by handing it to an interpreter.
+# binfmt_misc: run foreign binaries through an interpreter, registered by a oneshot at boot.
 #
-# The kernel side is a pseudo-filesystem with a `register` file: write one `:`-delimited line
-# per format and the kernel will thereafter exec the named interpreter for anything matching.
-# nixos does this with `systemd-binfmt.service` reading `/etc/binfmt.d/*.conf`; the same lines
-# are written here by a oneshot, since a registration is a thing done once at boot and not a
-# process to supervise.
-#
-# The `/run/binfmt/<name>` indirection is not decoration. The kernel stores the interpreter
-# path in a fixed 127-byte field, which a store path plus a binary name will exceed, so the
-# registered path is a short symlink into the store. It also matters for `fixBinary`, where
-# the kernel opens the interpreter at registration time and holds that file forever - the
-# symlink is resolved then, so the store path it pointed at is what gets pinned.
+# Interpreters are registered as `/run/binfmt/<name>` symlinks: the kernel's path field is 127
+# bytes, and `fixBinary` opens the interpreter at registration.
 {
   config,
   lib,
@@ -59,9 +50,7 @@ let
   register = pkgs.writeShellScript "binfmt-register" ''
     set -eu
 
-    # Registrations survive nothing: the kernel forgets them on unmount and this script is the
-    # only thing which knows them, so clearing first makes reconfiguration idempotent rather
-    # than an error on every already-registered name.
+    # registrations last until unmount; clear them so re-registering succeeds
     if [ -w /proc/sys/fs/binfmt_misc/status ]; then
       echo -1 > /proc/sys/fs/binfmt_misc/status
     fi
@@ -81,13 +70,10 @@ in
     registrations = lib.mkOption {
       default = { };
       description = ''
-        Extra binary formats to register with the kernel, each mapping a way of recognising a
-        binary onto the interpreter which should run it.
+        Binary formats to register with the kernel, each mapping a way of recognising a binary
+        to the interpreter that runs it.
 
-        Note that nixos' {option}`boot.binfmt.emulatedSystems` has no counterpart here: it is
-        a convenience which derives qemu registrations from a list of systems, and deriving
-        them is the part this module leaves to whoever wants it. A qemu interpreter named
-        here works exactly as any other does.
+        There is no `boot.binfmt.emulatedSystems`; register qemu interpreters here directly.
       '';
       example = lib.literalExpression ''
         {
@@ -218,9 +204,8 @@ in
     providers.services.units.binfmt = {
       description = "register binary formats with the kernel";
 
-      # early: a format has to be registered before anything which might exec a foreign binary
-      # runs, and that includes activation scripts and the rest of the graph. The mount above
-      # is an fstab entry, so it is `mount-filesystems` which puts it there.
+      # early, before anything may exec a foreign binary. The binfmt_misc mount is an fstab
+      # entry, so `mount-filesystems` provides it.
       requires = config.providers.services.lib.present [ "mount-filesystems" ];
 
       type.oneshot.command = toString register;

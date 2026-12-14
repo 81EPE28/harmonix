@@ -1,8 +1,4 @@
-# how services.ollama runs, as providers.services units
-#
-# Separated from the module's own options and configuration so that what this module asks of
-# the service contract is in one place, the same way a module implementing a `providers.*`
-# contract keeps its implementation in a file named for it.
+# services.ollama as providers.services units
 {
   config,
   lib,
@@ -27,7 +23,7 @@ in
 
       type.service.command = "${lib.getExe cfg.package} serve";
 
-      # the settings are a keyValue format, so a number or a bool; an environment is strings
+      # settings may be numbers or bools; the environment takes strings
       environment =
         lib.mapAttrs (_: v: if lib.isBool v then lib.boolToString v else toString v) cfg.settings
         // {
@@ -35,9 +31,7 @@ in
         };
     };
 
-    # finit's `extra-groups` has no counterpart in the contract: every implementation drops
-    # privileges with the supplementary groups out of the group database, so the GPU groups go
-    # on the user instead. A user of your own has to be given them the same way.
+    # supplementary groups come from the group database, so a custom user needs these too
     users.users = lib.optionalAttrs (cfg.user == "ollama") {
       ollama.extraGroups = [
         "video"
