@@ -1,42 +1,23 @@
-//! What Nix knows at evaluation time, handed over as one file.
+//! The generation, as one file written by Nix.
 //!
-//! The shell this replaces had the generation baked into it: a job script per unit with that
-//! unit's dependencies, environment and command substituted in, and an rc.init naming every
-//! one of them. That is a legitimate way to carry the information and it is the reason the
-//! backend was fast - there is no graph to build at boot, only scripts that run.
-//!
-//! This keeps that property and moves where the substitution lands. The graph is still
-//! computed in Nix and still fully resolved before the machine boots; what changes is that it
-//! arrives as data a program reads rather than as text a shell interprets. Nothing here
-//! searches, orders or resolves anything - `requires` is already the exact list of latches to
-//! wait for, in no particular order because they are all waited for.
-//!
-//! One file for the whole generation rather than one per unit, because two of the seven
-//! subcommands need to see units they are not running: `activate` has to map a name read off
-//! stdin to a unit, and `shutdown` needs every unit to know what to stop.
+//! The graph is resolved at evaluation: `requires` is the list of latches to wait for. One file,
+//! since `activate` and `shutdown` need units other than their own.
 
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
 #[derive(Debug, Deserialize)]
 pub struct Manifest {
-    /// `/run/providers-services`. Not hardcoded, because the tests run a generation in a
-    /// container where it is somewhere else, and because it is the one piece of this that is a
-    /// path on the running system rather than a fact about the configuration.
+    /// the runtime directory, `/run/providers-services` (elsewhere in tests)
     pub latch_dir: String,
 
-    /// the shell a unit's `command` is handed to. See `job::command_argv`: the contract types
-    /// `command` as "main program, path or command", so it is a command *line* and something
-    /// has to parse it.
+    /// the shell that runs a unit's `command`
     pub shell: String,
 
-    /// `chpst -u user[:group]`, from runit. See `job::privileged_argv` for why this is still a
-    /// command rather than a setuid call in this process.
+    /// `chpst -u user[:group]`; see `job::privileged_argv`
     pub chpst: String,
 
-    /// the shutdown units, lowered by `providers/services/shutdown.nix` into one script in
-    /// dependency order - or absent when this generation has none. They are not in `units`: a
-    /// shutdown unit has no job, only a step in this script.
+    /// the shutdown units as one script in dependency order, if any (not in `units`)
     #[serde(default)]
     pub shutdown_command: Option<String>,
 
@@ -45,9 +26,7 @@ pub struct Manifest {
 
 #[derive(Debug, Deserialize)]
 pub struct Unit {
-    /// what `switch.list` reports and what `switch` compares generations by. Written by the
-    /// job the moment it starts, which is what makes "active" mean "a job for this definition
-    /// has been launched" rather than "and it finished starting".
+    /// what `switch.list` reports, written when the job starts
     pub fingerprint: String,
 
     /// the latches to wait for, already resolved: the unit's `requires`, exactly.
@@ -56,8 +35,7 @@ pub struct Unit {
 
     pub kind: Kind,
 
-    /// what the job runs. Every kind runs something: a unit with nothing to run is not one the
-    /// contract can declare.
+    /// what the job runs
     pub command: String,
 
     #[serde(default)]
@@ -65,17 +43,14 @@ pub struct Unit {
     #[serde(default)]
     pub group: Option<String>,
 
-    /// prepended to PATH, not replacing it - the same as the `export PATH=...:$PATH` it
-    /// replaces.
+    /// prepended to PATH
     #[serde(default)]
     pub path: Vec<String>,
 
     #[serde(default)]
     pub environment: BTreeMap<String, String>,
 
-    /// `None` means `fork` readiness: up the moment it is running. Otherwise a command which
-    /// blocks until the daemon is live, which is `finix-wait` for every kind but
-    /// `waitFor.check`, where it is the unit's own.
+    /// `None` is `fork` readiness. Otherwise a command that blocks until the daemon is live.
     #[serde(default)]
     pub readiness_command: Option<String>,
 }

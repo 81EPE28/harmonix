@@ -1,9 +1,4 @@
-//! What `switch-to-configuration` reaches for, and what `ctl status` prints.
-//!
-//! There is no control socket here and nothing to ask, so all four of these are derived from the
-//! latch directory - which is exactly why the layout in `latch.rs` did not change during the
-//! port. These read the same files the shell versions read, and the shell versions could be put
-//! back without anything else noticing.
+//! `switch-to-configuration` operations and `ctl status`, all read from the latch directory.
 
 use crate::latch::Latches;
 use crate::manifest::Manifest;
@@ -15,12 +10,8 @@ use std::time::Duration;
 const GRACE: Duration = Duration::from_secs(5);
 const POLL: Duration = Duration::from_millis(100);
 
-/// Every unit this generation considers active, with the fingerprint of the definition it was
-/// launched from.
-///
-/// A job writes its fingerprint the moment it starts, whether or not it has reached readiness -
-/// "active" here means "a job for this generation's definition has been launched", which is the
-/// same standard `fork` readiness already treats as good enough on this backend.
+/// Every unit this generation considers active, with its fingerprint. Active means a job was
+/// launched, as for `fork` readiness.
 pub fn list(manifest: &Manifest) -> ExitCode {
     let latches = Latches::new(&manifest.latch_dir);
     for name in latches.with_suffix(".fingerprint") {
@@ -32,16 +23,9 @@ pub fn list(manifest: &Manifest) -> ExitCode {
     ExitCode::SUCCESS
 }
 
-/// Start each unit named on stdin.
+/// Start each unit named on stdin. Names not in this generation are skipped.
 ///
-/// A name which is not a unit of this generation is something it no longer has, which is not
-/// something to start, so it is skipped rather than failing the whole batch.
-///
-/// The stop file is cleared here and not by `deactivate` once the process it names is gone:
-/// confirming that and removing the file are two different processes racing each other, and
-/// deactivate winning would tell a supervise loop which has not yet checked it to stop
-/// respawning something that was never asked to run again. Clearing it immediately before a
-/// fresh start has no such race - nothing is still running this name at that point to care.
+/// The stop file is cleared here, just before starting, where it cannot race a running loop.
 pub fn activate(manifest: &Manifest, manifest_path: &str) -> ExitCode {
     let latches = Latches::new(&manifest.latch_dir);
     if let Err(e) = latches.ensure() {
@@ -72,17 +56,10 @@ pub fn activate(manifest: &Manifest, manifest_path: &str) -> ExitCode {
     ExitCode::SUCCESS
 }
 
-/// Stop each unit named on stdin, exactly as the shutdown path stops one.
+/// Stop each unit named on stdin, as shutdown does.
 ///
-/// The stop file is written unconditionally, before checking for a pid at all: the supervise
-/// loop removes its pidfile *before* it checks for the stop file, so a unit caught between
-/// attempts - dead child reaped, backoff not yet over - would otherwise show no pid to signal
-/// here and still respawn once more after this returned, nothing having told it to stop.
-///
-/// It is deliberately never removed here. See `activate`, which is where clearing it is safe.
-///
-/// A oneshot has no pidfile, never having been supervised, so there is nothing to
-/// signal - only its latch and fingerprint to take back.
+/// The stop file is written first, even with no pid: a unit between restarts has no pidfile and
+/// would otherwise respawn. Only `activate` clears it. Oneshots have nothing to signal.
 pub fn deactivate(manifest: &Manifest) -> ExitCode {
     let latches = Latches::new(&manifest.latch_dir);
 
@@ -108,11 +85,8 @@ pub fn deactivate(manifest: &Manifest) -> ExitCode {
     ExitCode::SUCCESS
 }
 
-/// The state a person wants to read, which is not the fingerprint `list` reports.
-///
-/// A `.pid` means a job's process is alive, a `.ready` means it latched, and a `.fingerprint`
-/// with neither means a job ran and its process is gone - which for a oneshot is how it is
-/// supposed to end up.
+/// The state for `ctl status`: `.pid` is running, `.ready` latched, and a `.fingerprint` alone
+/// means the job finished (normal for a oneshot).
 pub fn status(manifest: &Manifest) -> ExitCode {
     let latches = Latches::new(&manifest.latch_dir);
 

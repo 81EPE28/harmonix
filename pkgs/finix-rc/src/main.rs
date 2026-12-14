@@ -1,15 +1,4 @@
-//! The supervision a thin init does not have.
-//!
-//! sinit is 92 lines and nxinit about 110: each blocks signals, execs exactly one child, and
-//! answers a handful of signals by spawning a shutdown program. Neither has a service concept, a
-//! dependency graph or a readiness notion, and neither restarts the one child it started. So a
-//! `providers.services` implementation on top of one of them gets nothing for free, and
-//! everything the contract promises - ordering, readiness, supervision, stopping, switching,
-//! reporting - has to be built out of what is actually on offer: one long-running child, and two
-//! signals.
-//!
-//! That used to be generated shell, two copies of it, one per backend. This is the same design
-//! as a program:
+//! Supervision for thin inits (sinit, nxinit), which only run one child and answer signals.
 //!
 //!   `init`        the long-running child. Launches every job, then reaps.
 //!   `job`         one unit: wait on requires, latch, supervise.
@@ -19,23 +8,8 @@
 //!   `deactivate`  stop the units named on stdin.
 //!   `status`      what `ctl status` prints.
 //!
-//! Nothing here is a daemon the others talk to. Each subcommand reads the same directory of
-//! latch files and the same manifest, which is what lets `activate` start a unit long after boot
-//! without anything to ask permission from. See `latch.rs` for that directory, which the port
-//! deliberately left alone.
-//!
-//! # Why this is a program now
-//!
-//! Not because the shell was slow - it was not, and the measurement which chose this backend in
-//! the first place was taken against the shell version. It is because the shell could not hold a
-//! value. The reboot-versus-poweroff distinction travelled two hundred lines as `$1`, and a
-//! `set --` used to test whether a glob had matched - the idiom POSIX sh leaves you with -
-//! silently overwrote it, so every machine asked to reboot powered off instead. See
-//! `shutdown.rs`.
-//!
-//! The second reason is that there were two copies. Both backends present the same surface, so
-//! the supervision on top of them was the same shell either way, and it was maintained by hand
-//! in parallel - which is how one bug became two.
+//! There is no daemon: each subcommand reads the latch directory (`latch.rs`) and the
+//! manifest, so `activate` can start a unit at any time.
 
 mod cgroup;
 mod init;
@@ -85,9 +59,7 @@ fn main() -> ExitCode {
         ("init", []) => init::run(&manifest, manifest_path),
         ("job", [unit]) => job::run(&manifest, unit),
 
-        // The action is parsed here, once, and carried as a value from this line to the syscall.
-        // Everything about this subcommand's existence is downstream of that having been a
-        // string living in `$1` instead.
+        // parsed once and carried as a value to the syscall
         ("shutdown", [action]) => match shutdown::Action::parse(action) {
             Some(action) => shutdown::run(&manifest, action),
             None => {

@@ -6,24 +6,15 @@ description = "the supervision a thin init does not have: jobs, the trunk, shutd
 license = "MIT"
 
 [dependencies]
-# syscalls, not commands. Everything this replaces was a coreutils fork per step - `touch` a
-# latch, `cat` a pidfile, `kill` a process group, `sleep` a backoff - on paths where there are
-# hundreds of steps and, in rc.shutdown's case, where the machine is already half gone.
-#
-# `libc` rather than rustix, which is what finix-init uses. Two reasons, both about this crate
-# specifically: reboot(2) and the RB_* constants are not in rustix 0.38's safe surface, and the
-# process-group signalling here wants kill(-pgid) which is a negative pid - a shape rustix's
-# typed Pid deliberately will not represent. Both would be `unsafe` blocks around the raw call
-# anyway, so the binding that already is one is the honest choice.
+# syscalls, not commands. `libc` rather than rustix: rustix 0.38 lacks reboot(2), and its Pid
+# cannot express kill(-pgid).
 libc = "0.2"
 
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
 [profile.release]
-# this crate is rc.init, which on a thin backend is the one process that must not go away. A
-# panic that unwinds out of a supervise loop leaves the machine with a service nothing is
-# watching and no indication that anything happened; aborting is at least loud.
+# this is rc.init, which must not go away; abort rather than unwind out of a supervise loop
 panic = "abort"
 
 opt-level = "s"

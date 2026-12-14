@@ -1,49 +1,16 @@
-//! Ending a login session's process tree, which the pidfiles cannot reach.
+//! Ending login sessions' process trees, which the pidfiles cannot reach.
 //!
-//! The `.pid` files name process group leaders, and a process group is advisory: greetd's worker
-//! starts the user's session in a new one - which is what PAM and `dbus-run-session` do - so
-//! signalling the service's group reaches greetd alone and leaves the compositor, the user's
-//! service tree and every application of theirs running. On a desktop that is fifty processes,
-//! the compositor among them, still holding /dev/dri at the moment reboot(2) is called.
+//! Session processes leave the service's process group and call `setsid`, so neither groups
+//! nor POSIX sessions find them all. elogind's per-session cgroups do.
 //!
-//! elogind has already put them somewhere that cannot be escaped, which is the part worth using
-//! rather than reimplementing: a cgroup per session, inherited on fork and unaffected by
-//! `setsid`. Nothing in it can get out the way a process group can.
-//!
-//! The POSIX session is *not* a substitute, which is worth recording because it is the obvious
-//! guess. Measured on a running desktop: one elogind login session held 87 processes across at
-//! least nine POSIX sessions - 58 under the compositor's, and a separate one per terminal and
-//! per wrapper, because each calls `setsid()` for itself. Selecting by SID reaches a fraction of
-//! the tree and there is no way to enumerate the rest.
-//!
-//! # Why this is a module rather than two copies of a shell fragment
-//!
-//! It used to be duplicated between the two thin backends on purpose. The reasoning was that
-//! factoring it would cement a Linux assumption into shared code while finix might still grow a
-//! BSD, and that the question to answer first was what the *interface* is - because the BSD
-//! counterpart is the reaper facility, `procctl(2)` with `PROC_REAP_ACQUIRE` and
-//! `PROC_REAP_KILL`, which is not cgroup-shaped at all. Linux's nearest relative,
-//! `PR_SET_CHILD_SUBREAPER`, has no kill-the-descendants operation, which is why cgroups are
-//! what gets used here.
-//!
-//! That reasoning asked for "an operation with a per-OS implementation rather than a shell
-//! fragment with /sys/fs/cgroup paths in it". This is that: one function, named for what it
-//! does rather than how, with the Linux implementation behind a `cfg`. A BSD port adds a second
-//! body here and changes nothing that calls it.
+//! Linux only; a BSD port would use `procctl(2)` reaping here.
 
 #[cfg(target_os = "linux")]
 use std::fs;
 #[cfg(target_os = "linux")]
 use std::path::{Path, PathBuf};
 
-/// The cgroup this process is in, which everything below must skip.
-///
-/// Without it the sweep signals itself: a VM with no elogind has no session cgroups, the
-/// directory read then finds whatever top-level cgroups do exist, and the shutdown TERMs its own
-/// process and stops there - the marker before the loop printed, the one after it never ran. On
-/// a desktop it happens to be safe, pid 1 and its children sitting in the root cgroup which has
-/// no `*/cgroup.procs` of its own, but that is a property of the layout rather than anything
-/// this asked for.
+/// The cgroup this process is in, which the sweep skips so it does not signal itself.
 #[cfg(target_os = "linux")]
 fn own_cgroup() -> Option<PathBuf> {
     let text = fs::read_to_string("/proc/self/cgroup").ok()?;
@@ -67,10 +34,7 @@ fn session_cgroups() -> Vec<PathBuf> {
         .collect()
 }
 
-/// The pids in one cgroup.
-///
-/// `cgroup.procs` is a kernfs file and stats as zero length whatever it contains, so its size
-/// says nothing and the only way to know whether it is empty is to read it.
+/// The pids in one cgroup. `cgroup.procs` always stats as empty, so it must be read.
 #[cfg(target_os = "linux")]
 fn members(cgroup: &Path) -> Vec<i32> {
     let Ok(text) = fs::read_to_string(cgroup.join("cgroup.procs")) else {
@@ -80,16 +44,8 @@ fn members(cgroup: &Path) -> Vec<i32> {
     text.lines().filter_map(|l| l.trim().parse::<i32>().ok()).collect()
 }
 
-/// Ask every session to end, politely.
-///
-/// SIGTERM by hand rather than `cgroup.kill`, which is SIGKILL only: a compositor wants the
-/// chance to release the display before the kernel takes the device out from under it, and the
-/// backend which stops services by cgroup is also the one which reboots this machine where the
-/// backends which did not, did not.
-///
-/// This process and pid 1 are skipped explicitly as well as by cgroup, because the two
-/// exclusions answer different questions - the cgroup check is about which tree, and these are
-/// about not killing the thing doing the killing if the layout ever puts it in one.
+/// SIGTERM every session, so a compositor can release the display (`cgroup.kill` is SIGKILL
+/// only). Skips this process and pid 1.
 #[cfg(target_os = "linux")]
 pub fn terminate_sessions() {
     let self_pid = std::process::id() as i32;
@@ -116,11 +72,7 @@ pub fn sessions_pending() -> bool {
         .any(|cg| members(cg).iter().any(|&p| p != self_pid && p != 1))
 }
 
-/// The hammer, for anything that did not take the TERM.
-///
-/// One write kills the whole subtree at once, so nothing can fork while the list is being
-/// walked - which is the failure mode of reading `cgroup.procs` and signalling it entry by
-/// entry.
+/// SIGKILL every session via `cgroup.kill`, which kills the subtree atomically.
 #[cfg(target_os = "linux")]
 pub fn kill_sessions() {
     for cgroup in session_cgroups() {
