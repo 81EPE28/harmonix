@@ -130,13 +130,9 @@ in
       ];
     }
 
-    # everything below describes an image, so none of it means anything in the `none` mode - see
-    # modules/boot/root.nix for what happens instead. It does mean something in `root`, where the
-    # image is not a stage on the way to a root but the root itself, so this is the mode rather
-    # than `enable`: that is off in `root` mode and an image is still wanted.
+    # Everything below needs an image. Without one, see modules/boot/root.nix.
     (lib.mkIf cfg.enable {
-      # with no image there is nothing to give these filesystems support in, so they are only
-      # asked of when there is one
+      # only with an image
       assertions =
         let
           bootFileSystems = lib.filterAttrs (_: fs: fs.neededForBoot) config.fileSystems;

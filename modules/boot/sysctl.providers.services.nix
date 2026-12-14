@@ -1,8 +1,4 @@
-# how kernel variables are applied, as a providers.services unit
-#
-# Separated from the module's own options and configuration so that what it asks of the
-# contract is in one place, the same way a module implementing a `providers.*` contract keeps
-# its implementation in a file named for it.
+# Applies kernel variables, as a providers.services unit.
 {
   config,
   pkgs,
@@ -10,9 +6,7 @@
   ...
 }:
 let
-  # generated here, beside the unit which names it and the /etc entry which publishes it. The
-  # unit cannot reach it through `environment.etc` - that is where implementations put the unit
-  # itself, so it would be a definition in terms of itself.
+  # generated here, not read back from `environment.etc` (see below)
   sysctlConf = pkgs.writeText "60-finix.conf" (
     lib.concatStrings (
       lib.mapAttrsToList (
@@ -28,18 +22,10 @@ in
     providers.services.units.sysctl = {
       description = "apply kernel variables";
 
-      # requires nothing, so it starts with the boot. A daemon which reads a value it sets -
-      # forwarding, a buffer size - names this unit.
+      # no requires; daemons that read a value it sets require this unit
 
-      # the generated file directly, not `config.environment.etc.<...>.source`. Most
-      # implementations lower a unit into /etc, so a unit whose command reads back out of
-      # `environment.etc` is defined in terms of itself - which surfaces as infinite recursion
-      # rather than as anything a person could read.
-      #
-      # `-e` because a key the running kernel does not have is not a reason to stop booting.
-      # As a finit task this was free - nothing waited on a task - but a unit is waited for by
-      # whatever requires it, so one stale entry in
-      # boot.kernel.sysctl would otherwise take the whole machine down with it.
+      # The generated file, not `environment.etc`, where most backends put the unit itself
+      # (infinite recursion). `-e` so a key the kernel lacks does not fail the unit.
       type.oneshot.command = "${pkgs.procps}/bin/sysctl -e -p ${sysctlConf}";
     };
   };

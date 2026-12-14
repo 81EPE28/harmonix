@@ -7,13 +7,7 @@
 let
   inherit (lib.kernel) yes;
 
-  # what each filesystem is called in the kernel's own configuration. A filesystem is more
-  # than one symbol often enough - vfat needs the codepages it decodes names with, 9p needs
-  # its transport - that naming them by hand is a trap worth taking away.
-  #
-  # A name missing from here is not a refusal, only an absence: the assertion below points at
-  # `boot.kernel.structuredExtraConfig`, which takes the symbols directly and is how anything
-  # this table has never heard of gets built in.
+  # Kconfig symbols per fsType. Others can be set in `boot.kernel.structuredExtraConfig`.
   filesystemConfig = {
     "9p" = {
       NET_9P = yes;
@@ -47,48 +41,16 @@ let
     xfs.XFS_FS = yes;
   };
 
-  # the root is the one filesystem the kernel has to mount unaided, and only when there is no
-  # initrd to mount it instead. Everything else in `fileSystems` is mounted after init starts,
-  # by which time a module is an ordinary thing to load - and an initrd carries the module for
-  # the root itself, which is what it is for.
-  #
-  # Derived whether or not the kernel looks like it already has it. There was a filter here
-  # which skipped the ones nixpkgs builds in, to save a machine an unnecessary kernel build,
-  # and the list behind it was read off an aarch64 configuration: on x86_64 ext4, vfat,
-  # squashfs and 9p are every one of them modules. What that filter did there was derive
-  # nothing for an ordinary ext4 root and leave the machine with a kernel which had no block
-  # filesystem at all - `Can't find any bdev filesystem to be used for mount!`, then a panic.
-  #
-  # There is nothing to save anyway: a machine without an initrd builds a kernel regardless,
-  # because the storage drivers are built into it, so this costs it nothing.
-  #
-  # `auto` is not a filesystem, so there is nothing to look up; an fsType this has never heard
-  # of is left to the warning below rather than silently dropped.
-  # `boot.kernelRootFsType` rather than fileSystems."/" directly, because the two are not always
-  # the same filesystem and this wants the one the kernel is actually going to mount. On a machine
-  # whose `/` is a tmpfs they differ by the whole of the point: the answer here was `tmpfs`, which
-  # is not a block filesystem and has no Kconfig symbol in the table, so `derived` came out empty
-  # and the kernel was built without the filesystem holding the store it was about to be run from.
-  # root.nix names the one it puts in `root=`, which is the question being asked.
+  # The fsType the kernel mounts as root=, without an initrd. Built in even when the stock kernel
+  # might have it: on x86_64, ext4, vfat and 9p are modules.
   derived =
     let
       fsType = config.boot.kernelRootFsType;
     in
     lib.optional (!config.boot.initrd.enable && fsType != null && filesystemConfig ? ${fsType}) fsType;
 
-  # the same idea for the controller the root disk hangs off, which is the other half of what
-  # a kernel needs in order to reach a root unaided: knowing ext4 is no use if nothing can
-  # talk to the disk the ext4 is on.
-  #
-  # Keyed by the kernel module's own name, so that a list of modules is what this takes - which
-  # is what everything else which knows the answer already produces. `lsmod` on a running
-  # machine names them this way, and so does nixos-facter: its report gives every storage
-  # controller a `driver_modules`, which is what it feeds to boot.initrd.availableKernelModules
-  # on a machine that has an initrd. A machine with a report can hand the same list here.
-  #
-  # Each entry carries whatever that module actually needs, which is more than the module's own
-  # symbol: a disk is not reachable through its controller alone, so the block layer it appears
-  # through comes with it.
+  # Kconfig symbols per storage driver, keyed by module name (as `lsmod` or nixos-facter give
+  # them). Each includes the block layer its disks appear through.
   driverConfig = {
     ahci = {
       ATA = yes;
@@ -99,11 +61,7 @@ let
     };
     mmc_block = {
       MMC = yes;
-      # MMC_BLOCK depends on `RPMB || !RPMB`, which reads as no dependency at all and is not
-      # one: a tristate cannot be built in while something it depends on is a module, and
-      # RPMB is `m` in the kernel nixpkgs builds. Left out, the config generator refuses the
-      # `y`, asks the same question again, and the build fails on the repeat rather than on
-      # anything which names the reason.
+      # MMC_BLOCK cannot be built in while RPMB is a module
       RPMB = yes;
       MMC_BLOCK = yes;
       MMC_SDHCI = yes;
@@ -113,51 +71,19 @@ let
       # NVME_CORE has no prompt and is `select`ed by this, so it needs no line of its own
       BLK_DEV_NVME = yes;
 
-      # nixpkgs asks for NVME_AUTH as a module, and that is only reachable while the driver
-      # itself is one: NVME_HOST_AUTH is a bool, it is `y` there, and a bool selecting a
-      # tristate under a built-in parent makes it `y` too. So building NVMe in promotes this
-      # whatever anyone wanted, and the kernel's own configuration check fails on the
-      # difference. Forced rather than set, because it is overriding a value nixpkgs states
-      # outright rather than filling in one it left open.
+      # built-in NVMe forces NVME_AUTH to `y`, where nixpkgs sets `m`
       NVME_AUTH = lib.mkForce yes;
     };
-    # Apple silicon's NVMe, which is not the PCIe NVMe above and shares only the command set.
-    #
-    # The controller is an RTKit coprocessor reached over a mailbox rather than a PCIe function,
-    # so none of `nvme`'s symbols bring it in - a machine with this disk and only BLK_DEV_NVME
-    # built in gets `VFS: Cannot open root device` from a kernel which has an NVMe driver and
-    # not the one for its own disk. `nvme_apple.flush_interval=` on an Asahi command line is the
-    # giveaway that the module in play is this one.
-    #
-    # SART is the address filter the controller DMAs through and NVME_APPLE depends on it
-    # directly. DART is the IOMMU: a built-in driver probes before any module is loaded, so a
-    # modular DART means the device is there and its address translation is not, which fails at
-    # probe rather than at mount and says nothing about why. MAILBOX is how the coprocessor is
-    # reached at all.
-    #
-    # This entry is not sufficient on its own, and that is not a defect in it. nixpkgs seeds a
-    # kernel configuration with `make defconfig` and then answers questions from the list this
-    # produces, and kconfig asks in its own source order: drivers/nvme comes well before
-    # drivers/iommu, drivers/mailbox and drivers/soc, so when NVMe is decided its dependencies
-    # still hold whatever the seed gave them. A tristate cannot be built in over a modular
-    # dependency, so `y` is not offered, asking for it anyway gets the question re-asked, and
-    # generate-config.pl dies on the repeat - its second pass, which exists for precisely this
-    # and would have succeeded, is never reached. The values below have to be in the *seed* to
-    # be in time, which is a patch against the platform's defconfig and so a host's business
-    # rather than this table's: see the Asahi host's `apple-nvme-builtin.patch`. What belongs
-    # here is the statement of which symbols the driver needs, which is what every other entry
-    # is, and the assertion in the host's patch is that they arrived early enough.
+    # Apple silicon NVMe, which is not PCIe. DART is its IOMMU and must probe before any module
+    # loads. Not enough alone: kconfig decides NVMe before these dependencies, so they must also
+    # be in the defconfig (see the Asahi host's apple-nvme-builtin.patch).
     nvme_apple = {
       NVME_APPLE = yes;
       APPLE_SART = yes;
       APPLE_DART = yes;
       APPLE_MAILBOX = yes;
 
-      # For the reason given on `nvme` above, which reaches here by the same route: NVME_APPLE
-      # selects NVME_CORE, NVME_HOST_AUTH is a built-in bool selecting NVME_AUTH, and a tristate
-      # so selected under a built-in parent is `y`. This was invisible while every driver in the
-      # table was selected, because `nvme` was in that set and carried the override; a machine
-      # naming only this driver loses it and the configuration check fails on the difference.
+      # as for `nvme`
       NVME_AUTH = lib.mkForce yes;
     };
     sd_mod = {
@@ -179,36 +105,9 @@ let
   knownDrivers = lib.attrNames driverConfig;
   unknownDrivers = lib.filter (d: !(driverConfig ? ${d})) config.boot.kernel.builtinDrivers;
 
-  # every one of them, on a machine with no initrd.
-  #
-  # Which of these a particular machine needs is a question about hardware, and the
-  # configuration does not reliably answer it: a root named by label or by uuid says nothing
-  # about what it is on, and those are how most machines name their disks. Guessing from a
-  # /dev path covers the machines which spell it out and quietly fails the rest - and failing
-  # means a kernel which cannot find its root, which is a panic, on hardware, with no way to
-  # ask it anything.
-  #
-  # Building all of them in costs nothing over building one, because a machine without an
-  # initrd is having a kernel built for it either way: whatever it needs is a module in the
-  # kernel nixpkgs builds. Which ones exactly varies by architecture - on x86_64 even SATA and
-  # virtio are modules, where on aarch64 they are not - and that is the second reason not to
-  # try to name only the necessary ones.
-  #
-  # A machine which knows what it is can still say so, `[ ]` included.
-  #
-  # `seedOnly` is excluded, and that exclusion is the whole of why the list is not simply
-  # `knownDrivers`. A driver in it cannot be built in by answering the configuration
-  # generator's questions, because its dependencies are asked about after it is: the answer
-  # `y` is refused, the question repeats, and the build dies naming the driver rather than the
-  # dependency. Getting it in means putting the dependencies in the defconfig the generator
-  # starts from, which is a patch against the platform's own configuration and so a machine's
-  # business rather than this list's.
-  #
-  # So naming such a driver here is a request a machine can honour, and building it into
-  # every no-initrd kernel automatically is a build failure for every machine that does not
-  # carry the patch - which is what happened: adding `nvme_apple` to the table broke every
-  # no-initrd test in this repository, because they build the stock kernel and have no reason
-  # to patch its defconfig.
+  # Without an initrd, every driver: a root named by uuid or label does not say what disk it is
+  # on. Except seedOnly drivers, whose dependencies must be in the defconfig (a host patch) or
+  # the kernel config fails.
   seedOnly = [ "nvme_apple" ];
 
   allDrivers = lib.optionals (!config.boot.initrd.enable) (
@@ -361,32 +260,10 @@ in
       '';
       example = [ "btrfs" ];
       description = ''
-        Filesystems to build into the kernel rather than leave as modules, named the way
-        {option}`fileSystems.<name>.fsType` names them.
+        Filesystems to build into the kernel, by {option}`fileSystems.<name>.fsType`. Without an
+        initrd, the kernel needs the root filesystem built in. Setting this replaces the default.
 
-        Defaulted from the machine's own root filesystem, because on a machine with no initrd
-        that is precisely the one the kernel has to be able to mount unaided - so a btrfs root
-        needs no second statement that the kernel should understand btrfs.
-
-        Derived whether or not the kernel appears to build it in already, which is not a
-        question worth asking: the answer is different per architecture - on x86_64 ext4,
-        vfat, squashfs and 9p are all modules, on aarch64 none of them are - and a machine
-        without an initrd is building a kernel regardless, since the storage drivers go into
-        it.
-
-        Setting this replaces the default rather than adding to it.
-
-        What this is for is a root the kernel has to reach unaided. A module cannot be loaded
-        before the filesystem holding it is mounted, so an initrd exists to carry the driver
-        for the root across that gap - and a kernel which already has the driver needs no
-        initrd at all. See {option}`boot.initrd.enable`.
-
-        Only needed for a filesystem the kernel does not already build in: the stock
-        `pkgs.linuxPackages` has ext4, 9p, squashfs and virtio among others, and adding one
-        of those here asks for a kernel build which changes nothing.
-
-        Anything this option has not heard of is named directly in
-        {option}`boot.kernel.structuredExtraConfig`.
+        For symbols not covered here, use {option}`boot.kernel.structuredExtraConfig`.
       '';
     };
 
@@ -401,38 +278,18 @@ in
         "ahci"
       ];
       description = ''
-        Kernel modules to build into the kernel rather than leave as modules, named the way
-        the kernel names them: `nvme`, `ahci`, `sd_mod`, `mmc_block`, `usb_storage`,
-        `virtio_blk`.
+        Storage drivers to build into the kernel, by module name: `nvme`, `ahci`, `sd_mod`,
+        `mmc_block`, `usb_storage`, `virtio_blk`. Without an initrd, the kernel needs the driver
+        for the root disk built in. Unknown names fail an assertion.
 
-        The other half of reaching a root without an initrd. Knowing the filesystem is no use
-        if nothing in the kernel can talk to the disk it is on, and the kernel nixpkgs builds
-        leaves NVMe and MMC as modules - so on most modern hardware, where the root is an NVMe
-        disk, {option}`boot.kernel.builtinFilesystems` alone is not enough.
-
-        Named after the modules because that is what everything which knows the answer already
-        produces. `lsmod` says `nvme`; so does nixos-facter, whose report gives each storage
-        controller a `driver_modules` and which feeds exactly that list to
-        {option}`boot.initrd.availableKernelModules` on a machine which has an initrd. A
-        machine with a report can hand the same list to this:
+        nixos-facter reports the same names:
 
         ```nix
         boot.kernel.builtinDrivers = config.facter.detected.boot.disk.kernelModules;
         ```
 
-        A module this has no configuration for is an assertion rather than a silent omission,
-        which is the point of naming them rather than deriving them: a machine whose disk hangs
-        off something unusual is told so while it can still be fixed, instead of booting to a
-        kernel which cannot see it.
-
-        Defaulted to all of them rather than to whichever this machine needs, because a
-        configuration does not reliably say which that is: a root named by label or by uuid,
-        which is how most machines name their disks, says nothing about what it is on. Building
-        all of them in costs nothing over building one, since a machine without an initrd is
-        having a kernel built for it either way.
-
-        Set this to `[ ]` to build none of them, on a machine which has some other reason to
-        believe its kernel can reach its disk.
+        Defaults to all known drivers without an initrd, since a root named by uuid or label
+        does not say which disk it is on. Set to `[ ]` to build none.
       '';
     };
 
@@ -441,15 +298,11 @@ in
       default = { };
       example = lib.literalExpression "{ BCACHEFS_FS = lib.kernel.yes; }";
       description = ''
-        Kernel configuration symbols to set, in the form {manpage}`Kconfig(5)` names them and
-        with the values `lib.kernel` builds - `yes`, `module`, `no`, `freeform`, `option`.
+        Kconfig symbols to set, with `lib.kernel` values (`yes`, `module`, `no`, `freeform`,
+        `option`). Merged over, and overriding, the symbols from
+        {option}`boot.kernel.builtinFilesystems` and {option}`boot.kernel.builtinDrivers`.
 
-        The escape hatch behind {option}`boot.kernel.builtinFilesystems`, and the way to build
-        in anything else: whatever is set here is merged over what the filesystem names
-        resolved to, so it also overrides them.
-
-        Setting either means building the kernel, which is not a small thing to ask for. A
-        machine which can boot with a stock kernel should.
+        Setting any requires building the kernel.
       '';
     };
 
@@ -542,14 +395,8 @@ in
   };
 
   config = lib.mkIf config.boot.kernel.enable {
-    # a patch with no patch in it: `structuredExtraConfig` is how a kernel derivation takes
-    # configuration, and boot.kernelPackages already threads boot.kernelPatches into the
-    # override. So this needs no second mechanism of its own.
-    #
-    # `structuredExtraConfig`, not `extraStructuredConfig` - the two names differ by a word
-    # order and nixpkgs refuses the older one outright, at build time rather than at
-    # evaluation, which is late enough that nothing which only evaluates a configuration will
-    # notice. See tests/kernel-config.nix, which builds one.
+    # Passed as a kernel patch with only `structuredExtraConfig`, not `extraStructuredConfig`
+    # (which nixpkgs rejects at build time; see tests/kernel-config.nix).
     boot.kernelPatches = lib.optional (structuredConfig != { }) {
       name = "finix-kernel-config";
       patch = null;

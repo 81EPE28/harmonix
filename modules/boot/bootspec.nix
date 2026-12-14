@@ -42,17 +42,9 @@ let
           # This can only be done here because we *cannot* depend on $out
           # referring to the toplevel, except by living in the toplevel itself.
           #
-          # finix_system= is that same fact stated on the command line, for finix-init. It needs to
-          # know which closure this boot is, and until now worked that out from the directory
-          # holding `init=` - an inference exactly as good as `init=` naming something inside the
-          # toplevel, which is true today and is not a thing PID 1 should have to rely on. On the
-          # direct path `init=` is a path relative to the store device. The inference stays as the
-          # fallback, so a bootloader which does not carry this still boots.
-          #
-          # `init` is spelled from `boot.kernelStorePath` rather than as $out/init: the kernel
-          # resolves it against the filesystem it mounted, and under a tmpfs root that is the
-          # store's own filesystem, where the store need not be at /nix/store. Done in jq because
-          # the toplevel is only a placeholder here; everywhere else it is the plain store path.
+          # finix_system= tells finix-init which closure this is (it falls back to the directory of
+          # `init=`). `init` uses `boot.kernelStorePath`, since with a tmpfs root the store need
+          # not be at /nix/store on the device the kernel mounts.
           toplevelInjector =
             lib.escapeShellArgs [
               "${pkgs.buildPackages.jq}/bin/jq"
