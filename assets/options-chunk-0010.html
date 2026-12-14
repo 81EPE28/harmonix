@@ -958,14 +958,9 @@ implementation for additional details.</p>
     <span class="copy-feedback">Link copied!</span>
   </h3>
   <div class="option-description"><html><head></head><body><p>The selected module which should implement functionality for the <code class="nixos-option">providers.services</code> contract.</p>
-<p>This is PID 1 as well as the supervisor: the module named here points
-<a class="option-reference" href="options.html#option-boot.init"><code class="nixos-option">boot.init</code></a> at its own executable. The two are not separable, because an init
-is not only a thing which supervises units - it is also what the kernel hands the
-machine to. An implementation which cannot be that is not selectable here.</p>
-<p>It rarely needs saying directly: every implementation sets this from its own
-<code>enable</code>, so <code>dinit.enable = true</code> is the whole of selecting dinit. Each does so as
-a default, which is what leaves this option able to override the choice, and what
-makes enabling two of them a conflict rather than one of them quietly winning.</p>
+<p>The selected module is also PID 1: it sets <a class="option-reference" href="options.html#option-boot.init"><code class="nixos-option">boot.init</code></a>.</p>
+<p>Each implementation sets this from its own <code>enable</code>, e.g. <code>dinit.enable = true</code>.
+Enabling two is a conflict.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>one of "finit", "dinit", "none", "systemd", "sinit", "s6-rc", "runit", "openrc", "nxinit"</code></dd>
@@ -982,11 +977,9 @@ makes enabling two of them a conflict rather than one of them quietly winning.</
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Whether to install <code>initctl</code>, the front-end over every implementation's units, where the
-implementation can support it.</p>
-<p>Turning it off leaves <code>initctl</code> to whatever else provides one - on finit that is finit's
-own, which talks only to the system tree - and each implementation's tool reachable under
-its own name.</p>
+  <div class="option-description"><html><head></head><body><p>Whether to install <code>initctl</code> for inspecting and controlling units, where the
+implementation supports it.</p>
+<p>When off, each implementation's own tool is used instead.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
@@ -1020,7 +1013,7 @@ its own name.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>The tree to copy. Symlinks in it are followed: it is in the store, and a copy of store links would be read-only whatever <code>writable</code> said.</p>
+  <div class="option-description"><html><head></head><body><p>Tree to copy. Symlinks are followed.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>absolute path</code></dd>
@@ -1067,7 +1060,7 @@ its own name.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>A named pipe, made after activation - which a derivation cannot contain.</p>
+  <div class="option-description"><html><head></head><body><p>A named pipe, made after activation.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>submodule</code></dd>
@@ -1112,7 +1105,7 @@ its own name.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>What to pass as the source. A pseudo-filesystem ignores it, but mount still wants one, and it is what shows up in <code>findmnt</code>.</p>
+  <div class="option-description"><html><head></head><body><p>Mount source. Shown in <code>findmnt</code>; ignored by pseudo-filesystems.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>string</code></dd>
@@ -1142,7 +1135,7 @@ its own name.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Mount options, split by <code>finix-init</code> into flags and data the way every other mount here is.</p>
+  <div class="option-description"><html><head></head><body><p>Mount options.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>list of string</code></dd>
@@ -1191,17 +1184,11 @@ its own name.</p>
   </h3>
   <div class="option-metadata"><span class="option-badge">read-only</span></div>
   <div class="option-description"><html><head></head><body><p>Functions for writing units.</p>
-<p><code>present</code> takes a list of unit names and returns those this machine has and has
-enabled. It is how a unit names something only some machines provide - the system
-logger is <code>syslogd</code> whichever logger it is, a device manager's settle is
-<code>devices-settled</code> whichever device manager it is - without an edge to nothing where
-there is none, which the contract refuses.</p>
-<p><code>waitFor.path</code>, <code>waitFor.socket</code> and <code>waitFor.pidfile</code> each take a path and return a
-command which blocks until it is live - the same waits a service's
-<code>readiness.waitFor</code> performs. As a oneshot's command they make a gate: something units
-can require so that they start only once a device node, a socket or a file exists.
-Bound the wait with the oneshot's <code>startTimeout</code>, or it holds everything behind it for
-as long as the thing never appears.</p>
+<p><code>present names</code>: the names in <code>names</code> that are enabled units on this machine. Use it
+for units only some machines have, such as <code>syslogd</code>.</p>
+<p><code>waitFor.path</code>, <code>waitFor.socket</code>, <code>waitFor.pidfile</code>: take a path and return a command
+that blocks until it exists. As a oneshot's command they make a gate other units can
+require. Bound the wait with the oneshot's <code>startTimeout</code>.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>raw value</code></dd>
@@ -1220,11 +1207,9 @@ as long as the thing never appears.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Whether to mount the filesystems in <a class="option-reference" href="options.html#option-fileSystems"><code class="nixos-option">fileSystems</code></a> which the initrd did not, as
-the <code>mount-filesystems</code> unit, which requires nothing and so starts with the boot.</p>
-<p>An implementation which mounts them itself before any unit runs - finit reads
-<code>/etc/fstab</code> as part of being finit - can turn this off, though leaving it on is
-harmless: <code>mount -a</code> skips what is already mounted.</p>
+  <div class="option-description"><html><head></head><body><p>Whether to mount the remaining <a class="option-reference" href="options.html#option-fileSystems"><code class="nixos-option">fileSystems</code></a> at boot, as the <code>mount-filesystems</code>
+unit.</p>
+<p>An implementation that mounts them itself may turn this off. Leaving it on is harmless.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
@@ -1243,18 +1228,9 @@ harmless: <code>mount -a</code> skips what is already mounted.</p>
   </h3>
   <div class="option-metadata"><span class="option-badge">read-only</span></div>
   <div class="option-description"><html><head></head><body><p>The generated runit service directories.</p>
-<p><code>runsv</code> creates a <code>supervise</code> directory inside each service directory, so this cannot
-be scanned out of the store: it must be copied somewhere writable first, and the copy
-must not be repeated while <code>runsvdir</code> is running, or the tree is deleted out from under
-it.</p>
-<p>Hosting is left to the system rather than done here, because runit is not an init and
-has to be supervised by whatever is. See <code>tests/providers/services-runit.nix</code> for the
-arrangement under <code>finit</code>:</p>
-<ul>
-<li>a task which copies this somewhere writable, exactly once</li>
-<li>a service running <code>runsvdir</code> over that copy, with <code>runit</code> on its <code>PATH</code>, since
-<code>runsvdir</code> execs <code>runsv</code> by name</li>
-</ul>
+<p>To run them under another init, copy this somewhere writable once (<code>runsv</code> writes into
+it), then run <code>runsvdir</code> over the copy with <code>runit</code> on its <code>PATH</code>. See
+<code>tests/providers/services-runit.nix</code>.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>absolute path</code></dd>
@@ -1270,12 +1246,8 @@ arrangement under <code>finit</code>:</p>
     <span class="copy-feedback">Link copied!</span>
   </h3>
   <div class="option-metadata"><span class="option-badge">read-only</span></div>
-  <div class="option-description"><html><head></head><body><p>The compiled service database.</p>
-<p>s6-rc runs against a database rather than a directory of configuration, so this is
-built rather than written out - a malformed unit fails the build instead of the boot.</p>
-<p>Hosting is the system's business, as s6-rc supervises under whatever is PID 1:
-<code>s6-svscan</code> over a scan directory, then <code>s6-rc-init -c &lt;this&gt;/db -l /run/s6-rc</code> against it.
-See <code>tests/providers/services-s6rc.nix</code>.</p>
+  <div class="option-description"><html><head></head><body><p>The compiled service database. Use with <code>s6-rc-init -c &lt;this&gt;/db -l /run/s6-rc</code> under a
+running <code>s6-svscan</code>; see <code>tests/providers/services-s6rc.nix</code>.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>absolute path</code></dd>
@@ -1324,13 +1296,7 @@ own <code>PATH</code>. Where it cannot, a unit's command must name everything it
   </h3>
   <div class="option-description"><html><head></head><body><p>Every readiness kind the selected <code class="nixos-option">providers.services</code> implementation can
 observe, named as it is tagged in <a class="option-reference" href="options.html#option-providers.services.units._name_.type"><code class="nixos-option">providers.services.units.&lt;name&gt;.type</code></a>.</p>
-<p>A kind absent from this list cannot be honoured, and asking for one is refused.</p>
-<p>This lists the whole vocabulary rather than only the protocols needing the daemon's
-cooperation, because the ones that do not are not universally available either.
-<code>waitFor.pidfile</code> says the daemon forks and the process which was spawned exits;
-<code>runsv</code> and <code>s6-supervise</code> read that exit as a crash and restart it forever, so on
-those two it cannot work at all - where finit and dinit both watch it natively.
-Listing only <code>notify</code> and <code>s6</code> left that unsayable, and so unrefused.</p>
+<p>A unit asking for a kind not in this list is refused at evaluation.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>list of (one of "fork", "notify", "s6", "waitFor.socket", "waitFor.pidfile", "waitFor.path", "waitFor.check")</code></dd>
@@ -1382,8 +1348,7 @@ unit may take to stop before it is killed outright.</p>
     <span class="copy-feedback">Link copied!</span>
   </h3>
   <div class="option-description"><html><head></head><body><p>Whether the selected <code class="nixos-option">providers.services</code> implementation can run a unit as a
-given user. An implementation which cannot must say so, since the alternative is
-running as <code>root</code> something which asked not to be.</p>
+given user.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
@@ -1398,10 +1363,8 @@ running as <code>root</code> something which asked not to be.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>A program reading unit names on standard input, one per line, and starting them.</p>
-<p>Names arrive in dependency order, so acting on them in the order given starts each
-unit after everything it requires. An implementation which reconciles from its own
-configuration may ignore the names entirely and simply reload.</p>
+  <div class="option-description"><html><head></head><body><p>A program that reads unit names on stdin, one per line, and starts them. Names arrive
+in dependency order. It may ignore them and reload its configuration instead.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>null or absolute path</code></dd>
@@ -1418,9 +1381,7 @@ configuration may ignore the names entirely and simply reload.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>A program reading unit names on standard input, one per line, and stopping them.</p>
-<p>No order is specified, and none is needed: dependencies gate starting only, so nothing
-is ever waiting for another unit to stop.</p>
+  <div class="option-description"><html><head></head><body><p>A program that reads unit names on stdin, one per line, and stops them, in any order.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>null or absolute path</code></dd>
@@ -1437,14 +1398,10 @@ is ever waiting for another unit to stop.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>A program printing every unit the implementation currently has active, one per line,
-as a name and a fingerprint separated by a tab.</p>
-<p>The fingerprint is the one the implementation was given when the unit was written, and
-is only ever compared for equality - it is opaque to the implementation and means
-nothing to it.</p>
-<p>An implementation which reconciles from its own configuration may print nothing. Every
-unit is then reported as new, <code class="nixos-option">activate</code> is handed the whole tree, and that
-implementation's own reconciliation does the work.</p>
+  <div class="option-description"><html><head></head><body><p>A program printing each active unit as <code>name&lt;TAB&gt;fingerprint</code>, one per line. The
+fingerprint is the one from <code class="nixos-option">fingerprints</code> when the unit was written.</p>
+<p>Printing nothing makes every unit look new, so <code class="nixos-option">activate</code> gets the whole tree.
+Use this when the implementation reconciles from its own configuration.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>null or absolute path</code></dd>
@@ -1461,12 +1418,8 @@ implementation's own reconciliation does the work.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Volatile files and directories to put in place during early boot, as the <code>tmpfiles-setup</code>
-unit. A daemon which wants something put in place here names that unit in its <code>requires</code>.</p>
-<p>Rules are attrsets rather than <a href="https://man.archlinux.org/man/tmpfiles.d.5" class="manpage-reference">tmpfiles.d(5)</a> lines because they are lowered
-into commands when the system is built. Nothing on the machine parses them, so an
-implementation needs no reader of that format to be selectable as a backend - which
-matters for dinit, runit and s6, none of which ship one.</p>
+  <div class="option-description"><html><head></head><body><p>Volatile files and directories to create during early boot, by the <code>tmpfiles-setup</code>
+unit. A unit that needs them lists <code>tmpfiles-setup</code> in its <code>requires</code>.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>list of (submodule)</code></dd>
@@ -1486,8 +1439,8 @@ matters for dinit, runit and s6, none of which ship one.</p>
     <span class="copy-feedback">Link copied!</span>
   </h3>
   <div class="option-description"><html><head></head><body><p>The absolute path the rule applies to.</p>
-<p>Taken literally, not as a pattern - except for a <code>remove</code> rule, where shell glob
-characters match and a pattern matching nothing is not an error.</p>
+<p>Taken literally, except in a <code>remove</code> rule, where it is a shell glob. A glob that
+matches nothing is not an error.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>string</code></dd>
@@ -1502,14 +1455,14 @@ characters match and a pattern matching nothing is not an error.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>What the rule does, and whatever that needs.</p>
-<p><code>directory</code> and <code>file</code> create the path if it is not already there. <code>symlink</code> points
-it at <code class="nixos-option">argument</code>, which that kind alone requires. <code>permissions</code> creates
-nothing and only changes a path which already exists, for something another unit or
-the kernel has made. <code>remove</code> deletes it, and is the one kind whose <code class="nixos-option">path</code>
-may be a glob.</p>
-<p>A kind carrying nothing beyond <code>path</code> may be written as a bare string, so
-<code>type = "remove"</code> and <code>type.remove = { }</code> mean the same thing.</p>
+  <div class="option-description"><html><head></head><body><p>What the rule does.</p>
+<ul>
+<li><code>directory</code>, <code>file</code>: create the path if it does not exist.</li>
+<li><code>symlink</code>: point the path at <code class="nixos-option">argument</code>.</li>
+<li><code>permissions</code>: change an existing path. Creates nothing.</li>
+<li><code>remove</code>: delete the path, which may be a glob.</li>
+</ul>
+<p>A kind with no settings can be a string: <code>type = "remove"</code>.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>attribute-tagged union with choices: directory, file, permissions, remove, symlink or string convertible to it</code></dd>
@@ -1556,8 +1509,8 @@ may be a glob.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Access mode, as <span class="manpage-reference">chmod(1)</span> would take it. <code>null</code> leaves it alone - for a path
-being created, that means the process umask decides.</p>
+  <div class="option-description"><html><head></head><body><p>Access mode, in <span class="manpage-reference">chmod(1)</span> syntax. <code>null</code> leaves it unchanged, or uses the umask
+for a new path.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>null or string</code></dd>
@@ -1576,8 +1529,7 @@ being created, that means the process umask decides.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Owning user, by name or numeric id. <code>null</code> leaves ownership with whoever created the
-path, which this early in boot is root.</p>
+  <div class="option-description"><html><head></head><body><p>Owning user, by name or numeric id. <code>null</code> leaves it unchanged (root for a new path).</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>null or string</code></dd>
@@ -1643,8 +1595,8 @@ path, which this early in boot is root.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Access mode, as <span class="manpage-reference">chmod(1)</span> would take it. <code>null</code> leaves it alone - for a path
-being created, that means the process umask decides.</p>
+  <div class="option-description"><html><head></head><body><p>Access mode, in <span class="manpage-reference">chmod(1)</span> syntax. <code>null</code> leaves it unchanged, or uses the umask
+for a new path.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>null or string</code></dd>
@@ -1663,8 +1615,7 @@ being created, that means the process umask decides.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Owning user, by name or numeric id. <code>null</code> leaves ownership with whoever created the
-path, which this early in boot is root.</p>
+  <div class="option-description"><html><head></head><body><p>Owning user, by name or numeric id. <code>null</code> leaves it unchanged (root for a new path).</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>null or string</code></dd>
@@ -1713,8 +1664,8 @@ path, which this early in boot is root.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Access mode, as <span class="manpage-reference">chmod(1)</span> would take it. <code>null</code> leaves it alone - for a path
-being created, that means the process umask decides.</p>
+  <div class="option-description"><html><head></head><body><p>Access mode, in <span class="manpage-reference">chmod(1)</span> syntax. <code>null</code> leaves it unchanged, or uses the umask
+for a new path.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>null or string</code></dd>
@@ -1733,8 +1684,8 @@ being created, that means the process umask decides.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Whether the rule descends into the path's contents. <code>permissions</code> then applies to
-everything beneath the path; <code>remove</code> otherwise refuses a non-empty directory.</p>
+  <div class="option-description"><html><head></head><body><p>Whether the rule applies to everything beneath the path. Without it, <code>remove</code> refuses a
+non-empty directory.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
@@ -1751,8 +1702,7 @@ everything beneath the path; <code>remove</code> otherwise refuses a non-empty d
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Owning user, by name or numeric id. <code>null</code> leaves ownership with whoever created the
-path, which this early in boot is root.</p>
+  <div class="option-description"><html><head></head><body><p>Owning user, by name or numeric id. <code>null</code> leaves it unchanged (root for a new path).</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>null or string</code></dd>
@@ -1784,8 +1734,8 @@ path, which this early in boot is root.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Whether the rule descends into the path's contents. <code>permissions</code> then applies to
-everything beneath the path; <code>remove</code> otherwise refuses a non-empty directory.</p>
+  <div class="option-description"><html><head></head><body><p>Whether the rule applies to everything beneath the path. Without it, <code>remove</code> refuses a
+non-empty directory.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>

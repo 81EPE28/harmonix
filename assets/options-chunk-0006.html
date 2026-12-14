@@ -697,11 +697,8 @@ to choose an appropriate time to run within that interval.</p>
   </h3>
   <div class="option-description"><html><head></head><body><p>Rules for creation, deletion and cleaning of volatile and temporary files
 automatically. See <a href="https://man.archlinux.org/man/tmpfiles.d.5" class="manpage-reference">tmpfiles.d(5)</a> for the exact format.</p>
-<p>Only read when finit is the selected backend, because reading them at all is a thing
-finit can do and the other implementations cannot - it ships a <a href="https://man.archlinux.org/man/tmpfiles.d.5" class="manpage-reference">tmpfiles.d(5)</a>
-parser, and dinit, runit and s6 do not. Anything which should work under any init
-belongs in <a class="option-reference" href="options.html#option-providers.services.tmpfiles.rules"><code class="nixos-option">providers.services.tmpfiles.rules</code></a>, which is declared as attrsets
-lowered into commands at build time and so needs no parser at all.</p>
+<p>Only used when finit is the backend. For rules that work with any init, use
+<a class="option-reference" href="options.html#option-providers.services.tmpfiles.rules"><code class="nixos-option">providers.services.tmpfiles.rules</code></a>.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>list of string</code></dd>

@@ -244,13 +244,9 @@ starting) before commencing the start procedure for this service.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Whether a dinit started by each user's session supervises that user's units.</p>
-<p>Enabling it points <a class="option-reference" href="options.html#option-providers.services.user.backend"><code class="nixos-option">providers.services.user.backend</code></a> at <code>dinit</code>, which is what
-actually selects an implementation for that scope - so this is a default, and a machine
-naming a backend directly still wins.</p>
-<p>Independent of <a class="option-reference" href="options.html#option-dinit.enable"><code class="nixos-option">dinit.enable</code></a> in both directions. With no
-<a class="option-reference" href="options.html#option-providers.services.users"><code class="nixos-option">providers.services.users</code></a> declared it names an implementation for a scope with
-nothing in it, which is inert.</p>
+  <div class="option-description"><html><head></head><body><p>Whether a dinit started by each user's session supervises that user's units. Sets
+<a class="option-reference" href="options.html#option-providers.services.user.backend"><code class="nixos-option">providers.services.user.backend</code></a> to <code>dinit</code> by default.</p>
+<p>Works with any PID 1, independent of <a class="option-reference" href="options.html#option-dinit.enable"><code class="nixos-option">dinit.enable</code></a>.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
@@ -744,10 +740,8 @@ will be mounted in the initial ramdisk.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Whether to boot finit as PID 1, supervising the system with it.</p>
-<p>Enabling it points <a class="option-reference" href="options.html#option-providers.services.backend"><code class="nixos-option">providers.services.backend</code></a> at <code>finit</code>, which is what
-actually selects an implementation - so this is a default, and a machine naming a
-backend directly still wins.</p>
+  <div class="option-description"><html><head></head><body><p>Whether to boot finit as PID 1. Sets <a class="option-reference" href="options.html#option-providers.services.backend"><code class="nixos-option">providers.services.backend</code></a> to <code>finit</code> by
+default.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>

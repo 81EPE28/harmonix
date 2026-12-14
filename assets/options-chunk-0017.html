@@ -235,15 +235,10 @@ The switch can be manually forced on the command line if required.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Whether to boot systemd as PID 1, supervising this configuration's
-<code class="nixos-option">providers.services</code> units.</p>
-<p>It supervises those and nothing else. finix keeps eudev, elogind, dbus, the syslog
-daemon and the tmpfiles provider, and systemd's own versions of each are not installed -
-so this is the narrower of the two ways to run systemd here, and the one which leaves
-the rest of finix alone.</p>
-<p>Enabling it points <a class="option-reference" href="options.html#option-providers.services.backend"><code class="nixos-option">providers.services.backend</code></a> at <code>systemd</code>, which is what
-actually selects an implementation - so this is a default, and a machine naming a
-backend directly still wins.</p>
+  <div class="option-description"><html><head></head><body><p>Whether to boot systemd as PID 1, supervising <code class="nixos-option">providers.services</code> units.</p>
+<p>Only those units: finix keeps its own device manager, elogind, dbus, logger and
+tmpfiles.</p>
+<p>Sets <a class="option-reference" href="options.html#option-providers.services.backend"><code class="nixos-option">providers.services.backend</code></a> to <code>systemd</code> by default.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
@@ -262,11 +257,7 @@ backend directly still wins.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>The systemd to boot, and to drive with <code>systemctl</code>.</p>
-<p>Only some of its binaries are installed - see the comment on
-<a class="option-reference" href="options.html#option-environment.systemPackages"><code class="nixos-option">environment.systemPackages</code></a> in this module. The package as a whole would
-collide with eudev's <code>udevadm</code>, elogind's <code>loginctl</code> and the <code>systemd-tmpfiles</code> shim
-<code>nixos-compat</code> installs.</p>
+  <div class="option-description"><html><head></head><body><p>The systemd package. Only <code>systemctl</code> and some inspection tools are installed from it.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>package</code></dd>
@@ -283,14 +274,10 @@ collide with eudev's <code>udevadm</code>, elogind's <code>loginctl</code> and t
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>What <code>StandardOutput=</code> and <code>StandardError=</code> a generated unit gets.</p>
-<p><code>kmsg</code> rather than systemd's own default of <code>journal</code>, because this backend runs no
-journald: a unit's output would be handed to a socket which does not exist and
-discarded. The kernel ring buffer is where finix's shutdown sequence already reports
-itself, and <code>dmesg</code> reads it back.</p>
-<p>The cost is the kernel's <code>printk</code> rate limit, which a chatty daemon will reach. Set
-<code>null</code> to discard output on a machine where that matters more, or any other value
-<span class="manpage-reference">systemd.exec(5)</span> accepts.</p>
+  <div class="option-description"><html><head></head><body><p><code>StandardOutput=</code> and <code>StandardError=</code> for generated units.</p>
+<p>Defaults to <code>kmsg</code> (read with <code>dmesg</code>), since there is no journald. Output is subject
+to the kernel's rate limit. Any value <span class="manpage-reference">systemd.exec(5)</span> accepts works,
+e.g. <code>null</code> to discard.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>string</code></dd>
@@ -310,15 +297,8 @@ itself, and <code>dmesg</code> reads it back.</p>
     <span class="copy-feedback">Link copied!</span>
   </h3>
   <div class="option-description"><html><head></head><body><p>Whether a <code>systemd --user</code>, started by each user's session, supervises that user's
-units.</p>
-<p>Enabling it points <a class="option-reference" href="options.html#option-providers.services.user.backend"><code class="nixos-option">providers.services.user.backend</code></a> at <code>systemd</code>, which is
-what actually selects an implementation for that scope - so this is a default, and a
-machine naming a backend directly still wins.</p>
-<p>Requires <a class="option-reference" href="options.html#option-systemd.enable"><code class="nixos-option">systemd.enable</code></a>, because this module arranges the user scope out of
-pid 1 systemd - the <code>/run/systemd/system</code> marker <code>systemd --user</code> looks for, and the
-delegated cgroup its manager unit is given - and <a class="option-reference" href="options.html#option-services.polkit.enable"><code class="nixos-option">services.polkit.enable</code></a>,
-because that manager is a system unit their session has to ask pid 1 to start. Both are
-asserted; see the messages there for what each would take to lift.</p>
+units. Sets <a class="option-reference" href="options.html#option-providers.services.user.backend"><code class="nixos-option">providers.services.user.backend</code></a> to <code>systemd</code> by default.</p>
+<p>Requires <a class="option-reference" href="options.html#option-systemd.enable"><code class="nixos-option">systemd.enable</code></a> and <a class="option-reference" href="options.html#option-services.polkit.enable"><code class="nixos-option">services.polkit.enable</code></a>.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>

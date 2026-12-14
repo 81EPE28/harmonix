@@ -1148,30 +1148,13 @@ if reloads are not supported.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Kernel modules to build into the kernel rather than leave as modules, named the way
-the kernel names them: <code>nvme</code>, <code>ahci</code>, <code>sd_mod</code>, <code>mmc_block</code>, <code>usb_storage</code>,
-<code>virtio_blk</code>.</p>
-<p>The other half of reaching a root without an initrd. Knowing the filesystem is no use
-if nothing in the kernel can talk to the disk it is on, and the kernel nixpkgs builds
-leaves NVMe and MMC as modules - so on most modern hardware, where the root is an NVMe
-disk, <a class="option-reference" href="options.html#option-boot.kernel.builtinFilesystems"><code class="nixos-option">boot.kernel.builtinFilesystems</code></a> alone is not enough.</p>
-<p>Named after the modules because that is what everything which knows the answer already
-produces. <code>lsmod</code> says <code>nvme</code>; so does nixos-facter, whose report gives each storage
-controller a <code>driver_modules</code> and which feeds exactly that list to
-<a class="option-reference" href="options.html#option-boot.initrd.availableKernelModules"><code class="nixos-option">boot.initrd.availableKernelModules</code></a> on a machine which has an initrd. A
-machine with a report can hand the same list to this:</p>
+  <div class="option-description"><html><head></head><body><p>Storage drivers to build into the kernel, by module name: <code>nvme</code>, <code>ahci</code>, <code>sd_mod</code>,
+<code>mmc_block</code>, <code>usb_storage</code>, <code>virtio_blk</code>. Without an initrd, the kernel needs the driver
+for the root disk built in. Unknown names fail an assertion.</p>
+<p>nixos-facter reports the same names:</p>
 <html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(171,178,191);">boot</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(86,182,194);">kernel</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(97,175,239);">builtinDrivers</span>&nbsp;<span style="color:rgb(171,178,191);">=</span>&nbsp;<span style="color:rgb(171,178,191);">config</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(86,182,194);">facter</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(86,182,194);">detected</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(86,182,194);">boot</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(86,182,194);">disk</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(86,182,194);">kernelModules</span><span style="color:rgb(132,139,152);">;</span><br></code></pre></body></html>
-<p>A module this has no configuration for is an assertion rather than a silent omission,
-which is the point of naming them rather than deriving them: a machine whose disk hangs
-off something unusual is told so while it can still be fixed, instead of booting to a
-kernel which cannot see it.</p>
-<p>Defaulted to all of them rather than to whichever this machine needs, because a
-configuration does not reliably say which that is: a root named by label or by uuid,
-which is how most machines name their disks, says nothing about what it is on. Building
-all of them in costs nothing over building one, since a machine without an initrd is
-having a kernel built for it either way.</p>
-<p>Set this to <code>[ ]</code> to build none of them, on a machine which has some other reason to
-believe its kernel can reach its disk.</p>
+<p>Defaults to all known drivers without an initrd, since a root named by uuid or label
+does not say which disk it is on. Set to <code>[ ]</code> to build none.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>list of string</code></dd>
@@ -1190,26 +1173,9 @@ believe its kernel can reach its disk.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Filesystems to build into the kernel rather than leave as modules, named the way
-<a class="option-reference" href="options.html#option-fileSystems._name_.fsType"><code class="nixos-option">fileSystems.&lt;name&gt;.fsType</code></a> names them.</p>
-<p>Defaulted from the machine's own root filesystem, because on a machine with no initrd
-that is precisely the one the kernel has to be able to mount unaided - so a btrfs root
-needs no second statement that the kernel should understand btrfs.</p>
-<p>Derived whether or not the kernel appears to build it in already, which is not a
-question worth asking: the answer is different per architecture - on x86_64 ext4,
-vfat, squashfs and 9p are all modules, on aarch64 none of them are - and a machine
-without an initrd is building a kernel regardless, since the storage drivers go into
-it.</p>
-<p>Setting this replaces the default rather than adding to it.</p>
-<p>What this is for is a root the kernel has to reach unaided. A module cannot be loaded
-before the filesystem holding it is mounted, so an initrd exists to carry the driver
-for the root across that gap - and a kernel which already has the driver needs no
-initrd at all. See <a class="option-reference" href="options.html#option-boot.initrd.enable"><code class="nixos-option">boot.initrd.enable</code></a>.</p>
-<p>Only needed for a filesystem the kernel does not already build in: the stock
-<code>pkgs.linuxPackages</code> has ext4, 9p, squashfs and virtio among others, and adding one
-of those here asks for a kernel build which changes nothing.</p>
-<p>Anything this option has not heard of is named directly in
-<a class="option-reference" href="options.html#option-boot.kernel.structuredExtraConfig"><code class="nixos-option">boot.kernel.structuredExtraConfig</code></a>.</p>
+  <div class="option-description"><html><head></head><body><p>Filesystems to build into the kernel, by <a class="option-reference" href="options.html#option-fileSystems._name_.fsType"><code class="nixos-option">fileSystems.&lt;name&gt;.fsType</code></a>. Without an
+initrd, the kernel needs the root filesystem built in. Setting this replaces the default.</p>
+<p>For symbols not covered here, use <a class="option-reference" href="options.html#option-boot.kernel.structuredExtraConfig"><code class="nixos-option">boot.kernel.structuredExtraConfig</code></a>.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>list of string</code></dd>
@@ -1252,13 +1218,10 @@ customization happens at build time.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Kernel configuration symbols to set, in the form <span class="manpage-reference">Kconfig(5)</span> names them and
-with the values <code>lib.kernel</code> builds - <code>yes</code>, <code>module</code>, <code>no</code>, <code>freeform</code>, <code>option</code>.</p>
-<p>The escape hatch behind <a class="option-reference" href="options.html#option-boot.kernel.builtinFilesystems"><code class="nixos-option">boot.kernel.builtinFilesystems</code></a>, and the way to build
-in anything else: whatever is set here is merged over what the filesystem names
-resolved to, so it also overrides them.</p>
-<p>Setting either means building the kernel, which is not a small thing to ask for. A
-machine which can boot with a stock kernel should.</p>
+  <div class="option-description"><html><head></head><body><p>Kconfig symbols to set, with <code>lib.kernel</code> values (<code>yes</code>, <code>module</code>, <code>no</code>, <code>freeform</code>,
+<code>option</code>). Merged over, and overriding, the symbols from
+<a class="option-reference" href="options.html#option-boot.kernel.builtinFilesystems"><code class="nixos-option">boot.kernel.builtinFilesystems</code></a> and <a class="option-reference" href="options.html#option-boot.kernel.builtinDrivers"><code class="nixos-option">boot.kernel.builtinDrivers</code></a>.</p>
+<p>Setting any requires building the kernel.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>attribute set of raw value</code></dd>

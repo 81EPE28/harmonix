@@ -17114,16 +17114,12 @@ unique namespace for your extensions.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Groups of names which refer to the same block device.</p>
-<p>A machine names its root however it likes - <code>/dev/disk/by-uuid/...</code> is what a NixOS
-hardware scan writes, and what most configurations carry. With no initrd the kernel is
-handed the root as <code>PARTUUID=</code> and nothing else, so a group which includes the
-partition's <code>/dev/disk/by-partuuid/...</code> link lets the root be written any other way.</p>
-<p>Each element is one device under all of its names, written by hand from <code>lsblk -o NAME,PATH,PARTUUID,UUID</code>. A group with no partuuid in it resolves nothing - which rules
-out nixos-facter's <code>unix_device_names</code>, since those name whole disks.</p>
-<p>Only consulted when there is no initrd and the root is named as something the kernel
-cannot resolve. A machine with an initrd resolves its own root in stage 1, as it always
-has.</p>
+  <div class="option-description"><html><head></head><body><p>Groups of names for the same block device, e.g. from
+<code>lsblk -o NAME,PATH,PARTUUID,UUID</code>.</p>
+<p>Without an initrd the kernel needs the root as <code>PARTUUID=</code>. If the root is named another
+way, such as <code>/dev/disk/by-uuid/...</code>, a group containing its <code>/dev/disk/by-partuuid/...</code>
+name resolves it. Groups without a partuuid resolve nothing.</p>
+<p>Only used without an initrd.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>list of list of string</code></dd>
@@ -21825,30 +21821,13 @@ if reloads are not supported.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Kernel modules to build into the kernel rather than leave as modules, named the way
-the kernel names them: <code>nvme</code>, <code>ahci</code>, <code>sd_mod</code>, <code>mmc_block</code>, <code>usb_storage</code>,
-<code>virtio_blk</code>.</p>
-<p>The other half of reaching a root without an initrd. Knowing the filesystem is no use
-if nothing in the kernel can talk to the disk it is on, and the kernel nixpkgs builds
-leaves NVMe and MMC as modules - so on most modern hardware, where the root is an NVMe
-disk, <a class="option-reference" href="options.html#option-boot.kernel.builtinFilesystems"><code class="nixos-option">boot.kernel.builtinFilesystems</code></a> alone is not enough.</p>
-<p>Named after the modules because that is what everything which knows the answer already
-produces. <code>lsmod</code> says <code>nvme</code>; so does nixos-facter, whose report gives each storage
-controller a <code>driver_modules</code> and which feeds exactly that list to
-<a class="option-reference" href="options.html#option-boot.initrd.availableKernelModules"><code class="nixos-option">boot.initrd.availableKernelModules</code></a> on a machine which has an initrd. A
-machine with a report can hand the same list to this:</p>
+  <div class="option-description"><html><head></head><body><p>Storage drivers to build into the kernel, by module name: <code>nvme</code>, <code>ahci</code>, <code>sd_mod</code>,
+<code>mmc_block</code>, <code>usb_storage</code>, <code>virtio_blk</code>. Without an initrd, the kernel needs the driver
+for the root disk built in. Unknown names fail an assertion.</p>
+<p>nixos-facter reports the same names:</p>
 <html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(171,178,191);">boot</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(86,182,194);">kernel</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(97,175,239);">builtinDrivers</span>&nbsp;<span style="color:rgb(171,178,191);">=</span>&nbsp;<span style="color:rgb(171,178,191);">config</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(86,182,194);">facter</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(86,182,194);">detected</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(86,182,194);">boot</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(86,182,194);">disk</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(86,182,194);">kernelModules</span><span style="color:rgb(132,139,152);">;</span><br></code></pre></body></html>
-<p>A module this has no configuration for is an assertion rather than a silent omission,
-which is the point of naming them rather than deriving them: a machine whose disk hangs
-off something unusual is told so while it can still be fixed, instead of booting to a
-kernel which cannot see it.</p>
-<p>Defaulted to all of them rather than to whichever this machine needs, because a
-configuration does not reliably say which that is: a root named by label or by uuid,
-which is how most machines name their disks, says nothing about what it is on. Building
-all of them in costs nothing over building one, since a machine without an initrd is
-having a kernel built for it either way.</p>
-<p>Set this to <code>[ ]</code> to build none of them, on a machine which has some other reason to
-believe its kernel can reach its disk.</p>
+<p>Defaults to all known drivers without an initrd, since a root named by uuid or label
+does not say which disk it is on. Set to <code>[ ]</code> to build none.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>list of string</code></dd>
@@ -21867,26 +21846,9 @@ believe its kernel can reach its disk.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Filesystems to build into the kernel rather than leave as modules, named the way
-<a class="option-reference" href="options.html#option-fileSystems._name_.fsType"><code class="nixos-option">fileSystems.&lt;name&gt;.fsType</code></a> names them.</p>
-<p>Defaulted from the machine's own root filesystem, because on a machine with no initrd
-that is precisely the one the kernel has to be able to mount unaided - so a btrfs root
-needs no second statement that the kernel should understand btrfs.</p>
-<p>Derived whether or not the kernel appears to build it in already, which is not a
-question worth asking: the answer is different per architecture - on x86_64 ext4,
-vfat, squashfs and 9p are all modules, on aarch64 none of them are - and a machine
-without an initrd is building a kernel regardless, since the storage drivers go into
-it.</p>
-<p>Setting this replaces the default rather than adding to it.</p>
-<p>What this is for is a root the kernel has to reach unaided. A module cannot be loaded
-before the filesystem holding it is mounted, so an initrd exists to carry the driver
-for the root across that gap - and a kernel which already has the driver needs no
-initrd at all. See <a class="option-reference" href="options.html#option-boot.initrd.enable"><code class="nixos-option">boot.initrd.enable</code></a>.</p>
-<p>Only needed for a filesystem the kernel does not already build in: the stock
-<code>pkgs.linuxPackages</code> has ext4, 9p, squashfs and virtio among others, and adding one
-of those here asks for a kernel build which changes nothing.</p>
-<p>Anything this option has not heard of is named directly in
-<a class="option-reference" href="options.html#option-boot.kernel.structuredExtraConfig"><code class="nixos-option">boot.kernel.structuredExtraConfig</code></a>.</p>
+  <div class="option-description"><html><head></head><body><p>Filesystems to build into the kernel, by <a class="option-reference" href="options.html#option-fileSystems._name_.fsType"><code class="nixos-option">fileSystems.&lt;name&gt;.fsType</code></a>. Without an
+initrd, the kernel needs the root filesystem built in. Setting this replaces the default.</p>
+<p>For symbols not covered here, use <a class="option-reference" href="options.html#option-boot.kernel.structuredExtraConfig"><code class="nixos-option">boot.kernel.structuredExtraConfig</code></a>.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>list of string</code></dd>
@@ -21929,13 +21891,10 @@ customization happens at build time.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Kernel configuration symbols to set, in the form <span class="manpage-reference">Kconfig(5)</span> names them and
-with the values <code>lib.kernel</code> builds - <code>yes</code>, <code>module</code>, <code>no</code>, <code>freeform</code>, <code>option</code>.</p>
-<p>The escape hatch behind <a class="option-reference" href="options.html#option-boot.kernel.builtinFilesystems"><code class="nixos-option">boot.kernel.builtinFilesystems</code></a>, and the way to build
-in anything else: whatever is set here is merged over what the filesystem names
-resolved to, so it also overrides them.</p>
-<p>Setting either means building the kernel, which is not a small thing to ask for. A
-machine which can boot with a stock kernel should.</p>
+  <div class="option-description"><html><head></head><body><p>Kconfig symbols to set, with <code>lib.kernel</code> values (<code>yes</code>, <code>module</code>, <code>no</code>, <code>freeform</code>,
+<code>option</code>). Merged over, and overriding, the symbols from
+<a class="option-reference" href="options.html#option-boot.kernel.builtinFilesystems"><code class="nixos-option">boot.kernel.builtinFilesystems</code></a> and <a class="option-reference" href="options.html#option-boot.kernel.builtinDrivers"><code class="nixos-option">boot.kernel.builtinDrivers</code></a>.</p>
+<p>Setting any requires building the kernel.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>attribute set of raw value</code></dd>
@@ -22794,10 +22753,8 @@ Defaults to the pools necessary for booting.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Whether to boot dinit as PID 1, supervising the system with it.</p>
-<p>Enabling it points <a class="option-reference" href="options.html#option-providers.services.backend"><code class="nixos-option">providers.services.backend</code></a> at <code>dinit</code>, which is what
-actually selects an implementation - so this is a default, and a machine naming a
-backend directly still wins.</p>
+  <div class="option-description"><html><head></head><body><p>Whether to boot dinit as PID 1. Sets <a class="option-reference" href="options.html#option-providers.services.backend"><code class="nixos-option">providers.services.backend</code></a> to <code>dinit</code> by
+default.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
@@ -24584,13 +24541,9 @@ starting) before commencing the start procedure for this service.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Whether a dinit started by each user's session supervises that user's units.</p>
-<p>Enabling it points <a class="option-reference" href="options.html#option-providers.services.user.backend"><code class="nixos-option">providers.services.user.backend</code></a> at <code>dinit</code>, which is what
-actually selects an implementation for that scope - so this is a default, and a machine
-naming a backend directly still wins.</p>
-<p>Independent of <a class="option-reference" href="options.html#option-dinit.enable"><code class="nixos-option">dinit.enable</code></a> in both directions. With no
-<a class="option-reference" href="options.html#option-providers.services.users"><code class="nixos-option">providers.services.users</code></a> declared it names an implementation for a scope with
-nothing in it, which is inert.</p>
+  <div class="option-description"><html><head></head><body><p>Whether a dinit started by each user's session supervises that user's units. Sets
+<a class="option-reference" href="options.html#option-providers.services.user.backend"><code class="nixos-option">providers.services.user.backend</code></a> to <code>dinit</code> by default.</p>
+<p>Works with any PID 1, independent of <a class="option-reference" href="options.html#option-dinit.enable"><code class="nixos-option">dinit.enable</code></a>.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
@@ -25084,10 +25037,8 @@ will be mounted in the initial ramdisk.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Whether to boot finit as PID 1, supervising the system with it.</p>
-<p>Enabling it points <a class="option-reference" href="options.html#option-providers.services.backend"><code class="nixos-option">providers.services.backend</code></a> at <code>finit</code>, which is what
-actually selects an implementation - so this is a default, and a machine naming a
-backend directly still wins.</p>
+  <div class="option-description"><html><head></head><body><p>Whether to boot finit as PID 1. Sets <a class="option-reference" href="options.html#option-providers.services.backend"><code class="nixos-option">providers.services.backend</code></a> to <code>finit</code> by
+default.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
@@ -28871,11 +28822,8 @@ to choose an appropriate time to run within that interval.</p>
   </h3>
   <div class="option-description"><html><head></head><body><p>Rules for creation, deletion and cleaning of volatile and temporary files
 automatically. See <a href="https://man.archlinux.org/man/tmpfiles.d.5" class="manpage-reference">tmpfiles.d(5)</a> for the exact format.</p>
-<p>Only read when finit is the selected backend, because reading them at all is a thing
-finit can do and the other implementations cannot - it ships a <a href="https://man.archlinux.org/man/tmpfiles.d.5" class="manpage-reference">tmpfiles.d(5)</a>
-parser, and dinit, runit and s6 do not. Anything which should work under any init
-belongs in <a class="option-reference" href="options.html#option-providers.services.tmpfiles.rules"><code class="nixos-option">providers.services.tmpfiles.rules</code></a>, which is declared as attrsets
-lowered into commands at build time and so needs no parser at all.</p>
+<p>Only used when finit is the backend. For rules that work with any init, use
+<a class="option-reference" href="options.html#option-providers.services.tmpfiles.rules"><code class="nixos-option">providers.services.tmpfiles.rules</code></a>.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>list of string</code></dd>
@@ -30980,10 +30928,8 @@ evaluated against. Needed only when <a class="option-reference" href="options.ht
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Whether to boot nxinit as PID 1, with the supervision this module builds on top of it.</p>
-<p>Enabling it points <a class="option-reference" href="options.html#option-providers.services.backend"><code class="nixos-option">providers.services.backend</code></a> at <code>nxinit</code>, which is what
-actually selects an implementation - so this is a default, and a machine naming a
-backend directly still wins.</p>
+  <div class="option-description"><html><head></head><body><p>Whether to boot nxinit as PID 1, supervised by finix-rc. Sets
+<a class="option-reference" href="options.html#option-providers.services.backend"><code class="nixos-option">providers.services.backend</code></a> to <code>nxinit</code> by default.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
@@ -31002,10 +30948,8 @@ backend directly still wins.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Whether to boot OpenRC, through <code>openrc-init</code> as PID 1.</p>
-<p>Enabling it points <a class="option-reference" href="options.html#option-providers.services.backend"><code class="nixos-option">providers.services.backend</code></a> at <code>openrc</code>, which is what
-actually selects an implementation - so this is a default, and a machine naming a
-backend directly still wins.</p>
+  <div class="option-description"><html><head></head><body><p>Whether to boot OpenRC, through <code>openrc-init</code> as PID 1. Sets
+<a class="option-reference" href="options.html#option-providers.services.backend"><code class="nixos-option">providers.services.backend</code></a> to <code>openrc</code> by default.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
@@ -36570,14 +36514,9 @@ implementation for additional details.</p>
     <span class="copy-feedback">Link copied!</span>
   </h3>
   <div class="option-description"><html><head></head><body><p>The selected module which should implement functionality for the <code class="nixos-option">providers.services</code> contract.</p>
-<p>This is PID 1 as well as the supervisor: the module named here points
-<a class="option-reference" href="options.html#option-boot.init"><code class="nixos-option">boot.init</code></a> at its own executable. The two are not separable, because an init
-is not only a thing which supervises units - it is also what the kernel hands the
-machine to. An implementation which cannot be that is not selectable here.</p>
-<p>It rarely needs saying directly: every implementation sets this from its own
-<code>enable</code>, so <code>dinit.enable = true</code> is the whole of selecting dinit. Each does so as
-a default, which is what leaves this option able to override the choice, and what
-makes enabling two of them a conflict rather than one of them quietly winning.</p>
+<p>The selected module is also PID 1: it sets <a class="option-reference" href="options.html#option-boot.init"><code class="nixos-option">boot.init</code></a>.</p>
+<p>Each implementation sets this from its own <code>enable</code>, e.g. <code>dinit.enable = true</code>.
+Enabling two is a conflict.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>one of "finit", "dinit", "none", "systemd", "sinit", "s6-rc", "runit", "openrc", "nxinit"</code></dd>
@@ -36594,11 +36533,9 @@ makes enabling two of them a conflict rather than one of them quietly winning.</
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Whether to install <code>initctl</code>, the front-end over every implementation's units, where the
-implementation can support it.</p>
-<p>Turning it off leaves <code>initctl</code> to whatever else provides one - on finit that is finit's
-own, which talks only to the system tree - and each implementation's tool reachable under
-its own name.</p>
+  <div class="option-description"><html><head></head><body><p>Whether to install <code>initctl</code> for inspecting and controlling units, where the
+implementation supports it.</p>
+<p>When off, each implementation's own tool is used instead.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
@@ -36632,7 +36569,7 @@ its own name.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>The tree to copy. Symlinks in it are followed: it is in the store, and a copy of store links would be read-only whatever <code>writable</code> said.</p>
+  <div class="option-description"><html><head></head><body><p>Tree to copy. Symlinks are followed.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>absolute path</code></dd>
@@ -36679,7 +36616,7 @@ its own name.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>A named pipe, made after activation - which a derivation cannot contain.</p>
+  <div class="option-description"><html><head></head><body><p>A named pipe, made after activation.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>submodule</code></dd>
@@ -36724,7 +36661,7 @@ its own name.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>What to pass as the source. A pseudo-filesystem ignores it, but mount still wants one, and it is what shows up in <code>findmnt</code>.</p>
+  <div class="option-description"><html><head></head><body><p>Mount source. Shown in <code>findmnt</code>; ignored by pseudo-filesystems.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>string</code></dd>
@@ -36754,7 +36691,7 @@ its own name.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Mount options, split by <code>finix-init</code> into flags and data the way every other mount here is.</p>
+  <div class="option-description"><html><head></head><body><p>Mount options.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>list of string</code></dd>
@@ -36803,17 +36740,11 @@ its own name.</p>
   </h3>
   <div class="option-metadata"><span class="option-badge">read-only</span></div>
   <div class="option-description"><html><head></head><body><p>Functions for writing units.</p>
-<p><code>present</code> takes a list of unit names and returns those this machine has and has
-enabled. It is how a unit names something only some machines provide - the system
-logger is <code>syslogd</code> whichever logger it is, a device manager's settle is
-<code>devices-settled</code> whichever device manager it is - without an edge to nothing where
-there is none, which the contract refuses.</p>
-<p><code>waitFor.path</code>, <code>waitFor.socket</code> and <code>waitFor.pidfile</code> each take a path and return a
-command which blocks until it is live - the same waits a service's
-<code>readiness.waitFor</code> performs. As a oneshot's command they make a gate: something units
-can require so that they start only once a device node, a socket or a file exists.
-Bound the wait with the oneshot's <code>startTimeout</code>, or it holds everything behind it for
-as long as the thing never appears.</p>
+<p><code>present names</code>: the names in <code>names</code> that are enabled units on this machine. Use it
+for units only some machines have, such as <code>syslogd</code>.</p>
+<p><code>waitFor.path</code>, <code>waitFor.socket</code>, <code>waitFor.pidfile</code>: take a path and return a command
+that blocks until it exists. As a oneshot's command they make a gate other units can
+require. Bound the wait with the oneshot's <code>startTimeout</code>.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>raw value</code></dd>
@@ -36832,11 +36763,9 @@ as long as the thing never appears.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Whether to mount the filesystems in <a class="option-reference" href="options.html#option-fileSystems"><code class="nixos-option">fileSystems</code></a> which the initrd did not, as
-the <code>mount-filesystems</code> unit, which requires nothing and so starts with the boot.</p>
-<p>An implementation which mounts them itself before any unit runs - finit reads
-<code>/etc/fstab</code> as part of being finit - can turn this off, though leaving it on is
-harmless: <code>mount -a</code> skips what is already mounted.</p>
+  <div class="option-description"><html><head></head><body><p>Whether to mount the remaining <a class="option-reference" href="options.html#option-fileSystems"><code class="nixos-option">fileSystems</code></a> at boot, as the <code>mount-filesystems</code>
+unit.</p>
+<p>An implementation that mounts them itself may turn this off. Leaving it on is harmless.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
@@ -36855,18 +36784,9 @@ harmless: <code>mount -a</code> skips what is already mounted.</p>
   </h3>
   <div class="option-metadata"><span class="option-badge">read-only</span></div>
   <div class="option-description"><html><head></head><body><p>The generated runit service directories.</p>
-<p><code>runsv</code> creates a <code>supervise</code> directory inside each service directory, so this cannot
-be scanned out of the store: it must be copied somewhere writable first, and the copy
-must not be repeated while <code>runsvdir</code> is running, or the tree is deleted out from under
-it.</p>
-<p>Hosting is left to the system rather than done here, because runit is not an init and
-has to be supervised by whatever is. See <code>tests/providers/services-runit.nix</code> for the
-arrangement under <code>finit</code>:</p>
-<ul>
-<li>a task which copies this somewhere writable, exactly once</li>
-<li>a service running <code>runsvdir</code> over that copy, with <code>runit</code> on its <code>PATH</code>, since
-<code>runsvdir</code> execs <code>runsv</code> by name</li>
-</ul>
+<p>To run them under another init, copy this somewhere writable once (<code>runsv</code> writes into
+it), then run <code>runsvdir</code> over the copy with <code>runit</code> on its <code>PATH</code>. See
+<code>tests/providers/services-runit.nix</code>.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>absolute path</code></dd>
@@ -36882,12 +36802,8 @@ arrangement under <code>finit</code>:</p>
     <span class="copy-feedback">Link copied!</span>
   </h3>
   <div class="option-metadata"><span class="option-badge">read-only</span></div>
-  <div class="option-description"><html><head></head><body><p>The compiled service database.</p>
-<p>s6-rc runs against a database rather than a directory of configuration, so this is
-built rather than written out - a malformed unit fails the build instead of the boot.</p>
-<p>Hosting is the system's business, as s6-rc supervises under whatever is PID 1:
-<code>s6-svscan</code> over a scan directory, then <code>s6-rc-init -c &lt;this&gt;/db -l /run/s6-rc</code> against it.
-See <code>tests/providers/services-s6rc.nix</code>.</p>
+  <div class="option-description"><html><head></head><body><p>The compiled service database. Use with <code>s6-rc-init -c &lt;this&gt;/db -l /run/s6-rc</code> under a
+running <code>s6-svscan</code>; see <code>tests/providers/services-s6rc.nix</code>.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>absolute path</code></dd>
@@ -36936,13 +36852,7 @@ own <code>PATH</code>. Where it cannot, a unit's command must name everything it
   </h3>
   <div class="option-description"><html><head></head><body><p>Every readiness kind the selected <code class="nixos-option">providers.services</code> implementation can
 observe, named as it is tagged in <a class="option-reference" href="options.html#option-providers.services.units._name_.type"><code class="nixos-option">providers.services.units.&lt;name&gt;.type</code></a>.</p>
-<p>A kind absent from this list cannot be honoured, and asking for one is refused.</p>
-<p>This lists the whole vocabulary rather than only the protocols needing the daemon's
-cooperation, because the ones that do not are not universally available either.
-<code>waitFor.pidfile</code> says the daemon forks and the process which was spawned exits;
-<code>runsv</code> and <code>s6-supervise</code> read that exit as a crash and restart it forever, so on
-those two it cannot work at all - where finit and dinit both watch it natively.
-Listing only <code>notify</code> and <code>s6</code> left that unsayable, and so unrefused.</p>
+<p>A unit asking for a kind not in this list is refused at evaluation.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>list of (one of "fork", "notify", "s6", "waitFor.socket", "waitFor.pidfile", "waitFor.path", "waitFor.check")</code></dd>
@@ -36994,8 +36904,7 @@ unit may take to stop before it is killed outright.</p>
     <span class="copy-feedback">Link copied!</span>
   </h3>
   <div class="option-description"><html><head></head><body><p>Whether the selected <code class="nixos-option">providers.services</code> implementation can run a unit as a
-given user. An implementation which cannot must say so, since the alternative is
-running as <code>root</code> something which asked not to be.</p>
+given user.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
@@ -37010,10 +36919,8 @@ running as <code>root</code> something which asked not to be.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>A program reading unit names on standard input, one per line, and starting them.</p>
-<p>Names arrive in dependency order, so acting on them in the order given starts each
-unit after everything it requires. An implementation which reconciles from its own
-configuration may ignore the names entirely and simply reload.</p>
+  <div class="option-description"><html><head></head><body><p>A program that reads unit names on stdin, one per line, and starts them. Names arrive
+in dependency order. It may ignore them and reload its configuration instead.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>null or absolute path</code></dd>
@@ -37030,9 +36937,7 @@ configuration may ignore the names entirely and simply reload.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>A program reading unit names on standard input, one per line, and stopping them.</p>
-<p>No order is specified, and none is needed: dependencies gate starting only, so nothing
-is ever waiting for another unit to stop.</p>
+  <div class="option-description"><html><head></head><body><p>A program that reads unit names on stdin, one per line, and stops them, in any order.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>null or absolute path</code></dd>
@@ -37049,14 +36954,10 @@ is ever waiting for another unit to stop.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>A program printing every unit the implementation currently has active, one per line,
-as a name and a fingerprint separated by a tab.</p>
-<p>The fingerprint is the one the implementation was given when the unit was written, and
-is only ever compared for equality - it is opaque to the implementation and means
-nothing to it.</p>
-<p>An implementation which reconciles from its own configuration may print nothing. Every
-unit is then reported as new, <code class="nixos-option">activate</code> is handed the whole tree, and that
-implementation's own reconciliation does the work.</p>
+  <div class="option-description"><html><head></head><body><p>A program printing each active unit as <code>name&lt;TAB&gt;fingerprint</code>, one per line. The
+fingerprint is the one from <code class="nixos-option">fingerprints</code> when the unit was written.</p>
+<p>Printing nothing makes every unit look new, so <code class="nixos-option">activate</code> gets the whole tree.
+Use this when the implementation reconciles from its own configuration.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>null or absolute path</code></dd>
@@ -37073,12 +36974,8 @@ implementation's own reconciliation does the work.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Volatile files and directories to put in place during early boot, as the <code>tmpfiles-setup</code>
-unit. A daemon which wants something put in place here names that unit in its <code>requires</code>.</p>
-<p>Rules are attrsets rather than <a href="https://man.archlinux.org/man/tmpfiles.d.5" class="manpage-reference">tmpfiles.d(5)</a> lines because they are lowered
-into commands when the system is built. Nothing on the machine parses them, so an
-implementation needs no reader of that format to be selectable as a backend - which
-matters for dinit, runit and s6, none of which ship one.</p>
+  <div class="option-description"><html><head></head><body><p>Volatile files and directories to create during early boot, by the <code>tmpfiles-setup</code>
+unit. A unit that needs them lists <code>tmpfiles-setup</code> in its <code>requires</code>.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>list of (submodule)</code></dd>
@@ -37098,8 +36995,8 @@ matters for dinit, runit and s6, none of which ship one.</p>
     <span class="copy-feedback">Link copied!</span>
   </h3>
   <div class="option-description"><html><head></head><body><p>The absolute path the rule applies to.</p>
-<p>Taken literally, not as a pattern - except for a <code>remove</code> rule, where shell glob
-characters match and a pattern matching nothing is not an error.</p>
+<p>Taken literally, except in a <code>remove</code> rule, where it is a shell glob. A glob that
+matches nothing is not an error.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>string</code></dd>
@@ -37114,14 +37011,14 @@ characters match and a pattern matching nothing is not an error.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>What the rule does, and whatever that needs.</p>
-<p><code>directory</code> and <code>file</code> create the path if it is not already there. <code>symlink</code> points
-it at <code class="nixos-option">argument</code>, which that kind alone requires. <code>permissions</code> creates
-nothing and only changes a path which already exists, for something another unit or
-the kernel has made. <code>remove</code> deletes it, and is the one kind whose <code class="nixos-option">path</code>
-may be a glob.</p>
-<p>A kind carrying nothing beyond <code>path</code> may be written as a bare string, so
-<code>type = "remove"</code> and <code>type.remove = { }</code> mean the same thing.</p>
+  <div class="option-description"><html><head></head><body><p>What the rule does.</p>
+<ul>
+<li><code>directory</code>, <code>file</code>: create the path if it does not exist.</li>
+<li><code>symlink</code>: point the path at <code class="nixos-option">argument</code>.</li>
+<li><code>permissions</code>: change an existing path. Creates nothing.</li>
+<li><code>remove</code>: delete the path, which may be a glob.</li>
+</ul>
+<p>A kind with no settings can be a string: <code>type = "remove"</code>.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>attribute-tagged union with choices: directory, file, permissions, remove, symlink or string convertible to it</code></dd>
@@ -37168,8 +37065,8 @@ may be a glob.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Access mode, as <span class="manpage-reference">chmod(1)</span> would take it. <code>null</code> leaves it alone - for a path
-being created, that means the process umask decides.</p>
+  <div class="option-description"><html><head></head><body><p>Access mode, in <span class="manpage-reference">chmod(1)</span> syntax. <code>null</code> leaves it unchanged, or uses the umask
+for a new path.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>null or string</code></dd>
@@ -37188,8 +37085,7 @@ being created, that means the process umask decides.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Owning user, by name or numeric id. <code>null</code> leaves ownership with whoever created the
-path, which this early in boot is root.</p>
+  <div class="option-description"><html><head></head><body><p>Owning user, by name or numeric id. <code>null</code> leaves it unchanged (root for a new path).</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>null or string</code></dd>
@@ -37255,8 +37151,8 @@ path, which this early in boot is root.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Access mode, as <span class="manpage-reference">chmod(1)</span> would take it. <code>null</code> leaves it alone - for a path
-being created, that means the process umask decides.</p>
+  <div class="option-description"><html><head></head><body><p>Access mode, in <span class="manpage-reference">chmod(1)</span> syntax. <code>null</code> leaves it unchanged, or uses the umask
+for a new path.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>null or string</code></dd>
@@ -37275,8 +37171,7 @@ being created, that means the process umask decides.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Owning user, by name or numeric id. <code>null</code> leaves ownership with whoever created the
-path, which this early in boot is root.</p>
+  <div class="option-description"><html><head></head><body><p>Owning user, by name or numeric id. <code>null</code> leaves it unchanged (root for a new path).</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>null or string</code></dd>
@@ -37325,8 +37220,8 @@ path, which this early in boot is root.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Access mode, as <span class="manpage-reference">chmod(1)</span> would take it. <code>null</code> leaves it alone - for a path
-being created, that means the process umask decides.</p>
+  <div class="option-description"><html><head></head><body><p>Access mode, in <span class="manpage-reference">chmod(1)</span> syntax. <code>null</code> leaves it unchanged, or uses the umask
+for a new path.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>null or string</code></dd>
@@ -37345,8 +37240,8 @@ being created, that means the process umask decides.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Whether the rule descends into the path's contents. <code>permissions</code> then applies to
-everything beneath the path; <code>remove</code> otherwise refuses a non-empty directory.</p>
+  <div class="option-description"><html><head></head><body><p>Whether the rule applies to everything beneath the path. Without it, <code>remove</code> refuses a
+non-empty directory.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
@@ -37363,8 +37258,7 @@ everything beneath the path; <code>remove</code> otherwise refuses a non-empty d
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Owning user, by name or numeric id. <code>null</code> leaves ownership with whoever created the
-path, which this early in boot is root.</p>
+  <div class="option-description"><html><head></head><body><p>Owning user, by name or numeric id. <code>null</code> leaves it unchanged (root for a new path).</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>null or string</code></dd>
@@ -37396,8 +37290,8 @@ path, which this early in boot is root.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Whether the rule descends into the path's contents. <code>permissions</code> then applies to
-everything beneath the path; <code>remove</code> otherwise refuses a non-empty directory.</p>
+  <div class="option-description"><html><head></head><body><p>Whether the rule applies to everything beneath the path. Without it, <code>remove</code> refuses a
+non-empty directory.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
@@ -37445,14 +37339,10 @@ everything beneath the path; <code>remove</code> otherwise refuses a non-empty d
     <span class="copy-feedback">Link copied!</span>
   </h3>
   <div class="option-description"><html><head></head><body><p>The system's service graph.</p>
-<p>A unit starts when, and only when, every unit it requires has become ready. There is no
-other mechanism for starting one: no runlevels, no enablement, no activation events. A
-unit which requires nothing starts immediately, because its requirements are trivially
-met.</p>
-<p>Dependencies govern starting only. Once a unit is running it is unaffected by what
-happens to the units it required - if one of them stops, crashes, or restarts, this unit
-keeps running. Nothing in the graph stops anything; units are only ever stopped by
-shutdown or by reconfiguration.</p>
+<p>A unit starts once every unit it requires is ready. A unit that requires nothing starts
+at boot.</p>
+<p>Dependencies govern starting only. A running unit is unaffected if a unit it required
+stops or restarts. Units are stopped only by shutdown or reconfiguration.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>attribute set of (submodule)</code></dd>
@@ -37470,11 +37360,7 @@ shutdown or by reconfiguration.</p>
     <span class="copy-feedback">Link copied!</span>
   </h3>
   <div class="option-description"><html><head></head><body><p>Whether this unit is part of the system.</p>
-<p>A disabled unit is not emitted at all, and is stopped on the next
-reconciliation if it happens to be running. Units which require it are left
-waiting, since the thing they require will never become ready - so disabling
-a unit something else depends on is a way to stall that branch of the graph,
-not a way to prune it.</p>
+<p>Units that require a disabled unit never start.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
@@ -37542,9 +37428,8 @@ not a way to prune it.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Packages and directories placed on this unit's <code>PATH</code>.</p>
-<p>Units are given a deliberately bare environment, so anything invoking a
-program by name rather than by store path needs to say where to find it.</p>
+  <div class="option-description"><html><head></head><body><p>Packages and directories placed on this unit's <code>PATH</code>. Units start with a bare
+environment.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>list of (package or string)</code></dd>
@@ -37561,17 +37446,11 @@ program by name rather than by store path needs to say where to find it.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>The units which must be ready before this one starts. Losing one afterwards
-has no effect on this unit.</p>
-<p>Nothing is implied: a unit which requires nothing starts as soon as the system
-does, alongside the filesystems being mounted. A daemon which keeps state
-wants <code>tmpfiles-setup</code>, which is behind the mounts; one which logs wants the
-system logger; one which touches hardware wants <code>devices-settled</code>. Names only
-some machines have - the logger, the device manager's settle, the bus - are
-named through <code class="nixos-option">providers.services.lib.present</code>, so the edge exists
-where the unit does and nowhere else.</p>
-<p>For a <code>shutdown</code> unit these order it among the other shutdown units, and may
-name nothing else.</p>
+  <div class="option-description"><html><head></head><body><p>Units that must be ready before this one starts. Nothing is implied.</p>
+<p>Common choices: <code>tmpfiles-setup</code> for state directories, <code>syslogd</code> for logging,
+<a class="option-reference" href="options.html#option-providers.devices.lib"><code class="nixos-option">providers.devices.lib</code></a> for devices. Wrap units only some machines have
+in <code class="nixos-option">providers.services.lib.present</code>.</p>
+<p>For a <code>shutdown</code> unit, only other shutdown units.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>list of string</code></dd>
@@ -37588,14 +37467,12 @@ name nothing else.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>What kind of unit this is, and whatever that kind needs.</p>
-<p><code>service</code> is a long-running process. <code>oneshot</code> is a command which runs to
-completion and is ready once it has exited successfully. <code>shutdown</code> is a
-command run once on the way down, after everything else has stopped.</p>
-<p>There is no kind for a unit with no process. A unit which wants to say "after
-the system logger" or "after devices have settled" names the unit which does
-that - and where several implementations can provide one thing, they define
-the same unit name, so whichever is enabled is what gets named.</p>
+  <div class="option-description"><html><head></head><body><p>The kind of unit, and its settings.</p>
+<ul>
+<li><code>service</code>: a long-running process.</li>
+<li><code>oneshot</code>: a command that is ready once it exits successfully.</li>
+<li><code>shutdown</code>: a command run once at shutdown, after everything else stopped.</li>
+</ul>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>attribute-tagged union with choices: oneshot, service, shutdown or string convertible to it</code></dd>
@@ -37614,12 +37491,9 @@ the same unit name, so whichever is enabled is what gets named.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>A command which runs to completion, and is ready once it has exited
-successfully.</p>
-<p>A oneshot has no readiness of its own beyond that. To hold dependants
-until something appears - a device node, say - make waiting for it the
-command: <code class="nixos-option">providers.services.lib.waitFor</code> gives the same waits
-a service's <code>readiness.waitFor</code> uses, as commands.</p>
+  <div class="option-description"><html><head></head><body><p>A command that is ready once it exits successfully.</p>
+<p>To wait for something to appear, use a command from
+<code class="nixos-option">providers.services.lib.waitFor</code>.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>submodule</code></dd>
@@ -37649,24 +37523,11 @@ a service's <code>readiness.waitFor</code> uses, as commands.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Files this unit's process reads which are not named anywhere else in the
-unit, listed so that changing one counts as changing the unit.</p>
-<p>A unit's identity is what <code class="nixos-option">providers.services.switch</code> compares
-across a rebuild: the command, the user, the environment, and the rest of
-what is written here. A daemon which reads a configuration file from a
-fixed path - <code>/etc/elogind/logind.conf</code>, say - names it nowhere, so the
-file can change while every one of those stays identical, and the daemon
-keeps running with the configuration it started with. Nothing reports it.</p>
-<p>Naming the file here makes it part of the unit, so the switch acts on it.
-What it does is reload where it can: a changed unit which declares
-<code class="nixos-option">type.service.reload</code> is asked to re-read its own configuration
-and keeps its pid, and only one which cannot is stopped and started.
-Hence the name - a restart is the fallback, not the intent. Whether
-reloading is enough is the unit's claim to make, which is why it is made
-there.</p>
-<p>Only for what the unit does not otherwise mention. A path which already
-appears in the command - as an argument, or in a generated script - is
-part of the unit by being there, and needs no second statement.</p>
+  <div class="option-description"><html><head></head><body><p>Files the unit reads but does not name in its command, such as a
+configuration file at a fixed path. A change to one counts as a change to
+the unit.</p>
+<p>A changed unit is reloaded if it sets <code class="nixos-option">type.service.reload</code>, and
+restarted otherwise.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>list of (absolute path or string)</code></dd>
@@ -37687,21 +37548,9 @@ part of the unit by being there, and needs no second statement.</p>
   </h3>
   <div class="option-description"><html><head></head><body><p>Whether a switch may stop and start this unit when its definition has
 changed.</p>
-<p>True for almost everything: a changed unit is one whose new definition is
-not what is running, and the point of a switch is to make the machine
-match the generation. Set false where applying the change costs more than
-leaving it pending, and the new definition then takes effect the next
-time the unit starts for any other reason.</p>
-<p>What that is for is a unit whose restart destroys something the user did
-not ask to lose. A display manager is the case: restarting it ends every
-session on the machine, so a switch which touched it would log the user
-out - and if the switch is being run <em>from</em> one of those sessions, it
-takes the rest of the switch with it. That is not hypothetical; it is how
-a generation comes to be activated and never recorded, because the tool
-driving it was killed between the two halves.</p>
-<p>Unrelated to being added or removed. A unit that is genuinely new is
-still started and one that is gone is still stopped - this says only that
-<em>changing</em> it is not reason enough to interrupt it.</p>
+<p>Set to <code>false</code> for units whose restart would end user sessions, such as a
+display manager. The change then applies the next time the unit starts.
+New units are still started and removed ones still stopped.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
@@ -37718,13 +37567,11 @@ still started and one that is gone is still stopped - this says only that
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>How long, in seconds, this unit may take to become ready before it is
-considered failed. <code>null</code> is no bound at all, on every implementation -
-including the ones with a default of their own, which is overridden.</p>
+  <div class="option-description"><html><head></head><body><p>Seconds this unit may take to become ready before it is considered
+failed. <code>null</code> means no limit, on every implementation.</p>
 <p>For a service, subject to
-<a class="option-reference" href="options.html#option-providers.services.supportedFeatures.startTimeout"><code class="nixos-option">providers.services.supportedFeatures.startTimeout</code></a>. For a
-oneshot it is enforced by the unit itself - its command is run under
-<code>timeout</code> - so it holds on every implementation.</p>
+<a class="option-reference" href="options.html#option-providers.services.supportedFeatures.startTimeout"><code class="nixos-option">providers.services.supportedFeatures.startTimeout</code></a>. A oneshot's
+command is run under <code>timeout</code>, so it holds on every implementation.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>null or (unsigned integer, meaning &gt;=0)</code></dd>
@@ -37743,17 +37590,7 @@ oneshot it is enforced by the unit itself - its command is run under
   </h3>
   <div class="option-description"><html><head></head><body><p>Whether this unit's command opens a terminal itself and makes it its
 standard input, output and error - a getty, or a greeter run through one.
-An implementation must then leave the unit's output alone rather than
-capture it.</p>
-<p>Capturing is not merely pointless for such a program, it is harmful.
-finit's <code>log</code> forks a logger as a child of the unit's own process; the
-getty points its output at the terminal, the logger exits, and the unit is
-left holding a child it never made. <code>login</code> is then exec'd into that
-process, forks the shell, and waits for <em>any</em> child - reaping the logger
-instead, concluding the session is over, and exiting, at which point the
-kernel hangs up the shell before it has run a line. Every login on the
-machine returns straight to the prompt with nothing printed.
-tests/getty-login.nix pins it.</p>
+The implementation then does not capture its output.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
@@ -37800,22 +37637,14 @@ tests/getty-login.nix pins it.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>How this unit reports that it has become ready, and so how units
-requiring it learn they may start.</p>
-<p>There are two sorts here, and the difference is who decides.</p>
-<p><code>notify</code> and <code>s6</code> are the daemon saying so - an <code>sd_notify</code> <code>READY=1</code>
-on the notification socket, or an <code>s6</code> notification on a descriptor.
-Both need the program's cooperation, so an implementation may not be
-able to observe them and will refuse them rather than downgrade.</p>
-<p><code>waitFor</code> is the supervisor inferring it from something appearing: a
-pid file, a socket, any path. That works with a program which cannot
-report anything, which is most of them, and every implementation can
-do it - by its own mechanism where it has one, by polling otherwise.
-It is inference rather than assertion: a unix socket's path exists
-from <code>bind</code>, which is fractionally before <code>listen</code>.</p>
-<p><code>fork</code> treats the unit as ready the moment it has been forked. That is
-a lie for anything doing real startup work, and is worth reaching for
-only when nothing appears that could be waited on.</p>
+  <div class="option-description"><html><head></head><body><p>How this unit signals it is ready. A list is tried in order, and the
+first kind the implementation supports is used. End it with <code>fork</code> to
+always resolve.</p>
+<ul>
+<li><code>notify</code>, <code>s6</code>: the daemon reports readiness itself.</li>
+<li><code>waitFor</code>: the supervisor waits for a socket, pid file, path or check.</li>
+<li><code>fork</code>: ready as soon as the process starts.</li>
+</ul>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>(attribute-tagged union with choices: fork, notify, s6, waitFor or string convertible to it) or list of (attribute-tagged union with choices: fork, notify, s6, waitFor or string convertible to it)</code></dd>
@@ -37832,18 +37661,10 @@ only when nothing appears that could be waited on.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>A command which makes this daemon re-read its configuration, if it can.</p>
-<p>Setting it declares the unit reloadable, and a switch then reloads it
-where it would otherwise have stopped and started it. That is the
-module author's judgement, not something which can be worked out here:
-it says this daemon picks up everything about its own definition that
-is allowed to change without being restarted.</p>
-<p>The command is run directly rather than asked of the supervisor. Most
-are self-contained - <code>keyd reload</code>, <code>nzbget --reload</code> - and the ones
-which need to signal a running process can find it themselves; asking
-each implementation for a reload verb would mean four different ones,
-and dinit and runit would be reduced to sending a bare signal anyway.</p>
-<p><code>null</code> for a daemon with no such command, which is then restarted.</p>
+  <div class="option-description"><html><head></head><body><p>Command that makes this daemon re-read its configuration. Run directly,
+not through the supervisor.</p>
+<p>When set, a switch reloads a changed unit instead of restarting it.
+<code>null</code> means the unit is restarted.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>null or main program, path or command</code></dd>
@@ -37862,24 +37683,11 @@ and dinit and runit would be reduced to sending a bare signal anyway.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Files this unit's process reads which are not named anywhere else in the
-unit, listed so that changing one counts as changing the unit.</p>
-<p>A unit's identity is what <code class="nixos-option">providers.services.switch</code> compares
-across a rebuild: the command, the user, the environment, and the rest of
-what is written here. A daemon which reads a configuration file from a
-fixed path - <code>/etc/elogind/logind.conf</code>, say - names it nowhere, so the
-file can change while every one of those stays identical, and the daemon
-keeps running with the configuration it started with. Nothing reports it.</p>
-<p>Naming the file here makes it part of the unit, so the switch acts on it.
-What it does is reload where it can: a changed unit which declares
-<code class="nixos-option">type.service.reload</code> is asked to re-read its own configuration
-and keeps its pid, and only one which cannot is stopped and started.
-Hence the name - a restart is the fallback, not the intent. Whether
-reloading is enough is the unit's claim to make, which is why it is made
-there.</p>
-<p>Only for what the unit does not otherwise mention. A path which already
-appears in the command - as an argument, or in a generated script - is
-part of the unit by being there, and needs no second statement.</p>
+  <div class="option-description"><html><head></head><body><p>Files the unit reads but does not name in its command, such as a
+configuration file at a fixed path. A change to one counts as a change to
+the unit.</p>
+<p>A changed unit is reloaded if it sets <code class="nixos-option">type.service.reload</code>, and
+restarted otherwise.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>list of (absolute path or string)</code></dd>
@@ -37900,21 +37708,9 @@ part of the unit by being there, and needs no second statement.</p>
   </h3>
   <div class="option-description"><html><head></head><body><p>Whether a switch may stop and start this unit when its definition has
 changed.</p>
-<p>True for almost everything: a changed unit is one whose new definition is
-not what is running, and the point of a switch is to make the machine
-match the generation. Set false where applying the change costs more than
-leaving it pending, and the new definition then takes effect the next
-time the unit starts for any other reason.</p>
-<p>What that is for is a unit whose restart destroys something the user did
-not ask to lose. A display manager is the case: restarting it ends every
-session on the machine, so a switch which touched it would log the user
-out - and if the switch is being run <em>from</em> one of those sessions, it
-takes the rest of the switch with it. That is not hypothetical; it is how
-a generation comes to be activated and never recorded, because the tool
-driving it was killed between the two halves.</p>
-<p>Unrelated to being added or removed. A unit that is genuinely new is
-still started and one that is gone is still stopped - this says only that
-<em>changing</em> it is not reason enough to interrupt it.</p>
+<p>Set to <code>false</code> for units whose restart would end user sessions, such as a
+display manager. The change then applies the next time the unit starts.
+New units are still started and removed ones still stopped.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
@@ -37931,13 +37727,11 @@ still started and one that is gone is still stopped - this says only that
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>How long, in seconds, this unit may take to become ready before it is
-considered failed. <code>null</code> is no bound at all, on every implementation -
-including the ones with a default of their own, which is overridden.</p>
+  <div class="option-description"><html><head></head><body><p>Seconds this unit may take to become ready before it is considered
+failed. <code>null</code> means no limit, on every implementation.</p>
 <p>For a service, subject to
-<a class="option-reference" href="options.html#option-providers.services.supportedFeatures.startTimeout"><code class="nixos-option">providers.services.supportedFeatures.startTimeout</code></a>. For a
-oneshot it is enforced by the unit itself - its command is run under
-<code>timeout</code> - so it holds on every implementation.</p>
+<a class="option-reference" href="options.html#option-providers.services.supportedFeatures.startTimeout"><code class="nixos-option">providers.services.supportedFeatures.startTimeout</code></a>. A oneshot's
+command is run under <code>timeout</code>, so it holds on every implementation.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>null or (unsigned integer, meaning &gt;=0)</code></dd>
@@ -37954,13 +37748,11 @@ oneshot it is enforced by the unit itself - its command is run under
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>How long, in seconds, this unit is given to exit after being asked to
-stop, before it is killed outright. Subject to
+  <div class="option-description"><html><head></head><body><p>Seconds this unit is given to exit after being asked to stop, before it
+is killed. Subject to
 <a class="option-reference" href="options.html#option-providers.services.supportedFeatures.stopTimeout"><code class="nixos-option">providers.services.supportedFeatures.stopTimeout</code></a>.</p>
-<p>Implementation defaults are chosen for units which exit promptly and are
-usually only a few seconds. Anything which flushes state on the way out -
-a database especially - should say so here rather than be killed
-mid-write.</p>
+<p>Implementation defaults are a few seconds. Set this for units that flush
+state on exit, such as databases.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>null or (unsigned integer, meaning &gt;=0)</code></dd>
@@ -37979,17 +37771,7 @@ mid-write.</p>
   </h3>
   <div class="option-description"><html><head></head><body><p>Whether this unit's command opens a terminal itself and makes it its
 standard input, output and error - a getty, or a greeter run through one.
-An implementation must then leave the unit's output alone rather than
-capture it.</p>
-<p>Capturing is not merely pointless for such a program, it is harmful.
-finit's <code>log</code> forks a logger as a child of the unit's own process; the
-getty points its output at the terminal, the logger exits, and the unit is
-left holding a child it never made. <code>login</code> is then exec'd into that
-process, forks the shell, and waits for <em>any</em> child - reaping the logger
-instead, concluding the session is over, and exiting, at which point the
-kernel hangs up the shell before it has run a line. Every login on the
-machine returns straight to the prompt with nothing printed.
-tests/getty-login.nix pins it.</p>
+The implementation then does not capture its output.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
@@ -38006,13 +37788,9 @@ tests/getty-login.nix pins it.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>A command run once, on the way down, after every other unit has
-stopped.</p>
-<p>Not a process anything supervises: the shutdown units are lowered into
-a single script, in the order their <code class="nixos-option">requires</code> give, and the
-implementation runs that script at the one point it reliably reaches
-on the way down. So <code>requires</code> here means "after these, in that
-script", and may name only other shutdown units.</p>
+  <div class="option-description"><html><head></head><body><p>A command run once at shutdown, after every other unit has stopped.</p>
+<p>Shutdown units run as one script, ordered by <code class="nixos-option">requires</code>, which
+may name only other shutdown units.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>submodule</code></dd>
@@ -38059,15 +37837,10 @@ script", and may name only other shutdown units.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>The implementation supervising per-user units, or null for a machine with none.</p>
-<p>It need not be the implementation running the system, and usually is not: the system's
-is PID 1 and cannot also be one user's, so this names whichever one can serve that
-scope. Every user tree is then supervised by an instance of it started by that user's
-session.</p>
-<p>There is no default. An implementation which cannot run as a user leaves
-<code class="nixos-option">providers.services.user.manager</code> at <code>none</code>, and naming
-<a class="option-reference" href="options.html#option-providers.services.users"><code class="nixos-option">providers.services.users</code></a> without an implementation that can is refused - see
-the assertion there.</p>
+  <div class="option-description"><html><head></head><body><p>The implementation supervising per-user units, or null for none. Each user's session
+starts its own instance.</p>
+<p>It may differ from <a class="option-reference" href="options.html#option-providers.services.backend"><code class="nixos-option">providers.services.backend</code></a>. It must be an implementation
+that can run as a user.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>null or one of "finit", "dinit", "none", "systemd", "sinit", "s6-rc", "runit", "openrc", "nxinit"</code></dd>
@@ -38084,10 +37857,7 @@ the assertion there.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>This implementation cannot supervise a user's tree. It is the default, so an
-implementation says this by saying nothing - which is the safe way round: a new
-backend that has not thought about the user scope offers no user services, rather
-than offering a broken one.</p>
+  <div class="option-description"><html><head></head><body><p>This implementation cannot supervise a user's tree. The default.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>submodule</code></dd>
@@ -38117,12 +37887,10 @@ than offering a broken one.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Given a username, the argv which supervises that user's units - the program and
-its arguments, executed directly. There is no shell, so a value here is never
-interpreted: a redirection or a pipe among these would be a literal argument.</p>
-<p>It is run by <a class="option-reference" href="options.html#option-providers.services.user.sessionLauncher"><code class="nixos-option">providers.services.user.sessionLauncher</code></a>, as the user,
-inside their session - so it inherits that session's environment, and must not
-daemonise away from it.</p>
+  <div class="option-description"><html><head></head><body><p>Given a username, the argv of that user's supervisor. Executed directly, without
+a shell.</p>
+<p>Run by <a class="option-reference" href="options.html#option-providers.services.user.sessionLauncher"><code class="nixos-option">providers.services.user.sessionLauncher</code></a> as the user, inside the
+session. It must stay in the foreground.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>function that evaluates to a(n) list of string</code></dd>
@@ -38137,17 +37905,10 @@ daemonise away from it.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Given a username, a command which stops that user's supervisor - run as the
-user when the session ends, in place of signalling.</p>
-<p>Null, the default, means <code class="nixos-option">stopSignal</code> is enough. Set this where the
-process the launcher owns is not the supervisor and so cannot be asked:
-systemd is the case, where a <code>systemd --user</code> is a unit of pid 1's and the
-launcher's child is the <code>systemctl start --wait</code> which asked for it. Signalling
-that client says nothing about the job it enqueued; <code>systemctl stop</code> is the only
-thing that does.</p>
-<p>The launcher still waits for its own child afterwards, and still escalates to
-SIGKILL - so a stop which stops nothing is bounded rather than a session which
-never ends.</p>
+  <div class="option-description"><html><head></head><body><p>Given a username, a command that stops that user's supervisor. Run as the user
+when the session ends, instead of sending <code class="nixos-option">stopSignal</code>.</p>
+<p>Needed when the launcher's child is not the supervisor itself, as with systemd.
+The launcher still sends SIGKILL to its child after five seconds.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>null or (function that evaluates to a(n) list of string)</code></dd>
@@ -38164,16 +37925,9 @@ never ends.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>The signal which asks this implementation's supervisor to stop supervising,
-sent by <a class="option-reference" href="options.html#option-providers.services.user.sessionLauncher"><code class="nixos-option">providers.services.user.sessionLauncher</code></a> to the process it
-started when the session ends.</p>
-<p>TERM for almost everything, and <code>HUP</code> for runit, where the difference is not
-cosmetic: <code>runsvdir</code> on TERM "exits with 0 immediately" and leaves every
-<code>runsv</code> it was monitoring running, so the session would end, the supervisor
-would exit cleanly, and the whole tree would stay - which from the outside is
-indistinguishable from a correct teardown.</p>
-<p>The launcher escalates to SIGKILL if the process is still there five seconds
-later, whatever this is.</p>
+  <div class="option-description"><html><head></head><body><p>Signal the launcher sends the supervisor when the session ends. runit needs
+<code>HUP</code>: on <code>TERM</code>, <code>runsvdir</code> exits and leaves its services running.</p>
+<p>The launcher sends SIGKILL if the process is still running five seconds later.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>string</code></dd>
@@ -38193,18 +37947,15 @@ later, whatever this is.</p>
     <span class="copy-feedback">Link copied!</span>
   </h3>
   <div class="option-metadata"><span class="option-badge">read-only</span></div>
-  <div class="option-description"><html><head></head><body><p>What a session entry - a <code>.desktop</code> file in <code>share/wayland-sessions</code> or
-<code>share/xsessions</code> - puts in its <code>Exec=</code>, so that a module providing a session never has
-to know whether there are user trees, or what starts the bus:</p>
+  <div class="option-description"><html><head></head><body><p>Builds the <code>Exec=</code> line for a session entry (a <code>.desktop</code> file in
+<code>share/wayland-sessions</code> or <code>share/xsessions</code>):</p>
 <html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(97,175,239);">Exec</span><span style="color:rgb(171,178,191);">=</span>${<span style="color:rgb(171,178,191);">config</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(86,182,194);">providers</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(86,182,194);">services</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(86,182,194);">user</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(86,182,194);">sessionCommand</span>&nbsp;<span style="color:rgb(132,139,152);">{</span><br>&nbsp;&nbsp;<span style="color:rgb(86,182,194);">payload</span>&nbsp;<span style="color:rgb(171,178,191);">=</span>&nbsp;<span style="color:rgb(132,139,152);">[</span>&nbsp;<span style="color:rgb(132,139,152);">(</span><span style="color:rgb(171,178,191);">lib</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(97,175,239);">getExe</span>&nbsp;<span style="color:rgb(171,178,191);">cfg</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(86,182,194);">package</span><span style="color:rgb(132,139,152);">)</span>&nbsp;<span style="color:rgb(132,139,152);">]</span><span style="color:rgb(132,139,152);">;</span><br>&nbsp;&nbsp;<span style="color:rgb(86,182,194);">sessionEnv</span>&nbsp;<span style="color:rgb(171,178,191);">=</span>&nbsp;<span style="color:rgb(171,178,191);">config</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(86,182,194);">providers</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(86,182,194);">services</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(86,182,194);">user</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(86,182,194);">waylandSessionEnv</span><span style="color:rgb(132,139,152);">;</span><br>&nbsp;&nbsp;<span style="color:rgb(86,182,194);">log</span>&nbsp;<span style="color:rgb(171,178,191);">=</span>&nbsp;<span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">sway</span><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(132,139,152);">;</span><br><span style="color:rgb(132,139,152);">}</span><span style="color:rgb(132,139,152);">}</span><br></code></pre></body></html>
-<p><code>payload</code> is an argv. <code>sessionEnv</code> and <code>log</code> are
-<a class="option-reference" href="options.html#option-providers.services.user.sessionLauncher"><code class="nixos-option">providers.services.user.sessionLauncher</code></a>'s <code>--session-env</code> and <code>--log</code>, and
-are left out of the command when null.</p>
-<p>With <a class="option-reference" href="options.html#option-providers.services.users"><code class="nixos-option">providers.services.users</code></a> declared this is the session launcher around
-the payload. Without, it is the payload under <code>dbus-run-session</code>, and <code>sessionEnv</code> and
-<code>log</code> are unused - there is no tree to tell and no relay to run.</p>
-<p>An X session passes no <code>sessionEnv</code>: the display manager starts the server and sets
-<code>DISPLAY</code> before it runs <code>Exec=</code>, so the tree inherits it like everything else.</p>
+<p><code>payload</code> is an argv. <code>sessionEnv</code> and <code>log</code> map to the launcher's <code>--session-env</code> and
+<code>--log</code>, and are omitted when null.</p>
+<p>With <a class="option-reference" href="options.html#option-providers.services.users"><code class="nixos-option">providers.services.users</code></a> set, the payload runs under the session
+launcher. Otherwise it runs under <code>dbus-run-session</code>, and <code>sessionEnv</code> and <code>log</code> are
+ignored.</p>
+<p>X sessions need no <code>sessionEnv</code>: the display manager sets <code>DISPLAY</code> beforehand.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>function that evaluates to a(n) string</code></dd>
@@ -38225,26 +37976,21 @@ the payload. Without, it is the payload under <code>dbus-run-session</code>, and
   <div class="option-description"><html><head></head><body><p>What a login session runs instead of running its payload directly:</p>
 <pre><code>sessionLauncher [--user &lt;name&gt;] [--session-env &lt;program&gt;] [--log &lt;tag&gt;] -- &lt;payload&gt; [args...]
 </code></pre>
-<p>It starts a session bus when <a class="option-reference" href="options.html#option-services.dbus.enable"><code class="nixos-option">services.dbus.enable</code></a> is set and the session does
-not already have one, starts the payload, runs <code>--session-env</code> until it succeeds, exports
-what that printed, starts that user's supervisor with it, and stops the supervisor and
-then the bus when the payload exits. The payload's exit status is its own.</p>
-<p>The bus listens on a socket in <code>$XDG_RUNTIME_DIR</code> under a name the daemon chooses, and
-its address reaches the session the way everything else here does, by inheritance - so
-no session needs <code>dbus-run-session</code> around it.</p>
-<p><code>--user</code> defaults to the user the launcher runs as, so that one session entry can serve
-everyone a greeter offers it to.</p>
-<p><code>--log</code> relays the payload's, the supervisor's and the bus's output to syslog under that
-tag, with colour stripped, rather than leaving it on the terminal the session was given.</p>
-<p><code>--session-env</code> is the only compositor-specific part of a graphical session, and is
-supplied by the caller so that nothing here needs to know what a wayland socket is
-called. Succeeding means the session is usable; what it prints, as one <code>NAME=VALUE</code> per
-line, is what the session has to tell the tree about itself - <code>WAYLAND_DISPLAY</code>, whose
-value the compositor chose after it started and which therefore cannot be inherited.</p>
-<p>A program, executed with no arguments, rather than a command for a shell to evaluate -
-as is every other command this runs. A caller with something to say in shell says it in
-a script, which is what one that had a shell command was already passing: a store path
-is one word either way.</p>
+<p>In order, it:</p>
+<ol>
+<li>starts a session bus, if <a class="option-reference" href="options.html#option-services.dbus.enable"><code class="nixos-option">services.dbus.enable</code></a> is set and there is none;</li>
+<li>starts the payload;</li>
+<li>runs <code>--session-env</code> until it succeeds, and exports the <code>NAME=VALUE</code> lines it prints;</li>
+<li>starts the user's supervisor;</li>
+<li>when the payload exits, stops the supervisor, then the bus.</li>
+</ol>
+<p>The exit status is the payload's.</p>
+<ul>
+<li><code>--user</code> defaults to the user the launcher runs as.</li>
+<li><code>--log</code> sends the payload's, supervisor's and bus's output to syslog under that tag.</li>
+<li><code>--session-env</code> is a program run with no arguments, e.g.
+<a class="option-reference" href="options.html#option-providers.services.user.waylandSessionEnv"><code class="nixos-option">providers.services.user.waylandSessionEnv</code></a>.</li>
+</ul>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>package</code></dd>
@@ -38262,9 +38008,9 @@ is one word either way.</p>
     <span class="copy-feedback">Link copied!</span>
   </h3>
   <div class="option-metadata"><span class="option-badge">read-only</span></div>
-  <div class="option-description"><html><head></head><body><p>A <code>--session-env</code> for any wayland compositor which binds a <code>wayland-N</code> socket in
-<code>$XDG_RUNTIME_DIR</code>: it succeeds once there is one, printing <code>WAYLAND_DISPLAY</code>.</p>
-<p>It takes the lowest-numbered socket, so it is only right while the user has one
+  <div class="option-description"><html><head></head><body><p>A <code>--session-env</code> for Wayland compositors. It succeeds once a <code>wayland-N</code> socket exists
+in <code>$XDG_RUNTIME_DIR</code>, and prints <code>WAYLAND_DISPLAY</code>.</p>
+<p>It takes the lowest-numbered socket, so it is only correct while the user has one
 graphical session.</p>
 </body></html></div>
   <dl class="option-details">
@@ -38282,15 +38028,11 @@ graphical session.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Per-user service trees, one per user.</p>
-<p>A user's units are written as if that user were the only thing on the machine, and are
-the only things they may depend on: the supervisor running them is that user's own and
-cannot observe the system's units, so an edge naming one is refused rather than silently
-never satisfied. Anything a tree needs from the system has to be up before any session
-can start, which is the system's to arrange.</p>
-<p>These start with a session and stop with it, which is what separates them from a system
-unit that merely runs as a user - <a class="option-reference" href="options.html#option-providers.services.units"><code class="nixos-option">providers.services.units</code></a> with <code>user</code> set is
-still the way to say that.</p>
+  <div class="option-description"><html><head></head><body><p>Per-user service trees. They start and stop with the user's session.</p>
+<p>A user's units may only require units in the same tree. The user's supervisor cannot
+see system units.</p>
+<p>For a system unit that runs as a user, use <a class="option-reference" href="options.html#option-providers.services.units"><code class="nixos-option">providers.services.units</code></a> with
+<code>user</code> set.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>attribute set of (submodule)</code></dd>
@@ -38307,21 +38049,11 @@ still the way to say that.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Environment variables for this user's whole session - the payload the launcher
-runs, the supervisor beside it, and everything either of them starts.</p>
-<p>Set before the payload, so that what a compositor spawns inherits them.
-<code class="nixos-option">providers.services.user.sessionLauncherEnv</code> is for the other case, a
-value only knowable once the session is running.</p>
-<p>A value may refer to other variables, so one can extend itself the way
-<code>environment.d(5)</code> allows: <code>$XDG_CONFIG_DIRS</code>, <code>${XDG_CONFIG_DIRS}</code>,
-<code>${XDG_CONFIG_DIRS:+:$XDG_CONFIG_DIRS}</code> and the <code>:-</code> form all do what they look
-like, resolved against the session's environment and against the variables set
-before this one.</p>
-<p>Those four forms are the whole of it. The launcher substitutes them itself and has
-no shell, so a value containing a command substitution is the text it is written
-as rather than a command that runs - which is the one way the shell this replaced
-could have been made to do something. A <code>$</code> that begins none of the four is a
-literal <code>$</code>, and there is no way to write one that would.</p>
+  <div class="option-description"><html><head></head><body><p>Environment variables for this user's whole session: the payload, the supervisor,
+and everything they start. Set before the payload starts.</p>
+<p>Values may reference other variables, as in <code>environment.d(5)</code>: <code>$NAME</code>,
+<code>${NAME}</code>, <code>${NAME:+text}</code> and <code>${NAME:-text}</code>. Nothing else is expanded.
+Command substitutions are not run.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>attribute set of ((string or absolute path convertible to it) or signed integer convertible to it)</code></dd>
@@ -38358,11 +38090,7 @@ literal <code>$</code>, and there is no way to write one that would.</p>
     <span class="copy-feedback">Link copied!</span>
   </h3>
   <div class="option-description"><html><head></head><body><p>Whether this unit is part of the system.</p>
-<p>A disabled unit is not emitted at all, and is stopped on the next
-reconciliation if it happens to be running. Units which require it are left
-waiting, since the thing they require will never become ready - so disabling
-a unit something else depends on is a way to stall that branch of the graph,
-not a way to prune it.</p>
+<p>Units that require a disabled unit never start.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
@@ -38430,9 +38158,8 @@ not a way to prune it.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Packages and directories placed on this unit's <code>PATH</code>.</p>
-<p>Units are given a deliberately bare environment, so anything invoking a
-program by name rather than by store path needs to say where to find it.</p>
+  <div class="option-description"><html><head></head><body><p>Packages and directories placed on this unit's <code>PATH</code>. Units start with a bare
+environment.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>list of (package or string)</code></dd>
@@ -38449,17 +38176,11 @@ program by name rather than by store path needs to say where to find it.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>The units which must be ready before this one starts. Losing one afterwards
-has no effect on this unit.</p>
-<p>Nothing is implied: a unit which requires nothing starts as soon as the system
-does, alongside the filesystems being mounted. A daemon which keeps state
-wants <code>tmpfiles-setup</code>, which is behind the mounts; one which logs wants the
-system logger; one which touches hardware wants <code>devices-settled</code>. Names only
-some machines have - the logger, the device manager's settle, the bus - are
-named through <code class="nixos-option">providers.services.lib.present</code>, so the edge exists
-where the unit does and nowhere else.</p>
-<p>For a <code>shutdown</code> unit these order it among the other shutdown units, and may
-name nothing else.</p>
+  <div class="option-description"><html><head></head><body><p>Units that must be ready before this one starts. Nothing is implied.</p>
+<p>Common choices: <code>tmpfiles-setup</code> for state directories, <code>syslogd</code> for logging,
+<a class="option-reference" href="options.html#option-providers.devices.lib"><code class="nixos-option">providers.devices.lib</code></a> for devices. Wrap units only some machines have
+in <code class="nixos-option">providers.services.lib.present</code>.</p>
+<p>For a <code>shutdown</code> unit, only other shutdown units.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>list of string</code></dd>
@@ -38476,14 +38197,12 @@ name nothing else.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>What kind of unit this is, and whatever that kind needs.</p>
-<p><code>service</code> is a long-running process. <code>oneshot</code> is a command which runs to
-completion and is ready once it has exited successfully. <code>shutdown</code> is a
-command run once on the way down, after everything else has stopped.</p>
-<p>There is no kind for a unit with no process. A unit which wants to say "after
-the system logger" or "after devices have settled" names the unit which does
-that - and where several implementations can provide one thing, they define
-the same unit name, so whichever is enabled is what gets named.</p>
+  <div class="option-description"><html><head></head><body><p>The kind of unit, and its settings.</p>
+<ul>
+<li><code>service</code>: a long-running process.</li>
+<li><code>oneshot</code>: a command that is ready once it exits successfully.</li>
+<li><code>shutdown</code>: a command run once at shutdown, after everything else stopped.</li>
+</ul>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>attribute-tagged union with choices: oneshot, service, shutdown or string convertible to it</code></dd>
@@ -38502,12 +38221,9 @@ the same unit name, so whichever is enabled is what gets named.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>A command which runs to completion, and is ready once it has exited
-successfully.</p>
-<p>A oneshot has no readiness of its own beyond that. To hold dependants
-until something appears - a device node, say - make waiting for it the
-command: <code class="nixos-option">providers.services.lib.waitFor</code> gives the same waits
-a service's <code>readiness.waitFor</code> uses, as commands.</p>
+  <div class="option-description"><html><head></head><body><p>A command that is ready once it exits successfully.</p>
+<p>To wait for something to appear, use a command from
+<code class="nixos-option">providers.services.lib.waitFor</code>.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>submodule</code></dd>
@@ -38537,24 +38253,11 @@ a service's <code>readiness.waitFor</code> uses, as commands.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Files this unit's process reads which are not named anywhere else in the
-unit, listed so that changing one counts as changing the unit.</p>
-<p>A unit's identity is what <code class="nixos-option">providers.services.switch</code> compares
-across a rebuild: the command, the user, the environment, and the rest of
-what is written here. A daemon which reads a configuration file from a
-fixed path - <code>/etc/elogind/logind.conf</code>, say - names it nowhere, so the
-file can change while every one of those stays identical, and the daemon
-keeps running with the configuration it started with. Nothing reports it.</p>
-<p>Naming the file here makes it part of the unit, so the switch acts on it.
-What it does is reload where it can: a changed unit which declares
-<code class="nixos-option">type.service.reload</code> is asked to re-read its own configuration
-and keeps its pid, and only one which cannot is stopped and started.
-Hence the name - a restart is the fallback, not the intent. Whether
-reloading is enough is the unit's claim to make, which is why it is made
-there.</p>
-<p>Only for what the unit does not otherwise mention. A path which already
-appears in the command - as an argument, or in a generated script - is
-part of the unit by being there, and needs no second statement.</p>
+  <div class="option-description"><html><head></head><body><p>Files the unit reads but does not name in its command, such as a
+configuration file at a fixed path. A change to one counts as a change to
+the unit.</p>
+<p>A changed unit is reloaded if it sets <code class="nixos-option">type.service.reload</code>, and
+restarted otherwise.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>list of (absolute path or string)</code></dd>
@@ -38575,21 +38278,9 @@ part of the unit by being there, and needs no second statement.</p>
   </h3>
   <div class="option-description"><html><head></head><body><p>Whether a switch may stop and start this unit when its definition has
 changed.</p>
-<p>True for almost everything: a changed unit is one whose new definition is
-not what is running, and the point of a switch is to make the machine
-match the generation. Set false where applying the change costs more than
-leaving it pending, and the new definition then takes effect the next
-time the unit starts for any other reason.</p>
-<p>What that is for is a unit whose restart destroys something the user did
-not ask to lose. A display manager is the case: restarting it ends every
-session on the machine, so a switch which touched it would log the user
-out - and if the switch is being run <em>from</em> one of those sessions, it
-takes the rest of the switch with it. That is not hypothetical; it is how
-a generation comes to be activated and never recorded, because the tool
-driving it was killed between the two halves.</p>
-<p>Unrelated to being added or removed. A unit that is genuinely new is
-still started and one that is gone is still stopped - this says only that
-<em>changing</em> it is not reason enough to interrupt it.</p>
+<p>Set to <code>false</code> for units whose restart would end user sessions, such as a
+display manager. The change then applies the next time the unit starts.
+New units are still started and removed ones still stopped.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
@@ -38606,13 +38297,11 @@ still started and one that is gone is still stopped - this says only that
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>How long, in seconds, this unit may take to become ready before it is
-considered failed. <code>null</code> is no bound at all, on every implementation -
-including the ones with a default of their own, which is overridden.</p>
+  <div class="option-description"><html><head></head><body><p>Seconds this unit may take to become ready before it is considered
+failed. <code>null</code> means no limit, on every implementation.</p>
 <p>For a service, subject to
-<a class="option-reference" href="options.html#option-providers.services.supportedFeatures.startTimeout"><code class="nixos-option">providers.services.supportedFeatures.startTimeout</code></a>. For a
-oneshot it is enforced by the unit itself - its command is run under
-<code>timeout</code> - so it holds on every implementation.</p>
+<a class="option-reference" href="options.html#option-providers.services.supportedFeatures.startTimeout"><code class="nixos-option">providers.services.supportedFeatures.startTimeout</code></a>. A oneshot's
+command is run under <code>timeout</code>, so it holds on every implementation.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>null or (unsigned integer, meaning &gt;=0)</code></dd>
@@ -38631,17 +38320,7 @@ oneshot it is enforced by the unit itself - its command is run under
   </h3>
   <div class="option-description"><html><head></head><body><p>Whether this unit's command opens a terminal itself and makes it its
 standard input, output and error - a getty, or a greeter run through one.
-An implementation must then leave the unit's output alone rather than
-capture it.</p>
-<p>Capturing is not merely pointless for such a program, it is harmful.
-finit's <code>log</code> forks a logger as a child of the unit's own process; the
-getty points its output at the terminal, the logger exits, and the unit is
-left holding a child it never made. <code>login</code> is then exec'd into that
-process, forks the shell, and waits for <em>any</em> child - reaping the logger
-instead, concluding the session is over, and exiting, at which point the
-kernel hangs up the shell before it has run a line. Every login on the
-machine returns straight to the prompt with nothing printed.
-tests/getty-login.nix pins it.</p>
+The implementation then does not capture its output.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
@@ -38688,22 +38367,14 @@ tests/getty-login.nix pins it.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>How this unit reports that it has become ready, and so how units
-requiring it learn they may start.</p>
-<p>There are two sorts here, and the difference is who decides.</p>
-<p><code>notify</code> and <code>s6</code> are the daemon saying so - an <code>sd_notify</code> <code>READY=1</code>
-on the notification socket, or an <code>s6</code> notification on a descriptor.
-Both need the program's cooperation, so an implementation may not be
-able to observe them and will refuse them rather than downgrade.</p>
-<p><code>waitFor</code> is the supervisor inferring it from something appearing: a
-pid file, a socket, any path. That works with a program which cannot
-report anything, which is most of them, and every implementation can
-do it - by its own mechanism where it has one, by polling otherwise.
-It is inference rather than assertion: a unix socket's path exists
-from <code>bind</code>, which is fractionally before <code>listen</code>.</p>
-<p><code>fork</code> treats the unit as ready the moment it has been forked. That is
-a lie for anything doing real startup work, and is worth reaching for
-only when nothing appears that could be waited on.</p>
+  <div class="option-description"><html><head></head><body><p>How this unit signals it is ready. A list is tried in order, and the
+first kind the implementation supports is used. End it with <code>fork</code> to
+always resolve.</p>
+<ul>
+<li><code>notify</code>, <code>s6</code>: the daemon reports readiness itself.</li>
+<li><code>waitFor</code>: the supervisor waits for a socket, pid file, path or check.</li>
+<li><code>fork</code>: ready as soon as the process starts.</li>
+</ul>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>(attribute-tagged union with choices: fork, notify, s6, waitFor or string convertible to it) or list of (attribute-tagged union with choices: fork, notify, s6, waitFor or string convertible to it)</code></dd>
@@ -38720,18 +38391,10 @@ only when nothing appears that could be waited on.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>A command which makes this daemon re-read its configuration, if it can.</p>
-<p>Setting it declares the unit reloadable, and a switch then reloads it
-where it would otherwise have stopped and started it. That is the
-module author's judgement, not something which can be worked out here:
-it says this daemon picks up everything about its own definition that
-is allowed to change without being restarted.</p>
-<p>The command is run directly rather than asked of the supervisor. Most
-are self-contained - <code>keyd reload</code>, <code>nzbget --reload</code> - and the ones
-which need to signal a running process can find it themselves; asking
-each implementation for a reload verb would mean four different ones,
-and dinit and runit would be reduced to sending a bare signal anyway.</p>
-<p><code>null</code> for a daemon with no such command, which is then restarted.</p>
+  <div class="option-description"><html><head></head><body><p>Command that makes this daemon re-read its configuration. Run directly,
+not through the supervisor.</p>
+<p>When set, a switch reloads a changed unit instead of restarting it.
+<code>null</code> means the unit is restarted.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>null or main program, path or command</code></dd>
@@ -38750,24 +38413,11 @@ and dinit and runit would be reduced to sending a bare signal anyway.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Files this unit's process reads which are not named anywhere else in the
-unit, listed so that changing one counts as changing the unit.</p>
-<p>A unit's identity is what <code class="nixos-option">providers.services.switch</code> compares
-across a rebuild: the command, the user, the environment, and the rest of
-what is written here. A daemon which reads a configuration file from a
-fixed path - <code>/etc/elogind/logind.conf</code>, say - names it nowhere, so the
-file can change while every one of those stays identical, and the daemon
-keeps running with the configuration it started with. Nothing reports it.</p>
-<p>Naming the file here makes it part of the unit, so the switch acts on it.
-What it does is reload where it can: a changed unit which declares
-<code class="nixos-option">type.service.reload</code> is asked to re-read its own configuration
-and keeps its pid, and only one which cannot is stopped and started.
-Hence the name - a restart is the fallback, not the intent. Whether
-reloading is enough is the unit's claim to make, which is why it is made
-there.</p>
-<p>Only for what the unit does not otherwise mention. A path which already
-appears in the command - as an argument, or in a generated script - is
-part of the unit by being there, and needs no second statement.</p>
+  <div class="option-description"><html><head></head><body><p>Files the unit reads but does not name in its command, such as a
+configuration file at a fixed path. A change to one counts as a change to
+the unit.</p>
+<p>A changed unit is reloaded if it sets <code class="nixos-option">type.service.reload</code>, and
+restarted otherwise.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>list of (absolute path or string)</code></dd>
@@ -38788,21 +38438,9 @@ part of the unit by being there, and needs no second statement.</p>
   </h3>
   <div class="option-description"><html><head></head><body><p>Whether a switch may stop and start this unit when its definition has
 changed.</p>
-<p>True for almost everything: a changed unit is one whose new definition is
-not what is running, and the point of a switch is to make the machine
-match the generation. Set false where applying the change costs more than
-leaving it pending, and the new definition then takes effect the next
-time the unit starts for any other reason.</p>
-<p>What that is for is a unit whose restart destroys something the user did
-not ask to lose. A display manager is the case: restarting it ends every
-session on the machine, so a switch which touched it would log the user
-out - and if the switch is being run <em>from</em> one of those sessions, it
-takes the rest of the switch with it. That is not hypothetical; it is how
-a generation comes to be activated and never recorded, because the tool
-driving it was killed between the two halves.</p>
-<p>Unrelated to being added or removed. A unit that is genuinely new is
-still started and one that is gone is still stopped - this says only that
-<em>changing</em> it is not reason enough to interrupt it.</p>
+<p>Set to <code>false</code> for units whose restart would end user sessions, such as a
+display manager. The change then applies the next time the unit starts.
+New units are still started and removed ones still stopped.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
@@ -38819,13 +38457,11 @@ still started and one that is gone is still stopped - this says only that
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>How long, in seconds, this unit may take to become ready before it is
-considered failed. <code>null</code> is no bound at all, on every implementation -
-including the ones with a default of their own, which is overridden.</p>
+  <div class="option-description"><html><head></head><body><p>Seconds this unit may take to become ready before it is considered
+failed. <code>null</code> means no limit, on every implementation.</p>
 <p>For a service, subject to
-<a class="option-reference" href="options.html#option-providers.services.supportedFeatures.startTimeout"><code class="nixos-option">providers.services.supportedFeatures.startTimeout</code></a>. For a
-oneshot it is enforced by the unit itself - its command is run under
-<code>timeout</code> - so it holds on every implementation.</p>
+<a class="option-reference" href="options.html#option-providers.services.supportedFeatures.startTimeout"><code class="nixos-option">providers.services.supportedFeatures.startTimeout</code></a>. A oneshot's
+command is run under <code>timeout</code>, so it holds on every implementation.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>null or (unsigned integer, meaning &gt;=0)</code></dd>
@@ -38842,13 +38478,11 @@ oneshot it is enforced by the unit itself - its command is run under
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>How long, in seconds, this unit is given to exit after being asked to
-stop, before it is killed outright. Subject to
+  <div class="option-description"><html><head></head><body><p>Seconds this unit is given to exit after being asked to stop, before it
+is killed. Subject to
 <a class="option-reference" href="options.html#option-providers.services.supportedFeatures.stopTimeout"><code class="nixos-option">providers.services.supportedFeatures.stopTimeout</code></a>.</p>
-<p>Implementation defaults are chosen for units which exit promptly and are
-usually only a few seconds. Anything which flushes state on the way out -
-a database especially - should say so here rather than be killed
-mid-write.</p>
+<p>Implementation defaults are a few seconds. Set this for units that flush
+state on exit, such as databases.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>null or (unsigned integer, meaning &gt;=0)</code></dd>
@@ -38867,17 +38501,7 @@ mid-write.</p>
   </h3>
   <div class="option-description"><html><head></head><body><p>Whether this unit's command opens a terminal itself and makes it its
 standard input, output and error - a getty, or a greeter run through one.
-An implementation must then leave the unit's output alone rather than
-capture it.</p>
-<p>Capturing is not merely pointless for such a program, it is harmful.
-finit's <code>log</code> forks a logger as a child of the unit's own process; the
-getty points its output at the terminal, the logger exits, and the unit is
-left holding a child it never made. <code>login</code> is then exec'd into that
-process, forks the shell, and waits for <em>any</em> child - reaping the logger
-instead, concluding the session is over, and exiting, at which point the
-kernel hangs up the shell before it has run a line. Every login on the
-machine returns straight to the prompt with nothing printed.
-tests/getty-login.nix pins it.</p>
+The implementation then does not capture its output.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
@@ -38894,13 +38518,9 @@ tests/getty-login.nix pins it.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>A command run once, on the way down, after every other unit has
-stopped.</p>
-<p>Not a process anything supervises: the shutdown units are lowered into
-a single script, in the order their <code class="nixos-option">requires</code> give, and the
-implementation runs that script at the one point it reliably reaches
-on the way down. So <code>requires</code> here means "after these, in that
-script", and may name only other shutdown units.</p>
+  <div class="option-description"><html><head></head><body><p>A command run once at shutdown, after every other unit has stopped.</p>
+<p>Shutdown units run as one script, ordered by <code class="nixos-option">requires</code>, which
+may name only other shutdown units.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>submodule</code></dd>
@@ -38947,10 +38567,8 @@ script", and may name only other shutdown units.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Whether to boot runit as PID 1, through <code>runit-init</code>, supervising with <code>runsvdir</code>.</p>
-<p>Enabling it points <a class="option-reference" href="options.html#option-providers.services.backend"><code class="nixos-option">providers.services.backend</code></a> at <code>runit</code>, which is what
-actually selects an implementation - so this is a default, and a machine naming a
-backend directly still wins.</p>
+  <div class="option-description"><html><head></head><body><p>Whether to boot runit as PID 1, through <code>runit-init</code>, supervising with <code>runsvdir</code>. Sets
+<a class="option-reference" href="options.html#option-providers.services.backend"><code class="nixos-option">providers.services.backend</code></a> to <code>runit</code> by default.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
@@ -38969,12 +38587,9 @@ backend directly still wins.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Whether a <code>runsvdir</code> started by each user's session supervises that user's units.</p>
-<p>Enabling it points <a class="option-reference" href="options.html#option-providers.services.user.backend"><code class="nixos-option">providers.services.user.backend</code></a> at <code>runit</code>, which is what
-actually selects an implementation for that scope - so this is a default, and a machine
-naming a backend directly still wins.</p>
-<p>Independent of <a class="option-reference" href="options.html#option-runit.enable"><code class="nixos-option">runit.enable</code></a>. With no <a class="option-reference" href="options.html#option-providers.services.users"><code class="nixos-option">providers.services.users</code></a>
-declared it names an implementation for a scope with nothing in it, which is inert.</p>
+  <div class="option-description"><html><head></head><body><p>Whether a <code>runsvdir</code> started by each user's session supervises that user's units. Sets
+<a class="option-reference" href="options.html#option-providers.services.user.backend"><code class="nixos-option">providers.services.user.backend</code></a> to <code>runit</code> by default.</p>
+<p>Works with any PID 1, independent of <a class="option-reference" href="options.html#option-runit.enable"><code class="nixos-option">runit.enable</code></a>.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
@@ -38993,10 +38608,8 @@ declared it names an implementation for a scope with nothing in it, which is ine
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Whether to boot s6 as PID 1, through <code>s6-linux-init</code>, supervising with <code>s6-rc</code>.</p>
-<p>Enabling it points <a class="option-reference" href="options.html#option-providers.services.backend"><code class="nixos-option">providers.services.backend</code></a> at <code>s6-rc</code>, which is what
-actually selects an implementation - so this is a default, and a machine naming a
-backend directly still wins.</p>
+  <div class="option-description"><html><head></head><body><p>Whether to boot s6 as PID 1, through <code>s6-linux-init</code>, supervising with <code>s6-rc</code>. Sets
+<a class="option-reference" href="options.html#option-providers.services.backend"><code class="nixos-option">providers.services.backend</code></a> to <code>s6-rc</code> by default.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
@@ -39015,13 +38628,9 @@ backend directly still wins.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Whether an <code>s6-svscan</code> started by each user's session supervises that user's units,
-with <code>s6-rc</code> bringing them up against it.</p>
-<p>Enabling it points <a class="option-reference" href="options.html#option-providers.services.user.backend"><code class="nixos-option">providers.services.user.backend</code></a> at <code>s6-rc</code>, which is what
-actually selects an implementation for that scope - so this is a default, and a machine
-naming a backend directly still wins.</p>
-<p>Independent of <a class="option-reference" href="options.html#option-s6-rc.enable"><code class="nixos-option">s6-rc.enable</code></a>. With no <a class="option-reference" href="options.html#option-providers.services.users"><code class="nixos-option">providers.services.users</code></a>
-declared it names an implementation for a scope with nothing in it, which is inert.</p>
+  <div class="option-description"><html><head></head><body><p>Whether an <code>s6-svscan</code> started by each user's session supervises that user's units. Sets
+<a class="option-reference" href="options.html#option-providers.services.user.backend"><code class="nixos-option">providers.services.user.backend</code></a> to <code>s6-rc</code> by default.</p>
+<p>Works with any PID 1, independent of <a class="option-reference" href="options.html#option-s6-rc.enable"><code class="nixos-option">s6-rc.enable</code></a>.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
@@ -48694,10 +48303,8 @@ the kernel over lower-priority swap devices.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Whether to boot sinit as PID 1, with the supervision this module builds on top of it.</p>
-<p>Enabling it points <a class="option-reference" href="options.html#option-providers.services.backend"><code class="nixos-option">providers.services.backend</code></a> at <code>sinit</code>, which is what
-actually selects an implementation - so this is a default, and a machine naming a
-backend directly still wins.</p>
+  <div class="option-description"><html><head></head><body><p>Whether to boot sinit as PID 1, supervised by finix-rc. Sets
+<a class="option-reference" href="options.html#option-providers.services.backend"><code class="nixos-option">providers.services.backend</code></a> to <code>sinit</code> by default.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
@@ -49107,15 +48714,10 @@ The switch can be manually forced on the command line if required.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Whether to boot systemd as PID 1, supervising this configuration's
-<code class="nixos-option">providers.services</code> units.</p>
-<p>It supervises those and nothing else. finix keeps eudev, elogind, dbus, the syslog
-daemon and the tmpfiles provider, and systemd's own versions of each are not installed -
-so this is the narrower of the two ways to run systemd here, and the one which leaves
-the rest of finix alone.</p>
-<p>Enabling it points <a class="option-reference" href="options.html#option-providers.services.backend"><code class="nixos-option">providers.services.backend</code></a> at <code>systemd</code>, which is what
-actually selects an implementation - so this is a default, and a machine naming a
-backend directly still wins.</p>
+  <div class="option-description"><html><head></head><body><p>Whether to boot systemd as PID 1, supervising <code class="nixos-option">providers.services</code> units.</p>
+<p>Only those units: finix keeps its own device manager, elogind, dbus, logger and
+tmpfiles.</p>
+<p>Sets <a class="option-reference" href="options.html#option-providers.services.backend"><code class="nixos-option">providers.services.backend</code></a> to <code>systemd</code> by default.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
@@ -49134,11 +48736,7 @@ backend directly still wins.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>The systemd to boot, and to drive with <code>systemctl</code>.</p>
-<p>Only some of its binaries are installed - see the comment on
-<a class="option-reference" href="options.html#option-environment.systemPackages"><code class="nixos-option">environment.systemPackages</code></a> in this module. The package as a whole would
-collide with eudev's <code>udevadm</code>, elogind's <code>loginctl</code> and the <code>systemd-tmpfiles</code> shim
-<code>nixos-compat</code> installs.</p>
+  <div class="option-description"><html><head></head><body><p>The systemd package. Only <code>systemctl</code> and some inspection tools are installed from it.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>package</code></dd>
@@ -49155,14 +48753,10 @@ collide with eudev's <code>udevadm</code>, elogind's <code>loginctl</code> and t
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>What <code>StandardOutput=</code> and <code>StandardError=</code> a generated unit gets.</p>
-<p><code>kmsg</code> rather than systemd's own default of <code>journal</code>, because this backend runs no
-journald: a unit's output would be handed to a socket which does not exist and
-discarded. The kernel ring buffer is where finix's shutdown sequence already reports
-itself, and <code>dmesg</code> reads it back.</p>
-<p>The cost is the kernel's <code>printk</code> rate limit, which a chatty daemon will reach. Set
-<code>null</code> to discard output on a machine where that matters more, or any other value
-<span class="manpage-reference">systemd.exec(5)</span> accepts.</p>
+  <div class="option-description"><html><head></head><body><p><code>StandardOutput=</code> and <code>StandardError=</code> for generated units.</p>
+<p>Defaults to <code>kmsg</code> (read with <code>dmesg</code>), since there is no journald. Output is subject
+to the kernel's rate limit. Any value <span class="manpage-reference">systemd.exec(5)</span> accepts works,
+e.g. <code>null</code> to discard.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>string</code></dd>
@@ -49182,15 +48776,8 @@ itself, and <code>dmesg</code> reads it back.</p>
     <span class="copy-feedback">Link copied!</span>
   </h3>
   <div class="option-description"><html><head></head><body><p>Whether a <code>systemd --user</code>, started by each user's session, supervises that user's
-units.</p>
-<p>Enabling it points <a class="option-reference" href="options.html#option-providers.services.user.backend"><code class="nixos-option">providers.services.user.backend</code></a> at <code>systemd</code>, which is
-what actually selects an implementation for that scope - so this is a default, and a
-machine naming a backend directly still wins.</p>
-<p>Requires <a class="option-reference" href="options.html#option-systemd.enable"><code class="nixos-option">systemd.enable</code></a>, because this module arranges the user scope out of
-pid 1 systemd - the <code>/run/systemd/system</code> marker <code>systemd --user</code> looks for, and the
-delegated cgroup its manager unit is given - and <a class="option-reference" href="options.html#option-services.polkit.enable"><code class="nixos-option">services.polkit.enable</code></a>,
-because that manager is a system unit their session has to ask pid 1 to start. Both are
-asserted; see the messages there for what each would take to lift.</p>
+units. Sets <a class="option-reference" href="options.html#option-providers.services.user.backend"><code class="nixos-option">providers.services.user.backend</code></a> to <code>systemd</code> by default.</p>
+<p>Requires <a class="option-reference" href="options.html#option-systemd.enable"><code class="nixos-option">systemd.enable</code></a> and <a class="option-reference" href="options.html#option-services.polkit.enable"><code class="nixos-option">services.polkit.enable</code></a>.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>

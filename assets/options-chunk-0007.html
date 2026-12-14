@@ -928,10 +928,8 @@ evaluated against. Needed only when <a class="option-reference" href="options.ht
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Whether to boot nxinit as PID 1, with the supervision this module builds on top of it.</p>
-<p>Enabling it points <a class="option-reference" href="options.html#option-providers.services.backend"><code class="nixos-option">providers.services.backend</code></a> at <code>nxinit</code>, which is what
-actually selects an implementation - so this is a default, and a machine naming a
-backend directly still wins.</p>
+  <div class="option-description"><html><head></head><body><p>Whether to boot nxinit as PID 1, supervised by finix-rc. Sets
+<a class="option-reference" href="options.html#option-providers.services.backend"><code class="nixos-option">providers.services.backend</code></a> to <code>nxinit</code> by default.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
@@ -950,10 +948,8 @@ backend directly still wins.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Whether to boot OpenRC, through <code>openrc-init</code> as PID 1.</p>
-<p>Enabling it points <a class="option-reference" href="options.html#option-providers.services.backend"><code class="nixos-option">providers.services.backend</code></a> at <code>openrc</code>, which is what
-actually selects an implementation - so this is a default, and a machine naming a
-backend directly still wins.</p>
+  <div class="option-description"><html><head></head><body><p>Whether to boot OpenRC, through <code>openrc-init</code> as PID 1. Sets
+<a class="option-reference" href="options.html#option-providers.services.backend"><code class="nixos-option">providers.services.backend</code></a> to <code>openrc</code> by default.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>

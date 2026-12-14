@@ -17114,16 +17114,12 @@ unique namespace for your extensions.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Groups of names which refer to the same block device.</p>
-<p>A machine names its root however it likes - <code>/dev/disk/by-uuid/...</code> is what a NixOS
-hardware scan writes, and what most configurations carry. With no initrd the kernel is
-handed the root as <code>PARTUUID=</code> and nothing else, so a group which includes the
-partition's <code>/dev/disk/by-partuuid/...</code> link lets the root be written any other way.</p>
-<p>Each element is one device under all of its names, written by hand from <code>lsblk -o NAME,PATH,PARTUUID,UUID</code>. A group with no partuuid in it resolves nothing - which rules
-out nixos-facter's <code>unix_device_names</code>, since those name whole disks.</p>
-<p>Only consulted when there is no initrd and the root is named as something the kernel
-cannot resolve. A machine with an initrd resolves its own root in stage 1, as it always
-has.</p>
+  <div class="option-description"><html><head></head><body><p>Groups of names for the same block device, e.g. from
+<code>lsblk -o NAME,PATH,PARTUUID,UUID</code>.</p>
+<p>Without an initrd the kernel needs the root as <code>PARTUUID=</code>. If the root is named another
+way, such as <code>/dev/disk/by-uuid/...</code>, a group containing its <code>/dev/disk/by-partuuid/...</code>
+name resolves it. Groups without a partuuid resolve nothing.</p>
+<p>Only used without an initrd.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>list of list of string</code></dd>

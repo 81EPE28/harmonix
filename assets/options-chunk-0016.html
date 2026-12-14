@@ -1702,10 +1702,8 @@ the kernel over lower-priority swap devices.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Whether to boot sinit as PID 1, with the supervision this module builds on top of it.</p>
-<p>Enabling it points <a class="option-reference" href="options.html#option-providers.services.backend"><code class="nixos-option">providers.services.backend</code></a> at <code>sinit</code>, which is what
-actually selects an implementation - so this is a default, and a machine naming a
-backend directly still wins.</p>
+  <div class="option-description"><html><head></head><body><p>Whether to boot sinit as PID 1, supervised by finix-rc. Sets
+<a class="option-reference" href="options.html#option-providers.services.backend"><code class="nixos-option">providers.services.backend</code></a> to <code>sinit</code> by default.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
