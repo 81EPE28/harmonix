@@ -80,8 +80,7 @@ in
       pkgs.kmod
     ];
 
-    # a contract unit rather than a finit task: which modules a machine loads at boot is not
-    # finit's business, and written as a stanza they were loaded on finit and on nothing else
+    # a contract unit, so it runs on any init
     # TODO: can this be converted to a `finit.run` stanza to run in runlevel S? is that early enough?
     system.activation.scripts.modprobe = ''
       # Allow the kernel to find our wrapped modprobe (which searches

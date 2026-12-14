@@ -198,9 +198,5 @@ in
         ) cfg.iface;
       in
       lib.concatStringsSep "\n\n" (lib.optional (cfg.auto != [ ]) autoSection ++ ifaceBlocks);
-
-    # `post` was finit's own notion of a stop action on a task. The contract has a side of the
-    # graph for exactly this: a unit attached to the latch runs on the way down, and nowhere
-    # else, on every implementation.
   };
 }

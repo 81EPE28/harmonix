@@ -69,8 +69,7 @@ in
     ]
     ++ lib.optionals cfg.xwayland.enable [ pkgs.xwayland ];
 
-    # the contract's rule rather than finit's, so the X socket directory exists on every
-    # implementation and not only the one which reads tmpfiles.d(5)
+    # a contract rule, so the X socket directory exists on any init
     providers.services.tmpfiles.rules = lib.optionals cfg.xwayland.enable [
       {
         path = "/tmp/.X11-unix";

@@ -30,14 +30,10 @@ in
   config = lib.mkIf cfg.enable {
     environment.systemPackages = [ cfg.package ];
 
-    # The gid is fixed rather than allocated: 1Password checks that its own
-    # group is numbered above 1000 and refuses to run otherwise, so this is one
-    # of the few groups whose number is part of what it is.
+    # fixed gid: 1Password refuses to run if its group is not above 1000
     users.groups.onepassword-cli.gid = config.ids.gids.onepassword-cli;
 
-    # setgid, not setuid. `op` proves to the desktop app that its caller is the
-    # binary the system installed, and group membership is what it checks - so it
-    # needs the group and nothing more. Root would be strictly more than the job.
+    # setgid, not setuid: `op` proves to the app it is the installed binary by its group
     security.wrappers.op = {
       source = "${cfg.package}/bin/op";
       owner = "root";

@@ -55,10 +55,7 @@ in
 
     users.groups.wireshark = { };
 
-    # dumpcap is the part that opens the interface, so it is the part that
-    # carries the capabilities: cap_net_raw to open a capture socket and
-    # cap_net_admin to put the interface into promiscuous mode. `+eip` rather
-    # than setuid root, so the process holds those two and nothing else.
+    # dumpcap opens interfaces, so it gets cap_net_raw and cap_net_admin rather than setuid root
     security.wrappers.dumpcap = lib.mkIf cfg.dumpcap.enable {
       source = "${cfg.package}/bin/dumpcap";
       capabilities = "cap_net_raw,cap_net_admin+eip";

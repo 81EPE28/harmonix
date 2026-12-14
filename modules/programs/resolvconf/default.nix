@@ -7,16 +7,8 @@
 let
   cfg = config.programs.resolvconf;
 
-  # what openresolv calls when a subscriber has to pick up new nameservers.
-  #
-  # `$1` is a daemon's name, and what it needs is to reread resolv.conf - which is precisely
-  # what that unit's `reload` says, in the module author's own words. So this dispatches to the
-  # reload commands which already exist rather than asking an init to restart the thing:
-  # `initctl restart $1`, which is what this was, went through finit and dropped the process to
-  # do something the daemon would have done in place.
-  #
-  # A subscriber with no reload declared is one where rereading is not something it can be
-  # asked to do, and that is worth saying out loud rather than papering over with a restart.
+  # Called by openresolv when a subscriber must reread resolv.conf. Runs the daemon's `reload`
+  # command; a daemon without one is reported, not restarted.
   reloadable = lib.filterAttrs (
     _: unit: unit.type ? service && unit.type.service.reload != null
   ) config.providers.services.units;

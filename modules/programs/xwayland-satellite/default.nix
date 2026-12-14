@@ -32,12 +32,7 @@ in
   config = lib.mkIf cfg.enable {
     environment.systemPackages = [ cfg.package ];
 
-    # `D!` was create-and-empty-at-boot, which is two rules here: the sockets a previous boot
-    # left behind are removed, and the directory is then created with the mode it needs. The
-    # `z` rules which followed each `D!` only reasserted that mode, so they are gone with it.
-    #
-    # These rules run once, from `tmpfiles-setup`, which is what the `!` in `D!` and `r!` asked
-    # for - there is no periodic cleaner here to tell "boot only".
+    # Run once at boot by `tmpfiles-setup`: remove leftover sockets, then create the directory.
 
   };
 }

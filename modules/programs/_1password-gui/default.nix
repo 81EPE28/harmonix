@@ -50,9 +50,7 @@ in
     # numbered above 1000.
     users.groups.onepassword.gid = config.ids.gids.onepassword;
 
-    # The browser-integration helper, which the browser extension talks to over a
-    # unix socket. setgid so it can prove which side of that socket it is; not
-    # setuid, which it has no use for.
+    # the browser-integration helper: setgid, so it can prove its identity over its socket
     security.wrappers."1Password-BrowserSupport" = {
       source = "${cfg.package}/share/1password/1Password-BrowserSupport";
       owner = "root";

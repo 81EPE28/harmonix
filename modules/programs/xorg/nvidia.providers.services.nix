@@ -1,8 +1,4 @@
-# the nvidia sideband directory, as a providers.services rule
-#
-# Separated from the module's own options and configuration so that what it asks of the
-# contract is in one place, the same way a module implementing a `providers.*` contract keeps
-# its implementation in a file named for it.
+# The nvidia sideband directory, as a providers.services rule.
 {
   config,
   pkgs,

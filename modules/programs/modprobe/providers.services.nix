@@ -1,8 +1,4 @@
-# how programs.modprobe runs, as providers.services units
-#
-# Separated from the module's own options and configuration so that what this module asks of
-# the service contract is in one place, the same way a module implementing a `providers.*`
-# contract keeps its implementation in a file named for it.
+# How programs.modprobe runs, as providers.services units.
 {
   config,
   pkgs,
@@ -17,13 +13,9 @@ in
     providers.services.units.modprobe = {
       description = "load the configured kernel modules";
 
-      # requires nothing, so it starts with the boot. A daemon wanting a driver loaded names this
-      # unit, and a device appearing is the device manager's - `devices-settled`.
+      # no requires; daemons that need a driver require this
 
-      # one at a time, and a module which will not load is reported rather than fatal. As a
-      # finit task nothing waited on this, so a missing module was a line in the log; as a
-      # unit whatever requires it waits for it, and `modprobe -a`
-      # returning non-zero for one absent module would hold the entire boot.
+      # one at a time; a module that will not load is reported, not fatal
       type.oneshot.command = pkgs.writeShellScript "load-kernel-modules" ''
         for module in ${lib.escapeShellArgs config.boot.kernelModules}; do
           ${lib.getExe' pkgs.kmod "modprobe"} -b "$module" ||

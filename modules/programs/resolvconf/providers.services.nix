@@ -1,8 +1,4 @@
-# how programs.resolvconf runs, as providers.services units
-#
-# Separated from the module's own options and configuration so that what this module asks of
-# the service contract is in one place, the same way a module implementing a `providers.*`
-# contract keeps its implementation in a file named for it.
+# How programs.resolvconf runs, as providers.services units.
 {
   config,
   pkgs,
@@ -17,10 +13,8 @@ in
     providers.services.units.resolvconf = {
       description = "update resolv.conf from the interface records";
 
-      # early, and before anything which resolves a name: the records are written by whatever
-      # configured the interface, and this is what turns them into /etc/resolv.conf
-      #
-      # `tmpfiles-setup`, because what it writes is under /run
+      # before anything resolves names: turns the interface configurators' records into
+      # /etc/resolv.conf (under /run, hence `tmpfiles-setup`)
       requires = [ "tmpfiles-setup" ];
 
       type.oneshot.command = "${lib.getExe cfg.package} -u";

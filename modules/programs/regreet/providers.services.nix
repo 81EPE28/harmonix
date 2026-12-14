@@ -1,8 +1,4 @@
-# how programs.regreet runs, as providers.services units
-#
-# Separated from the module's own options and configuration so that what this module asks of
-# the service contract is in one place, the same way a module implementing a `providers.*`
-# contract keeps its implementation in a file named for it.
+# How programs.regreet runs, as providers.services units.
 {
   config,
   pkgs,
@@ -14,6 +10,7 @@ let
 in
 {
   config = lib.mkIf cfg.enable {
+    # regreet reads the user list from accounts-daemon over the bus
     providers.services.units.greetd.requires = [ "accounts-daemon" ];
 
     providers.services.tmpfiles.rules =

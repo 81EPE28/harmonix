@@ -1,8 +1,4 @@
-# how programs.cosmic-greeter runs, as providers.services units
-#
-# Separated from the module's own options and configuration so that what this module asks of
-# the service contract is in one place, the same way a module implementing a `providers.*`
-# contract keeps its implementation in a file named for it.
+# How programs.cosmic-greeter runs, as providers.services units.
 {
   config,
   pkgs,
@@ -17,24 +13,19 @@ in
     providers.services.units.cosmic-greeter-daemon = {
       description = "COSMIC greeter D-Bus daemon";
 
-      # the bus, by name: the daemon is one of its clients and does nothing useful before it
-      # answers. `service/dbus/ready` was the finit spelling of the same thing.
+      # the bus: the daemon is a client of it
       requires = [ "dbus" ];
 
       type.service = {
         command = lib.getExe' cfg.package "cosmic-greeter-daemon";
 
-        # `notify = "none"` in the stanza this replaces, which is finit's way of saying the
-        # daemon tells it nothing - so the moment it is running is all anyone knows. That is
-        # `fork` here, and it is what every implementation can observe.
+        # `fork`: the daemon does not report readiness
         readiness = [ "fork" ];
       };
     };
 
-    # greetd waits for the greeter's own daemon. These were `finit.services.greetd.conditions`,
-    # which reached finit alone - on any other implementation greetd started whenever it liked,
-    # and a greeter with no bus daemon behind it is a login prompt which cannot log anybody in.
-    # The seat and session managers it also waits for are named by greetd's own unit.
+    # greetd waits for the greeter's daemon (greetd's own unit names the seat and session
+    # managers)
     providers.services.units.greetd.requires = [
       "accounts-daemon"
       "cosmic-greeter-daemon"

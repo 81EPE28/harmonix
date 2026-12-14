@@ -127,9 +127,6 @@ in
       };
     };
 
-    # regreet reads the user list over the bus, so the greeter it configures has to wait for
-    # the daemon which answers that - an edge added to greetd's own unit rather than declared
-    # there, because it is this greeter which needs it and not greetd
     programs.regreet.settings = {
       commands =
         lib.optionalAttrs config.services.seatd.enable {
