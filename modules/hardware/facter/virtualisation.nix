@@ -1,11 +1,5 @@
-# What the report says about the machine being a guest, and what follows from it.
-#
-# Two thirds of nixos' version ports directly: the kvm module for the host cpu, and the
-# virtio drivers a qemu guest needs in its initrd. The last third does not - `virtualbox`
-# and `hyperv` guest integrations and `hardware.parallels` are nixos module trees with no
-# counterpart here, so a guest on one of those gets its kernel modules and nothing else.
-# Named here rather than silently absent, since the difference is visible: no guest agent,
-# no clipboard or resizing.
+# Guest detection: kvm and virtio modules. nixos' virtualbox, hyperv and parallels guest
+# integrations have no counterpart here, so those guests get kernel modules only.
 {
   lib,
   config,

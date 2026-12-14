@@ -105,9 +105,7 @@ in
       }
     ];
 
-    # `L+` was "make the symlink, replacing whatever is there", which is what a symlink rule
-    # does here - `ln -sfn`, so a generation switch repoints it rather than failing on the
-    # link the last one left
+    # symlink rules use `ln -sfn`, so a switch repoints them
     hardware.graphics.package = lib.mkDefault pkgs.mesa;
     hardware.graphics.package32 = lib.mkDefault pkgs.pkgsi686Linux.mesa;
   };

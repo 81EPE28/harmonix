@@ -7,8 +7,7 @@
       defaultText = "hardware dependent";
     };
 
-  # nixos spells this `hardware.bluetooth.enable`; here the daemon is a service like any
-  # other and the option sits under `services`. Same bluez, same enable, different path.
+  # nixos' `hardware.bluetooth.enable` is `services.bluetooth.enable` here
   config.services.bluetooth.enable = lib.mkIf config.hardware.facter.detected.bluetooth.enable (
     lib.mkDefault true
   );

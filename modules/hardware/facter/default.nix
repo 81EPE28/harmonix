@@ -1,11 +1,7 @@
-# nixos-facter: a hardware report, turned into the handful of settings it implies.
+# nixos-facter: a hardware report, turned into the settings it implies. Imported explicitly;
+# setting `reportPath` enables it.
 #
-# Imported explicitly rather than loaded by default, so `hardware.facter.*` exists only on a
-# machine which has a report to hand it. `reportPath` is enough to arm it - `enable` follows
-# from the report being non-empty.
-#
-# Ported from nixos. What arrives is the subset which writes into options this module tree
-# actually has:
+# Ported from nixos, for the options this tree has:
 #
 #   disk, keyboard        initrd kernel modules for the root disk and the keyboard
 #   graphics              the gpu's modules, and hardware.graphics
@@ -16,7 +12,7 @@
 #   virtualisation        kvm and virtio modules; guest additions are warned about, not set
 #   system                nixpkgs.hostPlatform
 #
-# Four of nixos' files are not here, each because everything it writes is absent:
+# Not ported, as the options they set do not exist here:
 #
 #   boot.nix              only sets boot.loader.grub.efiSupport, and there is no grub module
 #   networking/           networking.useDHCP and networking.interfaces, which do not exist -
@@ -32,17 +28,10 @@
 }:
 {
   imports = [
-    # firmware.nix writes `hardware.enableRedistributableFirmware`, which lives here. Brought
-    # along rather than left to the importer: facter on its own would otherwise be a config
-    # which does not evaluate.
+    # declares `hardware.enableRedistributableFirmware`, which firmware.nix sets
     ../all-firmware.nix
 
-    # The two service modules whose `enable` the submodules below write to. Declaring an
-    # option is what makes writing to it legal, and each is still gated on its own enable -
-    # so importing them costs a machine whose report names neither device nothing at all.
-    #
-    # nixos has both of these in its default module list, which is why its version of facter
-    # can write to them without saying anything. Here nothing is loaded unasked.
+    # Service modules the submodules below enable. Each is still gated on its own `enable`.
     modules.bluetooth
     modules.fprintd
 

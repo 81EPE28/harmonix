@@ -1,8 +1,4 @@
-# how the console is set up, as providers.services units
-#
-# Separated from the module's own options and configuration so that what it asks of the
-# contract is in one place, the same way a module implementing a `providers.*` contract keeps
-# its implementation in a file named for it.
+# How the console is set up, as providers.services units.
 {
   config,
   pkgs,
@@ -12,7 +8,7 @@
 let
   cfg = config.hardware.console;
 
-  # the font and colour commands, restated here beside the unit which runs them
+  # the font and colour commands
   fontEnv = pkgs.buildEnv {
     name = "console-fonts";
     paths = [ pkgs.kbd ] ++ cfg.packages;
@@ -48,16 +44,10 @@ in
     providers.services.units.loadkmap = {
       description = "load console keymap";
 
-      # `conditions = "dev/console"` was finit waiting for the device node, and this replaced it
-      # with an early tier - on the reasoning that the device manager puts /dev/console there. It
-      # does not: /dev/console is devtmpfs, which the kernel populates and the init mounts before
-      # any unit runs. So there is nothing here to wait for at all, and naming a device
-      # manager would be naming something this has never needed.
+      # no requires: /dev/console is on devtmpfs, mounted before any unit runs
       requires = [ ];
 
-      # reported rather than fatal, like the finit task this was: nothing waited on a task, but
-      # a failed oneshot holds whatever requires it, and a console which will not take a keymap
-      # is not a reason to stop booting - it is a reason to say so and carry on with us.
+      # not fatal: a keymap the console rejects is reported, not a reason to stop booting
       type.oneshot.command = pkgs.writeShellScript "loadkmap" ''
         ${pkgs.busybox}/bin/loadkmap < ${cfg.binaryKeyMap} ||
           echo "loadkmap: could not load the console keymap; continuing" >&2
@@ -71,12 +61,10 @@ in
       {
         description = "turn vesa screen blanking ${value}";
 
-        # after the logger, where there is one, so what this says is somewhere
+        # after the logger, where there is one
         requires = config.providers.services.lib.present [ "syslogd" ];
 
-        # plenty of consoles have no VESA blanking to turn ${value}, and on those setvesablank
-        # fails. That was a line in the log when this was a finit task; as a unit it would hold
-        # whatever required it, which is a heavy price for a screensaver.
+        # not fatal: many consoles have no VESA blanking
         type.oneshot.command = pkgs.writeShellScript "setvesablank" ''
           ${pkgs.kbd}/bin/setvesablank ${value} ||
             echo "setvesablank: this console does not support blanking; continuing" >&2
@@ -86,13 +74,10 @@ in
     providers.services.units.console-setup = lib.mkIf (cfg.font != null || cfg.colors != [ ]) {
       description = "set console font and colors";
 
-      # `runlevels = "S"` with a condition on syslogd: after the logger, where there is one, so
-      # what this says is somewhere
+      # after the logger, where there is one
       requires = config.providers.services.lib.present [ "syslogd" ];
 
-      # a font this console will not take is not a reason to stop booting - and as a unit it
-      # would hold whatever required it. Same bargain as
-      # setvesablank and loadkmap beside it.
+      # not fatal: a font the console rejects is reported, not a reason to stop booting
       type.oneshot.command = pkgs.writeShellScript "console-setup" ''
         ${lib.optionalString (cfg.font != null) setfontCmd}
         ${colorsScript}

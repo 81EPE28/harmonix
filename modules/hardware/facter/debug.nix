@@ -1,10 +1,8 @@
-# `nvd diff` and `nix-diff` between this system and the same system with the report ignored,
-# so that what a hardware report is actually contributing can be read rather than guessed at.
+# `nvd diff` and `nix-diff` between this system and the same system without the report, to show
+# what the report contributes.
 #
-# One difference from nixos: there, `system.build.noFacter` is declared as an option. Here
-# `system.build` is a single option whose type is a submodule with a freeform
-# `lazyAttrsOf anything` (see `modules/system/nixos-compat.nix`), so a second declaration at
-# `system.build.noFacter` would collide with it. Assigning is enough - the freeform takes it.
+# Unlike nixos, `system.build.noFacter` is assigned, not declared: `system.build` is a freeform
+# option here (see modules/system/nixos-compat.nix).
 {
   lib,
   pkgs,
@@ -30,8 +28,7 @@
     };
   };
 
-  # facter is 'disabled' by forcing the report empty, with one exception: hostPlatform, which
-  # a second evaluation cannot do without.
+  # facter is disabled by emptying the report, except hostPlatform, which evaluation needs
   config.system.build.noFacter = extendModules {
     modules = [
       {

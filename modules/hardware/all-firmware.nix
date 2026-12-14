@@ -1,15 +1,6 @@
-# The firmware blobs a machine needs from linux-firmware and its friends.
-#
-# finix has `hardware.firmware`, a list of packages whose `/lib/firmware` is unioned and
-# handed to both the initrd and the running system. What it has not had is anything which
-# fills that list, so a machine whose drivers need blobs - every AMD or Intel GPU, most
-# wifi, a lot of bluetooth - had to name the packages itself or go without. Going without
-# is not a degraded mode: amdgpu without its microcode does not bind at all, so there is
-# no DRM device and nothing which wanted one works.
-#
-# Ported from nixos, whose spelling of this is what other module trees write into -
-# nixos-facter's `firmware.nix` among them. The renamed-option shims are left behind: they
-# forward option paths this module tree never had.
+# Firmware blobs from linux-firmware and others, for `hardware.firmware`. Without them some
+# drivers do not bind at all (amdgpu, most wifi). Ported from nixos, whose option names other
+# module trees (e.g. nixos-facter) set.
 {
   config,
   lib,

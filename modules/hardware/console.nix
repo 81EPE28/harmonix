@@ -161,9 +161,7 @@ in
       target = "/console-font";
     };
 
-    # the initrd stays finit's, and keeps the stanza; stage 2 is the contract's, so the same
-    # command becomes a unit there. Written as a stanza it loaded the keymap on finit and left
-    # every other init with a us layout whatever was configured.
+    # a finit stanza in the initrd; a contract unit in stage 2, for any init
     boot.initrd.finit.tasks.loadkmap = loadkmapTask;
 
     boot.initrd.fileSystemImportCommands = lib.mkIf (cfg.earlySetup && cfg.font != null) ''

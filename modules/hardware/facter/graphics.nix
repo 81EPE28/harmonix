@@ -26,8 +26,7 @@ in
     };
   };
 
-  # nixos' version forks here on `lib.version`, to write `hardware.opengl` on releases before
-  # 24.11. There is one spelling to write here, so there is no fork.
+  # one option name here, unlike nixos' `hardware.opengl` fork
   config = lib.mkIf (config.hardware.facter.enable && cfg.enable) {
     boot.initrd.kernelModules = config.hardware.facter.detected.boot.graphics.kernelModules;
     hardware.graphics.enable = lib.mkDefault true;

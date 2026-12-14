@@ -1,8 +1,4 @@
-# the driver symlinks, as providers.services rules
-#
-# Separated from the module's own options and configuration so that what it asks of the
-# contract is in one place, the same way a module implementing a `providers.*` contract keeps
-# its implementation in a file named for it.
+# The driver symlinks, as providers.services rules.
 {
   config,
   pkgs,
@@ -12,8 +8,7 @@
 let
   cfg = config.hardware.graphics;
 
-  # the driver trees the symlinks point at. Restated here rather than shared with graphics.nix:
-  # a `let` cannot cross a module boundary, and these are three lines each.
+  # the driver trees the symlinks point at (as in graphics.nix)
   driversEnv = pkgs.buildEnv {
     name = "graphics-drivers";
     paths = [ cfg.package ] ++ cfg.extraPackages;
