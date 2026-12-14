@@ -7,8 +7,7 @@
 let
   cfg = config.providers.services;
 
-  # the options on a kind which say how a switch treats the unit, or how long it is given,
-  # rather than what it runs.
+  # options about how a switch treats a unit, not what it runs
   lifecycle = [
     "terminal"
     "restartIfChanged"
@@ -17,13 +16,11 @@ let
     "stopTimeout"
   ];
 
-  # what makes a unit "the same unit, changed" rather than a different one. taken over the
-  # contract's own definition, so it means the same thing on every init system - a backend
-  # altering how it emits a unit does not by itself count as the unit having changed.
+  # A hash of the unit's contract definition. A switch restarts a unit when it changes. Backends
+  # store it with the unit so `list` can report it back.
   #
-  # the engine computes this for the incoming tree, and the backend carries it through into
-  # whatever configuration it writes so that `list` can hand it back. that way the engine
-  # compares two numbers it produced itself, and never needs to know how an init stores things.
+  # Changing what goes into the hash changes every fingerprint, and the next switch then
+  # restarts every unit.
   fingerprintOf =
     unit:
     let
@@ -33,13 +30,8 @@ let
     builtins.substring 0 16 (
       builtins.hashString "sha256" (
         builtins.toJSON {
-          # `type` carries the command and readiness of whichever kind this is, so it covers
-          # on its own what three separate fields used to.
-          #
-          # Less the lifecycle options, which live on the kind too but are hashed below in
-          # the shape they had when they were the unit's own - so that moving them changed no
-          # fingerprint, and the first switch across that move restarted nothing. `terminal`
-          # and `restartIfChanged` were never part of it, and are not now.
+          # Lifecycle options are hashed separately below, in their original shape.
+          # `terminal` and `restartIfChanged` are not hashed.
           type.${kind} = removeAttrs variant lifecycle;
 
           inherit (unit)
@@ -51,25 +43,15 @@ let
           stopTimeout = variant.stopTimeout or null;
           path = map toString unit.path;
 
-          # the files the unit reads and does not name. Everything else here is something
-          # the unit says about itself; this is the one thing it cannot, since a daemon
-          # reading /etc/foo.conf at a fixed path leaves no trace of that in its own
-          # definition. See the option for why that matters.
           reloadTriggers = map toString (variant.reloadTriggers or [ ]);
 
-          # what it waits for is part of what it is: the same command started after something
-          # else is a different unit
           inherit (unit) requires;
         }
       )
     );
 
-  # activation order is a topological sort: the post-order walk emits a unit only once
-  # everything it requires has been emitted, which is exactly the order they may be started in.
-  # cycles are refused by an assertion in the contract, so this cannot run away.
-  #
-  # there is deliberately no equivalent for deactivation. dependencies gate starting only, so
-  # nothing is ever waiting for anything else to stop, and units may be torn down in any order.
+  # Start order: a topological sort, each unit after everything it requires. Cycles are
+  # refused by an assertion. Stopping needs no order.
   order =
     let
       visit =
@@ -88,24 +70,18 @@ let
       out = [ ];
     } (lib.attrNames enabled)).out;
 
-  # the incoming tree, in the same shape `list` reports the running one
+  # the new units, in the format `list` uses
   incoming = pkgs.writeText "services-incoming" (
     lib.concatMapStringsSep "\n" (name: "${name}\t${fingerprintOf enabled.${name}}") order
   );
 
-  # the units a switch reconciles: the boot side, which is everything with a process. A shutdown
-  # unit is a step in a script run on the way down, so there is nothing running to compare it
-  # against and nothing a switch could start - it changes with the generation and that is all.
+  # shutdown units have no running process, so a switch ignores them
   enabled = (import ./shutdown.nix { inherit pkgs lib; }).bootSideOf cfg.units;
 
-  # the units which said they can re-read their own configuration, and the commands which make
-  # them do it. Two files rather than one, because the engine wants the names sorted for
-  # `comm` and the commands addressed by name.
+  # units with a `reload` command
   reloadable = lib.filterAttrs (_: u: (u.type.service.reload or null) != null) enabled;
 
-  # units a switch may not interrupt just because their definition changed. See the option: a
-  # display manager restarting is every session on the machine ending, including the one the
-  # switch is being run from.
+  # units with `restartIfChanged = false`
   pinned = lib.filterAttrs (
     _: u: !(u.type.${lib.head (lib.attrNames u.type)}.restartIfChanged or true)
   ) enabled;
@@ -137,11 +113,8 @@ let
     name = "providers-services-switch";
     runtimeInputs = [ pkgs.coreutils ];
     text = ''
-      # reconcile the running system against the incoming one.
-      #
-      # the provider supplies three things and no more: `list`, reporting what is running in a
-      # form comparable with the incoming tree, and `activate` / `deactivate`, each taking unit
-      # names on stdin. everything below is the same for every init system.
+      # Reconcile the running units with the new ones, using the backend's `list`, `activate`
+      # and `deactivate`.
 
       incoming=${incoming}
       work=$(mktemp -d)
@@ -150,45 +123,29 @@ let
       sort "$incoming" > "$work/incoming"
       ${sw.list} | sort > "$work/current"
 
-      # a unit whose definition changed appears on both sides - its old name/fingerprint pair
-      # only in current, its new pair only in incoming.
+      # a changed unit appears in both: old fingerprint in gone, new one in arrived
       comm -13 "$work/incoming" "$work/current" | cut -f1 | sort > "$work/gone"
       comm -23 "$work/incoming" "$work/current" | cut -f1 | sort > "$work/arrived"
 
-      # which of those are the same unit changed, rather than one removed and another added:
-      # the name is on both sides. Both sides are sorted on the way into their files rather
-      # than here - `<(sort ...)` is bash's, and this has to be a script any shell can run.
+      # changed units: in both. Inputs are pre-sorted files; `<(...)` is bash-only.
       comm -12 "$work/gone" "$work/arrived" > "$work/changed"
 
-      # a changed unit which says it can re-read its own configuration is reloaded rather than
-      # stopped and started. Whether that is enough is the unit's claim, not something which
-      # can be worked out from here - see the `reload` option.
+      # changed units with a reload command are reloaded, not restarted
       comm -12 "$work/changed" "${reloadableNames}" > "$work/reload"
 
-      # and the ones a switch may not interrupt. Intersected with `changed` rather than taken
-      # whole, because this is only ever about changing a unit: one that is genuinely new is
-      # still started below, and one that has gone is still stopped.
-      #
-      # Left out of both sets, so what runs keeps running with the definition it started from.
-      # Its recorded fingerprint stays the old one, which is what it should be - the change is
-      # pending, and the next switch will see it as pending again until the unit restarts for
-      # some reason of its own.
+      # Changed units with restartIfChanged = false are left running. Their change stays
+      # pending until they restart.
       comm -12 "$work/changed" "${pinnedNames}" > "$work/pinned"
 
-      # everything else moves the usual way. A reloaded unit is in neither list: it is not
-      # stopped, so it keeps its pid, which is the whole point of reloading it.
+      # the rest are stopped or started; reloaded units are in neither list
       comm -23 "$work/gone" "$work/reload" | comm -23 - "$work/pinned" > "$work/stop"
       comm -23 "$work/arrived" "$work/reload" | comm -23 - "$work/pinned" > "$work/start-set"
 
-      # `incoming` is in dependency order, so filtering it rather than the sorted set keeps
-      # activations ordered after whatever they require. done via a file rather than a pipe:
-      # grep may close its input early, and the resulting SIGPIPE would surface as a spurious
-      # error under `pipefail`.
+      # Filter `incoming` to keep dependency order. Via a file: grep closing a pipe early
+      # raises SIGPIPE under pipefail.
       cut -f1 "$incoming" > "$work/ordered"
       grep -xF -f "$work/start-set" "$work/ordered" > "$work/start" || true
 
-      # order is irrelevant on the way down: dependencies gate starting only, so nothing is
-      # ever waiting for another unit to stop
       if [ -s "$work/stop" ]; then
         echo "stopping: $(tr '\n' ' ' < "$work/stop")"
         ${sw.deactivate} < "$work/stop" || echo "  deactivation reported a failure" >&2
@@ -199,9 +156,7 @@ let
         ${sw.activate} < "$work/start" || echo "  activation reported a failure" >&2
       fi
 
-      # last, and not through the implementation: a reload is the unit's own command, run
-      # against a process which is already there. Nothing about it is the supervisor's
-      # business, which is why this needs no fourth operation from the backends.
+      # reloads run the unit's own command, not through the backend
       if [ -s "$work/reload" ]; then
         echo "reloading: $(tr '\n' ' ' < "$work/reload")"
         while read -r unit; do
@@ -219,16 +174,11 @@ in
       type = with lib.types; nullOr path;
       default = null;
       description = ''
-        A program printing every unit the implementation currently has active, one per line,
-        as a name and a fingerprint separated by a tab.
+        A program printing each active unit as `name<TAB>fingerprint`, one per line. The
+        fingerprint is the one from {option}`fingerprints` when the unit was written.
 
-        The fingerprint is the one the implementation was given when the unit was written, and
-        is only ever compared for equality - it is opaque to the implementation and means
-        nothing to it.
-
-        An implementation which reconciles from its own configuration may print nothing. Every
-        unit is then reported as new, {option}`activate` is handed the whole tree, and that
-        implementation's own reconciliation does the work.
+        Printing nothing makes every unit look new, so {option}`activate` gets the whole tree.
+        Use this when the implementation reconciles from its own configuration.
       '';
     };
 
@@ -236,11 +186,8 @@ in
       type = with lib.types; nullOr path;
       default = null;
       description = ''
-        A program reading unit names on standard input, one per line, and starting them.
-
-        Names arrive in dependency order, so acting on them in the order given starts each
-        unit after everything it requires. An implementation which reconciles from its own
-        configuration may ignore the names entirely and simply reload.
+        A program that reads unit names on stdin, one per line, and starts them. Names arrive
+        in dependency order. It may ignore them and reload its configuration instead.
       '';
     };
 
@@ -248,10 +195,7 @@ in
       type = with lib.types; nullOr path;
       default = null;
       description = ''
-        A program reading unit names on standard input, one per line, and stopping them.
-
-        No order is specified, and none is needed: dependencies gate starting only, so nothing
-        is ever waiting for another unit to stop.
+        A program that reads unit names on stdin, one per line, and stops them, in any order.
       '';
     };
 
@@ -260,8 +204,7 @@ in
       internal = true;
       readOnly = true;
       description = ''
-        Each unit's fingerprint, for the implementation to carry through into whatever
-        configuration it writes so that {option}`list` can report it back.
+        Each unit's fingerprint. The implementation stores it with the unit for {option}`list`.
       '';
     };
 
@@ -270,8 +213,7 @@ in
       internal = true;
       readOnly = true;
       description = ''
-        Whether the selected implementation supplies all three operations, and so whether a
-        running system can be reconciled against a new one.
+        Whether the implementation supplies `list`, `activate` and `deactivate`.
       '';
     };
   };
@@ -282,8 +224,7 @@ in
     providers.services.switch.supported =
       sw.list != null && sw.activate != null && sw.deactivate != null;
 
-    # empty rather than absent when unsupported, so switch-to-configuration can substitute it
-    # unconditionally and simply skip the step
+    # "" when unsupported, so switch-to-configuration can always substitute it
     system.build.servicesSwitch = if cfg.switch.supported then lib.getExe engine else "";
 
     warnings = lib.optional (cfg.units != { } && cfg.backend != "none" && !cfg.switch.supported) ''

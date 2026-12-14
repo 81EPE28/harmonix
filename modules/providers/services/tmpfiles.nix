@@ -1,16 +1,6 @@
-# volatile file setup, as part of the services contract
+# Volatile files and directories, created early in boot by the `tmpfiles-setup` unit.
 #
-# tmpfiles belongs here rather than in its own contract because only an init implements it.
-# Everything on the machine which needs a directory in /run before it starts says so, and
-# something has to put them there exactly once, early, before the things which depend on them.
-# That is an init's job and nobody else's.
-#
-# A rule is an attrset, not a line of tmpfiles.d(5), and it is lowered into commands here at
-# build time. That is the whole reason no implementation needs a reader: the text form only
-# ever existed to be parsed back into the fields it was rendered from, and finit and systemd
-# are the only two inits which ship a parser for it. Keeping the fields means dinit, runit and
-# s6 need nothing they do not already have, and nothing in this repo has to grow a tmpfiles.d
-# implementation to be selectable as a backend.
+# Rules are compiled into shell commands at build time, so no backend needs a tmpfiles.d parser.
 {
   config,
   pkgs,
@@ -20,18 +10,14 @@
 let
   cfg = config.providers.services;
 
-  # shared by whichever variants below actually take them, rather than sitting on every rule
-  # regardless of kind - a `directory` rule setting `recursive`, or a `file` rule setting
-  # `argument` meaning something the type system never asked it to, used to be representable
-  # and silently ignored by `lower`. Declared once so `directory`'s `mode`/`user`/`group` and
-  # `permissions`'s are the same option, not two definitions which could drift apart.
+  # Options shared by the rule kinds that take them.
   mode = lib.mkOption {
     type = with lib.types; nullOr str;
     default = null;
     example = "0755";
     description = ''
-      Access mode, as {manpage}`chmod(1)` would take it. `null` leaves it alone - for a path
-      being created, that means the process umask decides.
+      Access mode, in {manpage}`chmod(1)` syntax. `null` leaves it unchanged, or uses the umask
+      for a new path.
     '';
   };
 
@@ -39,8 +25,7 @@ let
     type = with lib.types; nullOr str;
     default = null;
     description = ''
-      Owning user, by name or numeric id. `null` leaves ownership with whoever created the
-      path, which this early in boot is root.
+      Owning user, by name or numeric id. `null` leaves it unchanged (root for a new path).
     '';
   };
 
@@ -54,8 +39,8 @@ let
     type = lib.types.bool;
     default = false;
     description = ''
-      Whether the rule descends into the path's contents. `permissions` then applies to
-      everything beneath the path; `remove` otherwise refuses a non-empty directory.
+      Whether the rule applies to everything beneath the path. Without it, `remove` refuses a
+      non-empty directory.
     '';
   };
 
@@ -66,23 +51,21 @@ let
         description = ''
           The absolute path the rule applies to.
 
-          Taken literally, not as a pattern - except for a `remove` rule, where shell glob
-          characters match and a pattern matching nothing is not an error.
+          Taken literally, except in a `remove` rule, where it is a shell glob. A glob that
+          matches nothing is not an error.
         '';
       };
 
       type = lib.mkOption {
         description = ''
-          What the rule does, and whatever that needs.
+          What the rule does.
 
-          `directory` and `file` create the path if it is not already there. `symlink` points
-          it at {option}`argument`, which that kind alone requires. `permissions` creates
-          nothing and only changes a path which already exists, for something another unit or
-          the kernel has made. `remove` deletes it, and is the one kind whose {option}`path`
-          may be a glob.
+          - `directory`, `file`: create the path if it does not exist.
+          - `symlink`: point the path at {option}`argument`.
+          - `permissions`: change an existing path. Creates nothing.
+          - `remove`: delete the path, which may be a glob.
 
-          A kind carrying nothing beyond `path` may be written as a bare string, so
-          `type = "remove"` and `type.remove = { }` mean the same thing.
+          A kind with no settings can be a string: `type = "remove"`.
         '';
         type = lib.types.coercedTo lib.types.str (kind: { ${kind} = { }; }) (
           lib.types.attrTag {
@@ -148,8 +131,7 @@ let
 
   arg = lib.escapeShellArg;
 
-  # each rule becomes the commands it means, written out now rather than a line for something
-  # on the machine to parse later
+  # a rule as shell commands
   lower =
     rule:
     let
@@ -163,7 +145,7 @@ let
       # `install -d` is mkdir, chmod and chown in one, and is idempotent
       directory = "install -d ${mode} ${owner} ${grp} ${path}";
 
-      # only if absent: a file which already has contents is not ours to truncate
+      # never truncates an existing file
       file = ''
         if [ ! -e ${path} ]; then
           install -D ${mode} ${owner} ${grp} /dev/null ${path}
@@ -171,17 +153,8 @@ let
         fi
       '';
 
-      # `ln -sfn` onto a path which is a real directory does not replace it - it creates the
-      # link *inside* it, silently and successfully. /etc/machine-id then becomes
-      # /etc/machine-id/machine-id, and everything which reads a machine id gets the wrong
-      # answer with nothing anywhere reporting a problem.
-      #
-      # So that case is refused outright. It is not something this rule may repair on its own:
-      # removing a directory it did not create could take a machine's state with it, and a
-      # directory standing where a symlink belongs is a question for whoever put it there.
-      #
-      # A *symlink* to a directory is not this case, and is replaced as usual - that is the
-      # ordinary "the target moved" update, which is what `-f` is for.
+      # `ln -sfn` onto a real directory creates the link inside it, so that case fails. The
+      # directory is not removed, as it may hold state. A symlink to a directory is replaced.
       symlink = ''
         if [ -d ${path} ] && [ ! -L ${path} ]; then
           echo "${rule.path} is a directory where a symlink belongs; refusing to link inside it" >&2
@@ -191,8 +164,7 @@ let
         ln -sfn ${arg v.argument} ${path}
       '';
 
-      # creates nothing, so a path that is not there yet is not an error - something else owns
-      # its existence and this rule only has an opinion about its permissions
+      # a missing path is not an error
       permissions =
         let
           r = lib.optionalString v.recursive "-R ";
@@ -205,12 +177,9 @@ let
           fi
         '';
 
-      # the one type taking a pattern, so the path is deliberately left unquoted for the shell
-      # to expand. An unmatched glob stays literal, which the existence check then discards -
-      # so a pattern matching nothing does nothing rather than failing the unit.
+      # unquoted so the shell expands the glob. An unmatched glob fails the -e check.
       remove = ''
-        # SC2043: the loop is how a glob is handled, and a path with no glob in it is simply
-        # the one-iteration case rather than a mistake
+        # a path without a glob loops once
         # shellcheck disable=SC2043
         for candidate in ${rule.path}; do
           if [ -e "$candidate" ]; then
@@ -240,47 +209,20 @@ in
     '';
 
     description = ''
-      Volatile files and directories to put in place during early boot, as the `tmpfiles-setup`
-      unit. A daemon which wants something put in place here names that unit in its `requires`.
-
-      Rules are attrsets rather than {manpage}`tmpfiles.d(5)` lines because they are lowered
-      into commands when the system is built. Nothing on the machine parses them, so an
-      implementation needs no reader of that format to be selectable as a backend - which
-      matters for dinit, runit and s6, none of which ship one.
+      Volatile files and directories to create during early boot, by the `tmpfiles-setup`
+      unit. A unit that needs them lists `tmpfiles-setup` in its `requires`.
     '';
   };
 
   config = {
-    # a contract unit rather than anything the implementation has to wire up: every backend
-    # gets this by implementing the contract, and none of them has to know it exists.
     providers.services.units.tmpfiles-setup = {
       description = "create volatile files and directories";
 
-      # every rule is attempted, and one which fails is reported rather than fatal.
-      #
-      # This was a `writeShellApplication`, which prepends `set -euo pipefail` - so the first
-      # rule to fail ended the script, every rule after it never ran, and the unit never
-      # completed. Nearly every daemon waits on this one, so a single unhappy rule took the
-      # whole machine with it and said nothing about which rule it was: the boot simply stopped
-      # after "create volatile files and directories" with no error to go on.
-      #
-      # A directory which cannot be created is a daemon which will fail to start later, and a
-      # daemon failing for a legible reason on a machine that booted beats a machine that did
-      # not. The name of the path goes to stderr, which is the console and the log.
+      # A failed rule is reported, not fatal: most daemons wait on this unit.
       type.oneshot.command = pkgs.writeShellScript "tmpfiles-setup" ''
         export PATH=${lib.makeBinPath [ pkgs.coreutils ]}:$PATH
 
-        # a running log, not only a list of failures.
-        #
-        # Where a unit's output goes is the implementation's business - finit sends it to
-        # /dev/null unless the stanza asks for a log - so stderr alone tells nobody anything
-        # afterwards. /run is mounted before any unit runs, so this file is readable once the
-        # machine is up.
-        #
-        # Each rule is announced *before* it runs rather than after, which is what makes this
-        # useful for a rule which never returns: the last line of the log is then either the
-        # rule which failed or the rule still running, and those are the only two ways this
-        # unit can fail to complete.
+        # Each rule is logged before it runs, so a hung rule is the last line.
         log=/run/tmpfiles-setup.log
         : > "$log"
 
@@ -291,10 +233,7 @@ in
           if ! (
             ${lower rule}
           ); then
-            # what is actually there, because that is the answer nearly every time: a path
-            # left by an older install as the wrong kind of thing. A `directory` rule fails
-            # against a regular file and against a dangling symlink, and the failure on its
-            # own does not say which.
+            # report what is at the path; usually the wrong kind of file
             found=$(stat -Lc %F ${arg rule.path} 2>/dev/null ||
                     stat -c "broken %F" ${arg rule.path} 2>/dev/null ||
                     echo "nothing")
@@ -310,15 +249,8 @@ in
         fi
       '';
 
-      # after the mounts: a rule writing into /var before /var is mounted puts the files on the
-      # root filesystem, where the real /var is then mounted on top of them and they are neither
-      # present nor recoverable. Through `present` because a backend which mounts them itself
-      # may turn `mount-filesystems` off.
-      #
-      # And nothing else, so that it is as early as it can be. Anything which wants a file or a
-      # directory from here names this unit - which is most daemons with state, and dbus is the
-      # case which found it: it binds a socket in /run/dbus and died on every boot until the
-      # directory happened to exist, which finit papered over by restarting it until it did.
+      # After the mounts, so files land on the real /var. `present` because a backend may
+      # mount them itself and disable `mount-filesystems`.
       requires = cfg.lib.present [ "mount-filesystems" ];
     };
   };

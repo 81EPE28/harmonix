@@ -1,9 +1,5 @@
-# the filesystems a Linux userland expects before it starts, as `providers.services.initPaths`
-# entries
-#
-# Written once so that a backend asking `finix-init` for one asks for the same thing as every
-# other backend: `lib.getAttrs [ "/dev/pts" ... ] (import ./init-paths.nix { inherit config; })`.
-# Which of them a backend asks for, and which it claims, is its own business - see the option.
+# Standard early filesystems as `providers.services.initPaths` entries, shared by backends:
+# `lib.getAttrs [ "/dev/pts" ... ] (import ./init-paths.nix { inherit config; })`.
 { config }:
 {
   "/sys".mount = {
@@ -16,8 +12,7 @@
     ];
   };
 
-  # the controller hierarchy. An init which supervises through cgroups wants to create and
-  # populate this itself, which is a claim rather than a second mount - see finit, which does.
+  # inits that manage cgroups (finit) claim this instead
   "/sys/fs/cgroup".mount = {
     device = "cgroup2";
     fsType = "cgroup2";
@@ -34,10 +29,8 @@
     options = [ "nosuid" ];
   };
 
-  # the pty multiplexer's own filesystem. `gid` is the tty group, which is what a pty's slave
-  # side is owned by, and `mode=0620` is what makes `write` and `wall` reach a terminal
-  # without making it readable by everyone logged in. `ptmxmode` is for `/dev/ptmx` itself:
-  # devtmpfs provides the node, and without this the permissions on it are 0000.
+  # ptys owned by the tty group, mode 0620 so `write` and `wall` work. ptmxmode, because
+  # /dev/ptmx is otherwise mode 0000.
   "/dev/pts".mount = {
     device = "devpts";
     fsType = "devpts";
@@ -50,9 +43,7 @@
     ];
   };
 
-  # POSIX shared memory, which is a tmpfs by convention and by every program that uses it.
-  # 1777 because it is a shared namespace: anyone may create a segment, and the sticky bit is
-  # what stops them removing each other's.
+  # POSIX shared memory. Sticky, so users cannot remove each other's segments.
   "/dev/shm".mount = {
     device = "shm";
     fsType = "tmpfs";

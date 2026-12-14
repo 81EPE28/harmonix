@@ -1,19 +1,6 @@
-# the unit graph, as a picture
+# The unit graph as a Mermaid flowchart: system.build.serviceGraph.
 #
-# A configuration's units are a graph, and the questions people actually have about one are
-# shaped like a graph: what starts before what, what is waiting on the thing that hangs, what
-# starts the moment the machine does. Reading that out of `providers.services.units` means
-# holding two hundred `requires` lists in your head at once, which nobody does - so this renders
-# it.
-#
-# Mermaid because it needs no tooling to look at: a `.mmd` file pastes into anything which
-# renders markdown, and the graph is text, so two generations of it diff.
-#
-# What is drawn is the *contract's* graph, not the backend's. An implementation adds units of
-# its own - finit's companion latches, dinit's `-ready` services and shutdown latch, runit's
-# synthesised edges - and those are the translation rather than the configuration, so they are
-# deliberately absent: the point of the picture is what this machine asked for, which is the
-# same on every backend.
+# Draws `providers.services.units` as configured. Units a backend adds internally are not shown.
 {
   config,
   pkgs,
@@ -28,9 +15,7 @@ let
   kindOf = unit: lib.head (lib.attrNames unit.type);
   variantOf = unit: unit.type.${kindOf unit};
 
-  # the readiness a unit ended up with, as the tag which names it. By the time this runs the
-  # contract has already resolved the preference list against the backend, so what is drawn is
-  # the one that was chosen rather than the ones that were offered.
+  # the readiness kind the unit resolved to
   tagOf =
     r:
     let
@@ -50,36 +35,25 @@ let
     else
       tagOf v.readiness;
 
-  # mermaid ids are bare words, and a unit name is not: `network-online` would be read as a
-  # subtraction. The prefix keeps a unit called `end` or `graph` from colliding with the
-  # language's own keywords.
+  # Mermaid ids must be bare words. The prefix avoids keywords like `end`.
   idOf =
     prefix: name:
     prefix + lib.stringAsChars (c: if builtins.match "[A-Za-z0-9_]" c != null then c else "_") name;
 
   unitId = idOf "u_";
 
-  # a unit which requires nothing, and so starts the moment the machine does, beside the
-  # filesystems being mounted. Drawn hanging off `start`, so the picture has one entry point -
-  # and so a missing edge is easy to see: a daemon which forgot to name `tmpfiles-setup` starts
-  # before its state directory exists and shows up, here, as a direct child of `start`.
-  #
-  # Not a shutdown unit, which runs once everything has stopped and is not started at all.
+  # Units that require nothing start at boot. They hang off `start`, which makes a missing
+  # dependency easy to spot.
   isRoot = unit: unit.requires == [ ] && kindOf unit != "shutdown";
 
   # a shutdown unit which requires no other shutdown unit, and so runs first on the way down
   isFirstDown = unit: kindOf unit == "shutdown" && unit.requires == [ ];
 
-  # the drawing's own nodes rather than units: where the boot and the shutdown begin. Their own
-  # prefix, so a unit which happens to be called `start` stays a node of its own.
-  #
-  # Their edges are dotted, because they are not anything the configuration declared.
+  # Drawing-only nodes for where boot and shutdown begin. Their edges are dotted.
   startId = "g_start";
   stopId = "g_stop";
 
-  # shape carries the kind, so the picture says what a node is without a legend: a rounded box
-  # is a long-running service, a square box something which runs once, and a trapezoid a step
-  # on the way down.
+  # Rounded: service. Square: oneshot. Trapezoid: shutdown.
   shapeFor =
     kind: id: label:
     if kind == "service" then
@@ -94,25 +68,14 @@ let
     let
       readiness = readinessOf unit;
 
-      # what kind of unit it is, spelled out on a second line rather than left to the shape -
-      # and for a service, the readiness it resolved to, which is the part of a unit most likely
-      # to be wrong and least likely to be visible
+      # second line: the kind, and the readiness for services
       note = if readiness != null then " · ${readiness}" else "";
       label = ''"${name}<br/>${kindOf unit}${note}"'';
     in
     shapeFor (kindOf unit) (unitId name) label;
 
-  # the edges worth drawing among `units`, as { from, to } pairs: every declared one except those
-  # a longer path already implies.
-  #
-  # Modules rightly name everything they need - a daemon requires `tmpfiles-setup` even when it
-  # also requires `dbus`, which requires `tmpfiles-setup` itself - and drawn as declared that is a
-  # fan of lines out of every early unit which says nothing the longer path does not. On a
-  # desktop it was two edges in five. So the picture is the transitive reduction: an edge is
-  # left out when its source is already an ancestor of one of the unit's other dependencies. The
-  # order it shows is exactly the configuration's.
-  #
-  # `ancestors` is an attrset, so each unit's is computed once however often it is asked for.
+  # The transitive reduction of `requires`, as { from, to } pairs: an edge is dropped when a
+  # longer path already implies it. `ancestors` is an attrset, so each is computed once.
   reducedEdges =
     units:
     let
@@ -135,31 +98,16 @@ let
   roots = lib.attrNames (lib.filterAttrs (_: isRoot) enabled);
   firstDown = lib.attrNames (lib.filterAttrs (_: isFirstDown) enabled);
 
-  # a user's tree, drawn beside the system's rather than in it.
-  #
-  # It is a graph of its own in the strongest sense: a different supervisor runs it, started by
-  # that user's session, and the contract refuses an edge leaving it - so there is nothing to draw
-  # between the two and drawing them in one flow would imply an ordering that does not exist. A
-  # mermaid subgraph is exactly that statement: these nodes belong together and to nothing else.
-  #
-  # Ids are prefixed per user because the namespaces are genuinely separate: two users may each
-  # have a unit of the same name, and a single id would quietly merge them into one node with
-  # edges from everywhere.
+  # A user's tree as a separate subgraph, with no edges to the system's. Ids are prefixed per
+  # user, since two users may have units with the same name.
   userTree =
     user: u:
     let
       units = lib.filterAttrs (_: v: v.enable) u.units;
-      # the username through the same sanitiser the unit names go through, then that as the prefix
-      # every node in this tree carries
       prefix = idOf "s_" user + "_";
       nid = idOf prefix;
 
-      # the tree's own entry point: what its supervisor starts with, once the session has
-      # started the supervisor. Not the system's `start`, which would draw an ordering between
-      # the two graphs that does not exist.
-      #
-      # `g_` after the prefix, the way the system's own nodes have it, so a user unit called
-      # `session` is not merged into this
+      # the tree's entry point. `g_` keeps it apart from a unit named `session`.
       sessionId = "${prefix}g_session";
       treeRoots = lib.attrNames (lib.filterAttrs (_: isRoot) units);
     in
@@ -183,7 +131,6 @@ let
       } · ${cfg.backend} · ${toString (lib.length (lib.attrNames enabled))} units"
       "---"
 
-      # left to right, because that is the direction the boot runs in
       "flowchart LR"
       "  %% rounded: service. square: oneshot. trapezoid: shutdown, run once on the way down."
       "  %% circles are the drawing's, not units: where the boot, the shutdown and each user's"
@@ -197,8 +144,7 @@ let
     ]
     ++ lib.optional (firstDown != [ ]) "  ${stopId}((stop)):::entry"
 
-    # the nodes first and the edges after, so that a node is declared once with its shape and
-    # class rather than picking them up from whichever edge happened to mention it first
+    # nodes before edges, so each node gets its shape from its declaration
     ++ lib.mapAttrsToList (name: unit: "  ${nodeFor name unit}") enabled
     ++ [ "" ]
     ++ map (r: "  ${startId} -.-> ${unitId r}") roots
@@ -209,19 +155,14 @@ let
     ++ lib.concatLists (lib.mapAttrsToList userTree cfg.users)
     ++ [ "" ]
 
-    # an invisible link from each user tree's entry to the system's. Not an ordering - there is
-    # none between the two graphs, and nothing is drawn - but a hint to the layout, which
-    # otherwise has no reason to keep them apart: with no edge between them it set the tree
-    # down in the same columns as the boot's first units, over `start` and its edges. Linked,
-    # the tree is laid out before the system and the two stack.
+    # Invisible links, a layout hint only. Without them user trees overlap the system graph.
     ++ map (user: "  ${idOf "s_" user}_g_session ~~~ ${startId}") (lib.attrNames cfg.users)
     ++ [ "" ]
   );
 in
 {
   config = {
-    # a file rather than an option holding a string: it is something to look at, and
-    # `nix-build -A config.system.build.serviceGraph` then `cat` is the whole workflow.
+    # nix-build -A config.system.build.serviceGraph
     system.build.serviceGraph = pkgs.writeText "service-graph-${config.networking.hostName or "finix"}.mmd" mermaid;
   };
 }
