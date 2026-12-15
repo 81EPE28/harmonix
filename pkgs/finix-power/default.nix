@@ -5,7 +5,7 @@
 # The last step of a minimal PID 1's shutdown; see src/main.rs. Static, like finix-init: it runs
 # after the service manager has stopped.
 pkgsStatic.rustPlatform.buildRustPackage {
-  pname = "finix-reboot";
+  pname = "finix-power";
   version = "0.1.0";
 
   src = lib.cleanSource ./.;
@@ -18,9 +18,9 @@ pkgsStatic.rustPlatform.buildRustPackage {
   stripAllList = [ "bin" ];
 
   meta = {
-    description = "sync, then reboot or power off";
+    description = "sync, then reboot, power off or halt";
     license = lib.licenses.mit;
     platforms = lib.platforms.linux;
-    mainProgram = "finix-reboot";
+    mainProgram = "finix-power";
   };
 }

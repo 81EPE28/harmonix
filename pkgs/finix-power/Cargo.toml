@@ -1,8 +1,8 @@
 [package]
-name = "finix-reboot"
+name = "finix-power"
 version = "0.1.0"
 edition = "2021"
-description = "sync, then reboot or power off: the last step of a minimal PID 1's shutdown"
+description = "sync, then reboot, power off or halt through reboot(2)"
 license = "MIT"
 
 [dependencies]

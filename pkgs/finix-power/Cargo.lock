@@ -3,7 +3,7 @@
 version = 4
 
 [[package]]
-name = "finix-reboot"
+name = "finix-power"
 version = "0.1.0"
 dependencies = [
  "libc",

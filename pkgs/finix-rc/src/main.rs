@@ -11,7 +11,6 @@
 //! There is no daemon: each subcommand reads the latch directory (`latch.rs`) and the
 //! manifest, so `activate` can start a unit at any time.
 
-mod cgroup;
 mod init;
 mod job;
 mod latch;

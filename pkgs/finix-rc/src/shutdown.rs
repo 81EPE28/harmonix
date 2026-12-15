@@ -1,7 +1,6 @@
 //! The way down: what a thin init runs on a shutdown signal, with reboot or poweroff as its
 //! argument.
 
-use crate::cgroup;
 use crate::latch::Latches;
 use crate::manifest::Manifest;
 use crate::proc;
@@ -36,16 +35,14 @@ pub fn run(manifest: &Manifest, action: Action) -> ExitCode {
     reboot(action)
 }
 
-/// Stop every unit and the login sessions, then run the shutdown units. Returns, leaving the
-/// machine up: this is what a PID 1 hosting finix-rc runs before it reboots.
+/// Stop every unit, then run the shutdown units. Returns, leaving the machine up: this is what
+/// a PID 1 hosting finix-rc runs before it reboots.
 pub fn stop(manifest: &Manifest) -> ExitCode {
     let latches = Latches::new(&manifest.latch_dir);
 
     terminate(&latches);
-    cgroup::terminate_sessions();
     await_quiet(&latches);
     kill(&latches);
-    cgroup::kill_sessions();
 
     run_shutdown_side(manifest);
 
@@ -75,13 +72,13 @@ fn terminate(latches: &Latches) {
     }
 }
 
-/// Wait until the units' pidfiles and the session cgroups are gone, up to the grace period.
+/// Wait until the units' pidfiles are gone, up to the grace period.
 /// Usually about 0.1s.
 fn await_quiet(latches: &Latches) {
     let deadline = std::time::Instant::now() + GRACE;
 
     while std::time::Instant::now() < deadline {
-        let pending = !latches.with_suffix(".pid").is_empty() || cgroup::sessions_pending();
+        let pending = !latches.with_suffix(".pid").is_empty();
         if !pending {
             return;
         }
