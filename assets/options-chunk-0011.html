@@ -1,3 +1,71 @@
+<div class="option" id="option-providers.services.tmpfiles.rules._.type.permissions.recursive">
+  <h3 class="option-name">
+    <a href="#option-providers.services.tmpfiles.rules._.type.permissions.recursive" class="option-anchor">providers.services.tmpfiles.rules.*.type.permissions.recursive</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>Whether the rule applies to everything beneath the path. Without it, <code>remove</code> refuses a
+non-empty directory.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">false</span></code></pre></body></html>
+</body></html></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/providers/services/tmpfiles.nix" target="_blank" rel="noopener noreferrer">&lt;finix/modules/providers/services/tmpfiles.nix&gt;</a></code></dd>
+  </dl>
+</div>
+<div class="option" id="option-providers.services.tmpfiles.rules._.type.permissions.user">
+  <h3 class="option-name">
+    <a href="#option-providers.services.tmpfiles.rules._.type.permissions.user" class="option-anchor">providers.services.tmpfiles.rules.*.type.permissions.user</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>Owning user, by name or numeric id. <code>null</code> leaves it unchanged (root for a new path).</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>null or string</code></dd>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">null</span></code></pre></body></html>
+</body></html></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/providers/services/tmpfiles.nix" target="_blank" rel="noopener noreferrer">&lt;finix/modules/providers/services/tmpfiles.nix&gt;</a></code></dd>
+  </dl>
+</div>
+<div class="option" id="option-providers.services.tmpfiles.rules._.type.remove">
+  <h3 class="option-name">
+    <a href="#option-providers.services.tmpfiles.rules._.type.remove" class="option-anchor">providers.services.tmpfiles.rules.*.type.remove</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>Delete the path.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>submodule</code></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/providers/services/tmpfiles.nix" target="_blank" rel="noopener noreferrer">&lt;finix/modules/providers/services/tmpfiles.nix&gt;</a></code></dd>
+  </dl>
+</div>
+<div class="option" id="option-providers.services.tmpfiles.rules._.type.remove.recursive">
+  <h3 class="option-name">
+    <a href="#option-providers.services.tmpfiles.rules._.type.remove.recursive" class="option-anchor">providers.services.tmpfiles.rules.*.type.remove.recursive</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>Whether the rule applies to everything beneath the path. Without it, <code>remove</code> refuses a
+non-empty directory.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">false</span></code></pre></body></html>
+</body></html></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/providers/services/tmpfiles.nix" target="_blank" rel="noopener noreferrer">&lt;finix/modules/providers/services/tmpfiles.nix&gt;</a></code></dd>
+  </dl>
+</div>
 <div class="option" id="option-providers.services.tmpfiles.rules._.type.symlink">
   <h3 class="option-name">
     <a href="#option-providers.services.tmpfiles.rules._.type.symlink" class="option-anchor">providers.services.tmpfiles.rules.*.type.symlink</a>
@@ -539,7 +607,7 @@ starts its own instance.</p>
 that can run as a user.</p>
 </body></html></div>
   <dl class="option-details">
-    <dt>Type</dt><dd class="option-value"><code>null or one of "finit", "dinit", "none", "systemd", "sinit", "s6-rc", "runit", "openrc", "nxinit"</code></dd>
+    <dt>Type</dt><dd class="option-value"><code>null or one of "finit", "dinit", "none", "systemd", "s6-rc", "runit", "openrc", "finix-rc"</code></dd>
     <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">null</span></code></pre></body></html>
 </body></html></dd>
   </dl>
@@ -1833,73 +1901,5 @@ symbolic or numeric file mode understood by <code class="command">chmod</code>.<
   </dl>
   <dl class="option-details option-sources">
     <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/services/accounts-daemon" target="_blank" rel="noopener noreferrer">&lt;finix/modules/services/accounts-daemon&gt;</a></code></dd>
-  </dl>
-</div>
-<div class="option" id="option-services.accounts-daemon.package">
-  <h3 class="option-name">
-    <a href="#option-services.accounts-daemon.package" class="option-anchor">services.accounts-daemon.package</a>
-    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
-    <span class="copy-feedback">Link copied!</span>
-  </h3>
-  <div class="option-description"><html><head></head><body><p>The package to use for <code>accountsservice</code>.</p>
-</body></html></div>
-  <dl class="option-details">
-    <dt>Type</dt><dd class="option-value"><code>package</code></dd>
-    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(171,178,191);">pkgs</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(86,182,194);">accountsservice</span></code></pre></body></html>
-</body></html></dd>
-  </dl>
-  <dl class="option-details option-sources">
-    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/services/accounts-daemon" target="_blank" rel="noopener noreferrer">&lt;finix/modules/services/accounts-daemon&gt;</a></code></dd>
-  </dl>
-</div>
-<div class="option" id="option-services.accounts-daemon.debug">
-  <h3 class="option-name">
-    <a href="#option-services.accounts-daemon.debug" class="option-anchor">services.accounts-daemon.debug</a>
-    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
-    <span class="copy-feedback">Link copied!</span>
-  </h3>
-  <div class="option-description"><html><head></head><body><p>Whether to enable debug logging.</p>
-</body></html></div>
-  <dl class="option-details">
-    <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
-    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">false</span></code></pre></body></html>
-</body></html></dd>
-  </dl>
-  <dl class="option-details option-sources">
-    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/services/accounts-daemon" target="_blank" rel="noopener noreferrer">&lt;finix/modules/services/accounts-daemon&gt;</a></code></dd>
-  </dl>
-</div>
-<div class="option" id="option-services.acpid.enable">
-  <h3 class="option-name">
-    <a href="#option-services.acpid.enable" class="option-anchor">services.acpid.enable</a>
-    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
-    <span class="copy-feedback">Link copied!</span>
-  </h3>
-  <div class="option-description"><html><head></head><body><p>Whether to enable <a href="https://sourceforge.net/projects/acpid2/">acpid</a> as a system service.</p>
-</body></html></div>
-  <dl class="option-details">
-    <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
-    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">false</span></code></pre></body></html>
-</body></html></dd>
-  </dl>
-  <dl class="option-details option-sources">
-    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/services/acpid" target="_blank" rel="noopener noreferrer">&lt;finix/modules/services/acpid&gt;</a></code></dd>
-  </dl>
-</div>
-<div class="option" id="option-services.acpid.handlers">
-  <h3 class="option-name">
-    <a href="#option-services.acpid.handlers" class="option-anchor">services.acpid.handlers</a>
-    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
-    <span class="copy-feedback">Link copied!</span>
-  </h3>
-  <div class="option-description"><html><head></head><body><p>This option has no description.</p>
-</body></html></div>
-  <dl class="option-details">
-    <dt>Type</dt><dd class="option-value"><code>attribute set of (submodule)</code></dd>
-    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(132,139,152);">{</span>&nbsp;<span style="color:rgb(132,139,152);">}</span></code></pre></body></html>
-</body></html></dd>
-  </dl>
-  <dl class="option-details option-sources">
-    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/services/acpid" target="_blank" rel="noopener noreferrer">&lt;finix/modules/services/acpid&gt;</a></code></dd>
   </dl>
 </div>

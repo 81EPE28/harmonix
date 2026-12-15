@@ -312,6 +312,14 @@
   </li>
   
   <li>
+    <a href='#option-finix-rc.enable' title="finix-rc.enable">
+      finix-rc.enable
+      
+      
+    </a>
+  </li>
+  
+  <li>
     <a href='#option-fonts.enableDefaultPackages' title="fonts.enableDefaultPackages">
       fonts.enableDefaultPackages
       
@@ -9642,6 +9650,28 @@
   
   <li>
     <details class="toc-category">
+      <summary title="providers.init">
+        <span>providers.init</span>
+        <span class="toc-count">1</span>
+      </summary>
+      <ul>
+        
+
+        
+        <li>
+          <a href='#option-providers.init.backend' title="providers.init.backend">
+            backend
+            
+            
+          </a>
+        </li>
+        
+      </ul>
+    </details>
+  </li>
+  
+  <li>
+    <details class="toc-category">
       <summary title="providers.privileges">
         <span>providers.privileges</span>
         <span class="toc-count">9</span>
@@ -9886,7 +9916,7 @@
     <details class="toc-category">
       <summary title="providers.services">
         <span>providers.services</span>
-        <span class="toc-count">111</span>
+        <span class="toc-count">113</span>
       </summary>
       <ul>
         
@@ -10015,6 +10045,22 @@
         <li>
           <a href='#option-providers.services.mountFilesystems' title="providers.services.mountFilesystems">
             mountFilesystems
+            
+            
+          </a>
+        </li>
+        
+        <li>
+          <a href='#option-providers.services.pid1.hosted.child' title="providers.services.pid1.hosted.child">
+            pid1.hosted.child
+            
+            
+          </a>
+        </li>
+        
+        <li>
+          <a href='#option-providers.services.pid1.hosted.stop' title="providers.services.pid1.hosted.stop">
+            pid1.hosted.stop
             
             
           </a>
@@ -29116,6 +29162,26 @@ if reloads are not supported.</p>
     <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/init/finit/tty.nix" target="_blank" rel="noopener noreferrer">&lt;finix/modules/init/finit/tty.nix&gt;</a></code></dd>
   </dl>
 </div>
+<div class="option" id="option-finix-rc.enable">
+  <h3 class="option-name">
+    <a href="#option-finix-rc.enable" class="option-anchor">finix-rc.enable</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>Whether to supervise services with finix-rc. Sets <a class="option-reference" href="options.html#option-providers.services.backend"><code class="nixos-option">providers.services.backend</code></a> to
+<code>finix-rc</code> by default. It needs a PID 1 to run under; see <a class="option-reference" href="options.html#option-providers.init.backend"><code class="nixos-option">providers.init.backend</code></a>.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">false</span></code></pre></body></html>
+</body></html></dd>
+    <dt>Example</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">true</span></code></pre></body></html>
+</body></html></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/init/finix-rc" target="_blank" rel="noopener noreferrer">&lt;finix/modules/init/finix-rc&gt;</a></code></dd>
+  </dl>
+</div>
 <div class="option" id="option-fonts.enableDefaultPackages">
   <h3 class="option-name">
     <a href="#option-fonts.enableDefaultPackages" class="option-anchor">fonts.enableDefaultPackages</a>
@@ -30915,8 +30981,8 @@ evaluated against. Needed only when <a class="option-reference" href="options.ht
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Whether to boot nxinit as PID 1, supervised by finix-rc. Sets
-<a class="option-reference" href="options.html#option-providers.services.backend"><code class="nixos-option">providers.services.backend</code></a> to <code>nxinit</code> by default.</p>
+  <div class="option-description"><html><head></head><body><p>Whether to boot nxinit as PID 1. Sets <a class="option-reference" href="options.html#option-providers.init.backend"><code class="nixos-option">providers.init.backend</code></a> to <code>nxinit</code>, and
+<a class="option-reference" href="options.html#option-providers.services.backend"><code class="nixos-option">providers.services.backend</code></a> to <code>finix-rc</code>, by default.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
@@ -36040,6 +36106,25 @@ report this.</p>
     <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/services/nftables/providers.firewall.nix" target="_blank" rel="noopener noreferrer">&lt;finix/modules/services/nftables/providers.firewall.nix&gt;</a></code></dd>
   </dl>
 </div>
+<div class="option" id="option-providers.init.backend">
+  <h3 class="option-name">
+    <a href="#option-providers.init.backend" class="option-anchor">providers.init.backend</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>The program that runs as PID 1.</p>
+<p><code>self</code> runs the service manager (<a class="option-reference" href="options.html#option-providers.services.backend"><code class="nixos-option">providers.services.backend</code></a>) as PID 1. Other
+backends are minimal inits that run the service manager as their child, e.g. <code>sinit</code>.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>one of "self", "sinit", "nxinit"</code></dd>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">self</span><span style="color:rgb(152,195,121);">"</span></code></pre></body></html>
+</body></html></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/providers/init" target="_blank" rel="noopener noreferrer">&lt;finix/modules/providers/init&gt;</a></code></dd>
+  </dl>
+</div>
 <div class="option" id="option-providers.privileges.backend">
   <h3 class="option-name">
     <a href="#option-providers.privileges.backend" class="option-anchor">providers.privileges.backend</a>
@@ -36478,12 +36563,12 @@ implementation for additional details.</p>
     <span class="copy-feedback">Link copied!</span>
   </h3>
   <div class="option-description"><html><head></head><body><p>The selected module which should implement functionality for the <code class="nixos-option">providers.services</code> contract.</p>
-<p>The selected module is also PID 1: it sets <a class="option-reference" href="options.html#option-boot.init"><code class="nixos-option">boot.init</code></a>.</p>
+<p>PID 1 is chosen separately, with <a class="option-reference" href="options.html#option-providers.init.backend"><code class="nixos-option">providers.init.backend</code></a>.</p>
 <p>Each implementation sets this from its own <code>enable</code>, e.g. <code>dinit.enable = true</code>.
 Enabling two is a conflict.</p>
 </body></html></div>
   <dl class="option-details">
-    <dt>Type</dt><dd class="option-value"><code>one of "finit", "dinit", "none", "systemd", "sinit", "s6-rc", "runit", "openrc", "nxinit"</code></dd>
+    <dt>Type</dt><dd class="option-value"><code>one of "finit", "dinit", "none", "systemd", "s6-rc", "runit", "openrc", "finix-rc"</code></dd>
     <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">none</span><span style="color:rgb(152,195,121);">"</span></code></pre></body></html>
 </body></html></dd>
   </dl>
@@ -36738,6 +36823,37 @@ unit.</p>
   </dl>
   <dl class="option-details option-sources">
     <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/providers/services/mounts.nix" target="_blank" rel="noopener noreferrer">&lt;finix/modules/providers/services/mounts.nix&gt;</a></code></dd>
+  </dl>
+</div>
+<div class="option" id="option-providers.services.pid1.hosted.child">
+  <h3 class="option-name">
+    <a href="#option-providers.services.pid1.hosted.child" class="option-anchor">providers.services.pid1.hosted.child</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>The command PID 1 runs as its child. Must not exit.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>string</code></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/providers/services" target="_blank" rel="noopener noreferrer">&lt;finix/modules/providers/services&gt;</a></code></dd>
+  </dl>
+</div>
+<div class="option" id="option-providers.services.pid1.hosted.stop">
+  <h3 class="option-name">
+    <a href="#option-providers.services.pid1.hosted.stop" class="option-anchor">providers.services.pid1.hosted.stop</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>The command PID 1 runs on the way down: it stops every unit, runs the shutdown
+units, and returns. PID 1 then reboots or powers off.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>string</code></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/providers/services" target="_blank" rel="noopener noreferrer">&lt;finix/modules/providers/services&gt;</a></code></dd>
   </dl>
 </div>
 <div class="option" id="option-providers.services.runit.serviceDir">
@@ -37807,7 +37923,7 @@ starts its own instance.</p>
 that can run as a user.</p>
 </body></html></div>
   <dl class="option-details">
-    <dt>Type</dt><dd class="option-value"><code>null or one of "finit", "dinit", "none", "systemd", "sinit", "s6-rc", "runit", "openrc", "nxinit"</code></dd>
+    <dt>Type</dt><dd class="option-value"><code>null or one of "finit", "dinit", "none", "systemd", "s6-rc", "runit", "openrc", "finix-rc"</code></dd>
     <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">null</span></code></pre></body></html>
 </body></html></dd>
   </dl>
@@ -48251,8 +48367,8 @@ the kernel over lower-priority swap devices.</p>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Whether to boot sinit as PID 1, supervised by finix-rc. Sets
-<a class="option-reference" href="options.html#option-providers.services.backend"><code class="nixos-option">providers.services.backend</code></a> to <code>sinit</code> by default.</p>
+  <div class="option-description"><html><head></head><body><p>Whether to boot sinit as PID 1. Sets <a class="option-reference" href="options.html#option-providers.init.backend"><code class="nixos-option">providers.init.backend</code></a> to <code>sinit</code>, and
+<a class="option-reference" href="options.html#option-providers.services.backend"><code class="nixos-option">providers.services.backend</code></a> to <code>finix-rc</code>, by default.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
