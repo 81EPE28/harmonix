@@ -16,12 +16,16 @@
 }:
 {
   # finit is in the default module set; the other three are opted into by name
-  imports = lib.optional (backend != "finit") modules.${backend};
+  imports =
+    lib.optional (backend != "finit") modules.${backend}
+    # perp is a service manager without its own PID 1; sinit hosts it
+    ++ lib.optional (backend == "perp") modules.sinit;
 
-  # sinit and nxinit are inits; their `enable` also selects finix-rc
-  ${backend}.enable = lib.mkIf (lib.elem backend [
+  # sinit and nxinit are inits; their `enable` also selects finix-rc. perp runs under sinit.
+  ${if backend == "perp" then "sinit" else backend}.enable = lib.mkIf (lib.elem backend [
     "sinit"
     "nxinit"
+    "perp"
   ]) true;
   providers.services.backend = lib.mkIf (
     !lib.elem backend [

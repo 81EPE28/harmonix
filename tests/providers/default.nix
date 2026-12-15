@@ -32,6 +32,7 @@ let
     "sinit"
     "openrc"
     "systemd"
+    "perp"
   ];
 
   core = {

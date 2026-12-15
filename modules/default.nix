@@ -83,6 +83,7 @@ in
   runit = ./init/runit;
   nxinit = ./init/nxinit;
   sinit = ./init/sinit;
+  perp = ./init/perp;
   finix-rc = ./init/finix-rc;
   openrc = ./init/openrc;
   systemd = ./init/systemd;
