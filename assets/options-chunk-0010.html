@@ -1,3 +1,20 @@
+<div class="option" id="option-providers.devices.rules.attributes">
+  <h3 class="option-name">
+    <a href="#option-providers.devices.rules.attributes" class="option-anchor">providers.devices.rules.attributes</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>Permissions applied to a sysfs attribute of matching devices when they are added.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>attribute set of (submodule)</code></dd>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(132,139,152);">{</span>&nbsp;<span style="color:rgb(132,139,152);">}</span></code></pre></body></html>
+</body></html></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/providers/devices" target="_blank" rel="noopener noreferrer">&lt;finix/modules/providers/devices&gt;</a></code></dd>
+  </dl>
+</div>
 <div class="option" id="option-providers.devices.rules.attributes._name_.attribute">
   <h3 class="option-name">
     <a href="#option-providers.devices.rules.attributes._name_.attribute" class="option-anchor">providers.devices.rules.attributes.&lt;name&gt;.attribute</a>
@@ -999,7 +1016,7 @@ implementation for additional details.</p>
 Enabling two is a conflict.</p>
 </body></html></div>
   <dl class="option-details">
-    <dt>Type</dt><dd class="option-value"><code>one of "finit", "dinit", "none", "systemd", "s6-rc", "runit", "openrc", "finix-rc"</code></dd>
+    <dt>Type</dt><dd class="option-value"><code>one of "finit", "dinit", "none", "systemd", "s6-rc", "runit", "perp", "openrc", "finix-rc"</code></dd>
     <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">none</span><span style="color:rgb(152,195,121);">"</span></code></pre></body></html>
 </body></html></dd>
   </dl>
@@ -1719,26 +1736,6 @@ for a new path.</p>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>null or string</code></dd>
     <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">null</span></code></pre></body></html>
-</body></html></dd>
-  </dl>
-  <dl class="option-details option-sources">
-    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/providers/services/tmpfiles.nix" target="_blank" rel="noopener noreferrer">&lt;finix/modules/providers/services/tmpfiles.nix&gt;</a></code></dd>
-  </dl>
-</div>
-<div class="option" id="option-providers.services.tmpfiles.rules._.type.permissions.mode">
-  <h3 class="option-name">
-    <a href="#option-providers.services.tmpfiles.rules._.type.permissions.mode" class="option-anchor">providers.services.tmpfiles.rules.*.type.permissions.mode</a>
-    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
-    <span class="copy-feedback">Link copied!</span>
-  </h3>
-  <div class="option-description"><html><head></head><body><p>Access mode, in <span class="manpage-reference">chmod(1)</span> syntax. <code>null</code> leaves it unchanged, or uses the umask
-for a new path.</p>
-</body></html></div>
-  <dl class="option-details">
-    <dt>Type</dt><dd class="option-value"><code>null or string</code></dd>
-    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">null</span></code></pre></body></html>
-</body></html></dd>
-    <dt>Example</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">0755</span><span style="color:rgb(152,195,121);">"</span></code></pre></body></html>
 </body></html></dd>
   </dl>
   <dl class="option-details option-sources">

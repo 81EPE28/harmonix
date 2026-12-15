@@ -1,3 +1,20 @@
+<div class="option" id="option-services.ly.tty">
+  <h3 class="option-name">
+    <a href="#option-services.ly.tty" class="option-anchor">services.ly.tty</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>The TTY that <code>ly</code> runs on. Changing this while logged in will exit your session.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>signed integer</code></dd>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">2</span></code></pre></body></html>
+</body></html></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/services/ly" target="_blank" rel="noopener noreferrer">&lt;finix/modules/services/ly&gt;</a></code></dd>
+  </dl>
+</div>
 <div class="option" id="option-services.mariadb.enable">
   <h3 class="option-name">
     <a href="#option-services.mariadb.enable" class="option-anchor">services.mariadb.enable</a>
@@ -1908,23 +1925,6 @@ and
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>one of "yes", "without-password", "prohibit-password", "forced-commands-only", "no"</code></dd>
     <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">prohibit-password</span><span style="color:rgb(152,195,121);">"</span></code></pre></body></html>
-</body></html></dd>
-  </dl>
-  <dl class="option-details option-sources">
-    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/services/openssh" target="_blank" rel="noopener noreferrer">&lt;finix/modules/services/openssh&gt;</a></code></dd>
-  </dl>
-</div>
-<div class="option" id="option-services.openssh.settings.Port">
-  <h3 class="option-name">
-    <a href="#option-services.openssh.settings.Port" class="option-anchor">services.openssh.settings.Port</a>
-    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
-    <span class="copy-feedback">Link copied!</span>
-  </h3>
-  <div class="option-description"><html><head></head><body><p>Specifies the port number that <a href="https://man.archlinux.org/man/sshd.8" class="manpage-reference">sshd(8)</a> listens on.</p>
-</body></html></div>
-  <dl class="option-details">
-    <dt>Type</dt><dd class="option-value"><code>list of 16 bit unsigned integer; between 0 and 65535 (both inclusive)</code></dd>
-    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(132,139,152);">[</span><br>&nbsp;&nbsp;<span style="color:rgb(209,154,102);">22</span><br><span style="color:rgb(132,139,152);">]</span></code></pre></body></html>
 </body></html></dd>
   </dl>
   <dl class="option-details option-sources">

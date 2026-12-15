@@ -1,3 +1,20 @@
+<div class="option" id="option-services.earlyoom.enable">
+  <h3 class="option-name">
+    <a href="#option-services.earlyoom.enable" class="option-anchor">services.earlyoom.enable</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>Whether to enable <a href="https://github.com/rfjakob/earlyoom">earlyoom</a> as a system service.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">false</span></code></pre></body></html>
+</body></html></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/services/earlyoom" target="_blank" rel="noopener noreferrer">&lt;finix/modules/services/earlyoom&gt;</a></code></dd>
+  </dl>
+</div>
 <div class="option" id="option-services.earlyoom.package">
   <h3 class="option-name">
     <a href="#option-services.earlyoom.package" class="option-anchor">services.earlyoom.package</a>
@@ -1799,23 +1816,6 @@ for additional details.</p>
     <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(97,175,239);">See</span>&nbsp;<span style="color:rgb(171,178,191);">description</span><span style="color:rgb(132,139,152);">.</span></code></pre></body></html>
 </body></html></dd>
     <dt>Example</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(132,139,152);">{</span><br>&nbsp;&nbsp;<span style="color:rgb(86,182,194);">animation_frame_delay</span>&nbsp;<span style="color:rgb(171,178,191);">=</span>&nbsp;<span style="color:rgb(209,154,102);">5</span>&nbsp;<span style="color:rgb(92,99,112);font-style: italic;">#&nbsp;Set&nbsp;delay&nbsp;between&nbsp;animation&nbsp;frames.</span><br>&nbsp;&nbsp;<span style="color:rgb(171,178,191);">asterisk</span>&nbsp;<span style="color:rgb(171,178,191);">=</span>&nbsp;<span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">*</span><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(132,139,152);">;</span>&nbsp;<span style="color:rgb(92,99,112);font-style: italic;">#&nbsp;Set&nbsp;the&nbsp;character&nbsp;used&nbsp;to&nbsp;mask&nbsp;the&nbsp;password.</span><br>&nbsp;&nbsp;<span style="color:rgb(86,182,194);">bg</span>&nbsp;<span style="color:rgb(171,178,191);">=</span>&nbsp;<span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">0x20000000</span><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(132,139,152);">;</span>&nbsp;<span style="color:rgb(92,99,112);font-style: italic;">#&nbsp;Set&nbsp;the&nbsp;background&nbsp;color&nbsp;to&nbsp;black&nbsp;in&nbsp;0xSSRRGGBB&nbsp;format.</span><br>&nbsp;&nbsp;<span style="color:rgb(86,182,194);">bigclock_12hr</span>&nbsp;<span style="color:rgb(171,178,191);">=</span>&nbsp;<span style="color:rgb(209,154,102);">false</span><span style="color:rgb(132,139,152);">;</span>&nbsp;<span style="color:rgb(92,99,112);font-style: italic;">#&nbsp;Set&nbsp;bigclock&nbsp;to&nbsp;12&nbsp;hour&nbsp;format.</span><br>&nbsp;&nbsp;<span style="color:rgb(86,182,194);">battery_id</span>&nbsp;<span style="color:rgb(171,178,191);">=</span>&nbsp;<span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">null</span><span style="color:rgb(152,195,121);">"</span>&nbsp;<span style="color:rgb(92,99,112);font-style: italic;">#&nbsp;Don't&nbsp;show&nbsp;battery&nbsp;(e.g.&nbsp;on&nbsp;a&nbsp;desktop)</span><br><span style="color:rgb(132,139,152);">}</span><br></code></pre></body></html>
-</body></html></dd>
-  </dl>
-  <dl class="option-details option-sources">
-    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/services/ly" target="_blank" rel="noopener noreferrer">&lt;finix/modules/services/ly&gt;</a></code></dd>
-  </dl>
-</div>
-<div class="option" id="option-services.ly.tty">
-  <h3 class="option-name">
-    <a href="#option-services.ly.tty" class="option-anchor">services.ly.tty</a>
-    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
-    <span class="copy-feedback">Link copied!</span>
-  </h3>
-  <div class="option-description"><html><head></head><body><p>The TTY that <code>ly</code> runs on. Changing this while logged in will exit your session.</p>
-</body></html></div>
-  <dl class="option-details">
-    <dt>Type</dt><dd class="option-value"><code>signed integer</code></dd>
-    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">2</span></code></pre></body></html>
 </body></html></dd>
   </dl>
   <dl class="option-details option-sources">

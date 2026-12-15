@@ -1,3 +1,23 @@
+<div class="option" id="option-providers.services.tmpfiles.rules._.type.permissions.mode">
+  <h3 class="option-name">
+    <a href="#option-providers.services.tmpfiles.rules._.type.permissions.mode" class="option-anchor">providers.services.tmpfiles.rules.*.type.permissions.mode</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>Access mode, in <span class="manpage-reference">chmod(1)</span> syntax. <code>null</code> leaves it unchanged, or uses the umask
+for a new path.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>null or string</code></dd>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">null</span></code></pre></body></html>
+</body></html></dd>
+    <dt>Example</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">0755</span><span style="color:rgb(152,195,121);">"</span></code></pre></body></html>
+</body></html></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/providers/services/tmpfiles.nix" target="_blank" rel="noopener noreferrer">&lt;finix/modules/providers/services/tmpfiles.nix&gt;</a></code></dd>
+  </dl>
+</div>
 <div class="option" id="option-providers.services.tmpfiles.rules._.type.permissions.recursive">
   <h3 class="option-name">
     <a href="#option-providers.services.tmpfiles.rules._.type.permissions.recursive" class="option-anchor">providers.services.tmpfiles.rules.*.type.permissions.recursive</a>
@@ -607,7 +627,7 @@ starts its own instance.</p>
 that can run as a user.</p>
 </body></html></div>
   <dl class="option-details">
-    <dt>Type</dt><dd class="option-value"><code>null or one of "finit", "dinit", "none", "systemd", "s6-rc", "runit", "openrc", "finix-rc"</code></dd>
+    <dt>Type</dt><dd class="option-value"><code>null or one of "finit", "dinit", "none", "systemd", "s6-rc", "runit", "perp", "openrc", "finix-rc"</code></dd>
     <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">null</span></code></pre></body></html>
 </body></html></dd>
   </dl>
@@ -1884,22 +1904,5 @@ symbolic or numeric file mode understood by <code class="command">chmod</code>.<
   </dl>
   <dl class="option-details option-sources">
     <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/security/wrappers" target="_blank" rel="noopener noreferrer">&lt;finix/modules/security/wrappers&gt;</a></code></dd>
-  </dl>
-</div>
-<div class="option" id="option-services.accounts-daemon.enable">
-  <h3 class="option-name">
-    <a href="#option-services.accounts-daemon.enable" class="option-anchor">services.accounts-daemon.enable</a>
-    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
-    <span class="copy-feedback">Link copied!</span>
-  </h3>
-  <div class="option-description"><html><head></head><body><p>Whether to enable <a href="https://www.freedesktop.org/wiki/Software/AccountsService">accountsservice</a> as a system service.</p>
-</body></html></div>
-  <dl class="option-details">
-    <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
-    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">false</span></code></pre></body></html>
-</body></html></dd>
-  </dl>
-  <dl class="option-details option-sources">
-    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/services/accounts-daemon" target="_blank" rel="noopener noreferrer">&lt;finix/modules/services/accounts-daemon&gt;</a></code></dd>
   </dl>
 </div>

@@ -504,6 +504,14 @@
   </li>
   
   <li>
+    <a href='#option-perp.enable' title="perp.enable">
+      perp.enable
+      
+      
+    </a>
+  </li>
+  
+  <li>
     <a href='#option-powerManagement.cpuFreqGovernor' title="powerManagement.cpuFreqGovernor">
       powerManagement.cpuFreqGovernor
       
@@ -31032,6 +31040,26 @@ evaluated against. Needed only when <a class="option-reference" href="options.ht
     <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/init/openrc" target="_blank" rel="noopener noreferrer">&lt;finix/modules/init/openrc&gt;</a></code></dd>
   </dl>
 </div>
+<div class="option" id="option-perp.enable">
+  <h3 class="option-name">
+    <a href="#option-perp.enable" class="option-anchor">perp.enable</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>Whether to supervise services with perp. Sets <a class="option-reference" href="options.html#option-providers.services.backend"><code class="nixos-option">providers.services.backend</code></a> to
+<code>perp</code> by default. It needs a PID 1 to run under; see <a class="option-reference" href="options.html#option-providers.init.backend"><code class="nixos-option">providers.init.backend</code></a>.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">false</span></code></pre></body></html>
+</body></html></dd>
+    <dt>Example</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">true</span></code></pre></body></html>
+</body></html></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/init/perp" target="_blank" rel="noopener noreferrer">&lt;finix/modules/init/perp&gt;</a></code></dd>
+  </dl>
+</div>
 <div class="option" id="option-powerManagement.cpuFreqGovernor">
   <h3 class="option-name">
     <a href="#option-powerManagement.cpuFreqGovernor" class="option-anchor">powerManagement.cpuFreqGovernor</a>
@@ -36568,7 +36596,7 @@ implementation for additional details.</p>
 Enabling two is a conflict.</p>
 </body></html></div>
   <dl class="option-details">
-    <dt>Type</dt><dd class="option-value"><code>one of "finit", "dinit", "none", "systemd", "s6-rc", "runit", "openrc", "finix-rc"</code></dd>
+    <dt>Type</dt><dd class="option-value"><code>one of "finit", "dinit", "none", "systemd", "s6-rc", "runit", "perp", "openrc", "finix-rc"</code></dd>
     <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">none</span><span style="color:rgb(152,195,121);">"</span></code></pre></body></html>
 </body></html></dd>
   </dl>
@@ -37923,7 +37951,7 @@ starts its own instance.</p>
 that can run as a user.</p>
 </body></html></div>
   <dl class="option-details">
-    <dt>Type</dt><dd class="option-value"><code>null or one of "finit", "dinit", "none", "systemd", "s6-rc", "runit", "openrc", "finix-rc"</code></dd>
+    <dt>Type</dt><dd class="option-value"><code>null or one of "finit", "dinit", "none", "systemd", "s6-rc", "runit", "perp", "openrc", "finix-rc"</code></dd>
     <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">null</span></code></pre></body></html>
 </body></html></dd>
   </dl>
