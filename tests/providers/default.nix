@@ -39,6 +39,7 @@ let
     ordering = ./core/ordering.nix;
     readiness = ./core/readiness.nix;
     switching = ./core/switching.nix;
+    switch-dependants = ./core/switch-dependants.nix;
     users = ./core/users.nix;
     shutdown = ./core/shutdown.nix;
 

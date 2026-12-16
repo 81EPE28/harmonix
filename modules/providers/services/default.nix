@@ -452,8 +452,9 @@ in
         A unit starts once every unit it requires is ready. A unit that requires nothing starts
         at boot.
 
-        Dependencies govern starting only. A running unit is unaffected if a unit it required
-        stops or restarts. Units are stopped only by shutdown or reconfiguration.
+        Dependencies govern starting. A running unit keeps running if a unit it requires stops
+        or restarts, except on s6-rc, which restarts it too. Units are stopped only by shutdown or
+        reconfiguration.
       '';
       type = lib.types.attrsOf (
         lib.types.submodule (

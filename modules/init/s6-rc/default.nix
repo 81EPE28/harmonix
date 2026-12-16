@@ -18,8 +18,8 @@ let
 
   s6rc = pkgs.s6-rc;
 
-  # s6-rc dependencies only order starts, matching the contract. One difference: on a switch,
-  # s6-rc-update restarts units that gain a dependency on a new unit.
+  # s6-rc dependencies bind lifetimes: stopping or restarting a unit restarts what depends on it.
+  # A switch brings everything back up afterwards, so dependants restart rather than stay down.
   dependencies = unit: lib.concatMapStrings (dep: "${dep}\n") unit.requires;
 
   readinessLib = import ../../providers/services/readiness.nix {
@@ -530,6 +530,14 @@ in
           ${lib.getExe' s6rc "s6-rc-update"} -v2 -t 30000 -l ${live} ${database}/db
 
           ${lib.getExe' s6rc "s6-rc"} -v2 -t 30000 -l ${live} -u change $units
+
+          # bring back the dependants s6-rc took down with the units it stopped, once s6-svscan has
+          # started supervisors for the updated service directories
+          ${lib.getExe' pkgs.s6 "s6-svscanctl"} -a ${scanDir}
+          for d in ${live}/servicedirs/*; do
+            for _ in $(seq 50); do ${lib.getExe' pkgs.s6 "s6-svok"} "$d" && break; sleep 0.1; done
+          done
+          ${lib.getExe' s6rc "s6-rc"} -v2 -t 30000 -l ${live} -u change everything
 
           # record fingerprints after the change, so failed units are not recorded
           mkdir -p ${runFingerprints}

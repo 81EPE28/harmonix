@@ -352,7 +352,8 @@ in
               ln -sfn ${runUnits}/"$unit" /run/openrc/started/"$unit"
             fi
 
-            rc-service "$unit" stop || echo "  stop $unit failed" >&2
+            # --nodeps: leave the units that need it running; `requires` only gates starting
+            rc-service "$unit" --nodeps stop || echo "  stop $unit failed" >&2
 
             rm -f ${runUnits}/"$unit"
           done
