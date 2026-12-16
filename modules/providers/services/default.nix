@@ -342,6 +342,50 @@ in
       '';
     };
 
+    log = {
+      command = lib.mkOption {
+        type = with lib.types; nullOr (listOf str);
+        default =
+          if cfg.units ? syslogd && cfg.units.syslogd.enable then
+            [
+              "${pkgs.callPackage ../../../pkgs/perp { }}/bin/sissylog"
+              "%n"
+            ]
+          else
+            null;
+        defaultText = lib.literalMD ''
+          perp's `sissylog %n`, which sends each line to syslog under the unit's name, when the
+          machine has a `syslogd` unit; otherwise `null`
+        '';
+        example = [
+          "s6-log"
+          "T"
+          "/var/log/%n"
+        ];
+        description = ''
+          The program a unit's output is piped to, as an argv. `%n` is replaced with the unit's
+          name. It reads stdout and stderr, merged, on its standard input.
+
+          `null` leaves output where the service manager sends it, usually the console. A unit
+          opts out with {option}`providers.services.units.<name>.log`.
+        '';
+      };
+
+      commands = lib.mkOption {
+        type = with lib.types; attrsOf (nullOr (listOf str));
+        readOnly = true;
+        internal = true;
+        default = lib.mapAttrs (
+          name: unit:
+          if unit.log && cfg.log.command != null then
+            map (lib.replaceStrings [ "%n" ] [ name ]) cfg.log.command
+          else
+            null
+        ) cfg.units;
+        description = "Each unit's logger argv, or null. For implementations.";
+      };
+    };
+
     # What the service manager offers PID 1. `providers.init` picks one.
     pid1 = {
       exec = lib.mkOption {
@@ -784,6 +828,16 @@ in
                 type = lib.types.str;
                 description = ''
                   A short human-readable description of this unit.
+                '';
+              };
+
+              log = lib.mkOption {
+                type = lib.types.bool;
+                default = !(config.type.service.terminal or false) && name != "syslogd";
+                defaultText = lib.literalMD "`true`, except for terminal units and `syslogd`";
+                description = ''
+                  Whether this unit's output goes to {option}`providers.services.log.command`.
+                  Otherwise it goes wherever the service manager sends it, usually the console.
                 '';
               };
 

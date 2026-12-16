@@ -53,6 +53,10 @@ pub struct Unit {
     /// `None` is `fork` readiness. Otherwise a command that blocks until the daemon is live.
     #[serde(default)]
     pub readiness_command: Option<String>,
+
+    /// the logger its output is piped to, as an argv, or none
+    #[serde(default)]
+    pub log_command: Option<Vec<String>>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]

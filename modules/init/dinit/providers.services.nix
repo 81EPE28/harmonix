@@ -136,6 +136,7 @@ let
   mkSystemUnit =
     name: unit:
     mkBootSide enabled name unit
+    // lib.optionalAttrs (cfg.log.commands.${name} != null) { log-type = "pipe"; }
     // lib.optionalAttrs (unit.requires == [ ]) {
       depends-on = [ latchName ];
     };
@@ -335,6 +336,17 @@ in
         // {
           ${latchName} = latch;
         }
+
+        # each logged unit's logger, fed its output through dinit's pipe
+        // lib.mapAttrs' (
+          name: argv:
+          lib.nameValuePair "${name}-log" {
+            type = "process";
+            command = lib.escapeShellArgs argv;
+            consumer-of = name;
+            default = true;
+          }
+        ) (lib.filterAttrs (name: argv: argv != null && enabled ? ${name}) cfg.log.commands)
 
         # readiness companions; see needsWaitUnit
         // lib.mapAttrs' (

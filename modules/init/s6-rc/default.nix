@@ -45,13 +45,6 @@ let
     done
   '';
 
-  # Whether to send a unit's output to syslog (otherwise it goes to the console). Checked at
-  # start: if /dev/log does not exist yet, the unit keeps the console. Not for `syslogd` itself,
-  # nor for `terminal` units, which must not have a child process.
-  logsToSyslog = name: unit: !((variantOf unit).terminal or false) && name != "syslogd";
-
-  logger = lib.getExe' pkgs.util-linux "logger";
-
   # null unless this unit is a service with a waitFor readiness
   waitScript =
     name: unit:
@@ -64,11 +57,9 @@ let
       ${lib.concatStringsSep "\n" (
         lib.mapAttrsToList (k: v: "export ${k}=${lib.escapeShellArg v}") unit.environment
       )}
-      ${lib.optionalString (logsToSyslog name unit) ''
-        # see logsToSyslog
-        if [ -S /dev/log ]; then
-          exec > >(exec ${logger} -t ${name}) 2>&1
-        fi
+      ${lib.optionalString (cfg.log.commands.${name} != null) ''
+        # stdout and stderr to the unit's logger
+        exec > >(exec ${lib.escapeShellArgs cfg.log.commands.${name}}) 2>&1
       ''}
       ${
         lib.optionalString (waitScript name unit != null) ''

@@ -125,6 +125,23 @@ let
         "RestartMode=direct"
       ];
 
+  # The command, or a wrapper that pipes stdout and stderr to the unit's logger and then execs it,
+  # so the command stays the main process.
+  execOf =
+    name: unit:
+    let
+      argv = config.providers.services.log.commands.${name};
+    in
+    if argv == null then
+      (variantOf unit).command
+    else
+      toString (
+        pkgs.writeShellScript "${name}-logged" ''
+          exec > >(exec ${lib.escapeShellArgs argv}) 2>&1
+          exec ${(variantOf unit).command}
+        ''
+      );
+
   serviceSection =
     name: unit:
     let
@@ -132,7 +149,7 @@ let
     in
     section "Service" (
       typeLines name unit
-      ++ [ "ExecStart=${v.command}" ]
+      ++ [ "ExecStart=${execOf name unit}" ]
       ++ lib.optional (unit.user != null) "User=${unit.user}"
       ++ lib.optional (unit.group != null) "Group=${unit.group}"
 

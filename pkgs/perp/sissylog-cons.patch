@@ -1,0 +1,11 @@
+--- a/perp/sissylog.c
++++ b/perp/sissylog.c
+@@ -185,7 +185,7 @@
+       id_facility = LOG_DAEMON;
+   }
+ 
+-  openlog(arg_ident, 0, id_facility);
++  openlog(arg_ident, LOG_CONS, id_facility);
+   cstr_vcopy(attention, progname, ": logging from stdin ...");
+   logline_post(attention, 0);
+ 

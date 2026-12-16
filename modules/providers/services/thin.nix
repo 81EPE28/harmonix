@@ -46,6 +46,8 @@ rec {
 
           # null means `fork`. `notify` and `s6` are refused for these backends.
           readiness_command = if kind == "service" then readinessLib.scriptFor name v.readiness else null;
+
+          log_command = cfg.log.commands.${name};
         };
     in
     pkgs.writeText "finix-rc-manifest.json" (

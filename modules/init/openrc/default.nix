@@ -93,7 +93,18 @@ let
           ''
             # started once the command returns
             start() {
-              ${v.command}
+              ${
+                if cfg.log.commands.${name} == null then
+                  v.command
+                else
+                  ''
+                    # through the logger; the exit status comes back on fd 3 (sh has no pipefail)
+                    rc=$( { { ${v.command}; echo $? >&3; } 2>&1 | ${
+                      lib.escapeShellArgs cfg.log.commands.${name}
+                    } >/dev/null; } 3>&1 )
+                    return "$rc"
+                  ''
+              }
             }
 
             stop() {
@@ -109,6 +120,10 @@ let
               command_user=${
                 lib.escapeShellArg (unit.user + lib.optionalString (unit.group != null) ":${unit.group}")
               }
+            ''}
+            ${lib.optionalString (cfg.log.commands.${name} != null) ''
+              output_logger=${lib.escapeShellArg (lib.escapeShellArgs cfg.log.commands.${name})}
+              error_logger=${lib.escapeShellArg (lib.escapeShellArgs cfg.log.commands.${name})}
             ''}
             ${waitForBlock name unit}
           ''
