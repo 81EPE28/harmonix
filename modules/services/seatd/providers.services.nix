@@ -14,6 +14,9 @@ in
       description = "seat management daemon";
 
       type.service = {
+        # a restart ends every session; a change applies on the next boot
+        restartIfChanged = false;
+
         command =
           "${pkgs.seatd.bin}/bin/seatd -u root -g ${cfg.group}" + lib.optionalString cfg.debug " -l debug";
 

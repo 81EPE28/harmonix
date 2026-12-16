@@ -23,6 +23,9 @@ in
       ];
 
       type.service = {
+        # a restart ends every session; a change applies on the next boot
+        restartIfChanged = false;
+
         # sessiond makes users' cgroups beside its own, in its cgroup's parent. Most backends
         # leave services in the root cgroup, whose "parent" is /sys/fs: every session then
         # fails, and pam_sessiond is optional, so logins go on with no XDG_RUNTIME_DIR. Where

@@ -31,6 +31,10 @@ in
           "notify"
           { waitFor.socket.path = "/run/dbus/system_bus_socket"; }
         ];
+
+        # A restart drops every client's connection, so a change reloads the configuration. A
+        # new dbus-daemon binary waits for the next boot.
+        reload = "${cfg.package}/bin/dbus-send --system --type=method_call --dest=org.freedesktop.DBus / org.freedesktop.DBus.ReloadConfig";
       };
 
       environment = lib.optionalAttrs cfg.debug { DBUS_VERBOSE = "1"; };
