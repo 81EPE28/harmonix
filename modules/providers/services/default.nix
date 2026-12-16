@@ -437,7 +437,9 @@ in
         for units only some machines have, such as `syslogd`.
 
         `waitFor.path`, `waitFor.socket`, `waitFor.pidfile`: take a path and return a command
-        that blocks until it exists. As a oneshot's command they make a gate other units can
+        that blocks until it exists. `waitFor.bus` takes a D-Bus name and blocks until it has
+        an owner on the system bus; use it as `readiness.waitFor.check.command` for a daemon
+        reached over D-Bus. As a oneshot's command they make a gate other units can
         require. Bound the wait with the oneshot's `startTimeout`.
       '';
     };

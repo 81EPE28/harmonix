@@ -31,7 +31,23 @@ rec {
     path = path: "${finixWait} path ${arg name path}";
     socket = path: "${finixWait} socket ${arg name path}";
     pidfile = file: "${finixWait} pidfile ${arg name file}";
+    inherit bus;
   };
+
+  # Blocks until `busName` has an owner on the system bus. For daemons reached over D-Bus, which
+  # have no socket of their own: the bus's socket is up before they are.
+  bus =
+    busName:
+    toString (
+      pkgs.writeShellScript "wait-for-${busName}" ''
+        until ${lib.getExe' pkgs.dbus "dbus-send"} --system --print-reply \
+            --dest=org.freedesktop.DBus /org/freedesktop/DBus \
+            org.freedesktop.DBus.GetNameOwner string:${lib.escapeShellArg busName} \
+            >/dev/null 2>&1; do
+          ${lib.getExe' pkgs.coreutils "sleep"} 0.1
+        done
+      ''
+    );
 
   # null for kinds that need no command
   scriptFor =

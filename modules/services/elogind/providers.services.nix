@@ -32,23 +32,12 @@ in
       type.service = {
         command = "${cfg.package}/libexec/elogind";
 
-        # Ready once it owns org.freedesktop.login1: sd_notify where observable, otherwise ask
-        # the bus. Not `fork`: a login started before then gets no session from pam_elogind,
-        # which is optional and so fails silently, and no XDG_RUNTIME_DIR.
+        # Ready once it owns org.freedesktop.login1, not once spawned: a login before then gets
+        # no session from pam_elogind, which is optional and fails silently, so no
+        # XDG_RUNTIME_DIR.
         readiness = [
           "notify"
-          {
-            waitFor.check.command = pkgs.writeShellScript "elogind-ready" ''
-              for _ in $(${lib.getExe' pkgs.coreutils "seq"} 300); do
-                ${lib.getExe' pkgs.dbus "dbus-send"} --system --print-reply \
-                  --dest=org.freedesktop.DBus /org/freedesktop/DBus \
-                  org.freedesktop.DBus.GetNameOwner string:org.freedesktop.login1 \
-                  >/dev/null 2>&1 && exit 0
-                ${lib.getExe' pkgs.coreutils "sleep"} 0.1
-              done
-              exit 1
-            '';
-          }
+          { waitFor.check.command = config.providers.services.lib.waitFor.bus "org.freedesktop.login1"; }
         ];
       };
 
