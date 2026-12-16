@@ -50,16 +50,17 @@ let
     name: unit:
     if kindOf unit == "service" then readinessLib.scriptFor name (variantOf unit).readiness else null;
 
+  # `logs`: unit name -> logger argv or null. Only the system tree has loggers.
   runScript =
-    name: unit:
+    logs: name: unit:
     pkgs.writeShellScript "${name}-run" ''
       ${lib.optionalString (unit.path != [ ]) "export PATH=${lib.makeBinPath unit.path}:$PATH"}
       ${lib.concatStringsSep "\n" (
         lib.mapAttrsToList (k: v: "export ${k}=${lib.escapeShellArg v}") unit.environment
       )}
-      ${lib.optionalString (cfg.log.commands.${name} != null) ''
+      ${lib.optionalString ((logs.${name} or null) != null) ''
         # stdout and stderr to the unit's logger
-        exec > >(exec ${lib.escapeShellArgs cfg.log.commands.${name}}) 2>&1
+        exec > >(exec ${lib.escapeShellArgs logs.${name}}) 2>&1
       ''}
       ${
         lib.optionalString (waitScript name unit != null) ''
@@ -81,7 +82,7 @@ let
 
   # one directory per unit, in the source layout s6-rc-compile expects
   unitDir =
-    name: unit:
+    logs: name: unit:
     let
       kind = kindOf unit;
     in
@@ -95,7 +96,7 @@ let
       # script's path is written into it.
       if kind == "service" then
         ''
-          ln -s ${runScript name unit} $out/source/${name}/run
+          ln -s ${runScript logs name unit} $out/source/${name}/run
         ''
         # `s6` and `waitFor` both notify on fd 3; `fork` does not notify
         +
@@ -109,7 +110,7 @@ let
             ''
       else
         ''
-          printf '%s\n' ${runScript name unit} > $out/source/${name}/up
+          printf '%s\n' ${runScript logs name unit} > $out/source/${name}/up
         ''
     )
     + lib.optionalString ((variantOf unit).startTimeout or null != null) ''
@@ -122,10 +123,10 @@ let
   # Compiles a unit set into a database, so configuration errors fail the build. Used for the
   # system and for each user.
   databaseFor =
-    label: units:
+    label: units: logs:
     pkgs.runCommand "s6-rc-database-${label}" { nativeBuildInputs = [ s6rc ]; } ''
       mkdir -p $out
-      ${lib.concatStrings (lib.mapAttrsToList unitDir units)}
+      ${lib.concatStrings (lib.mapAttrsToList (unitDir logs) units)}
 
       mkdir -p $out/source/everything
       printf 'bundle\n' > $out/source/everything/type
@@ -136,7 +137,7 @@ let
       s6-rc-compile $out/db $out/source
     '';
 
-  database = databaseFor "system" bootSide;
+  database = databaseFor "system" bootSide cfg.log.commands;
 
   live = "/run/s6-rc";
   scanDir = "/run/service";
@@ -149,7 +150,7 @@ let
   userScanDir = user: "${userRoot user}/service";
 
   userUnits = u: lib.filterAttrs (_: unit: unit.enable) u.units;
-  userDatabase = user: u: databaseFor "user-${user}" (userUnits u);
+  userDatabase = user: u: databaseFor "user-${user}" (userUnits u) { };
 
   # s6-svscan's SIGTERM handler. Stops the services through s6-rc first, so they stop in
   # dependency order, and removes the live directory for the next session.
