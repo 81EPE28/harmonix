@@ -27,7 +27,7 @@ in
 
     providers.services.tmpfiles.rules = [
       {
-        path = "/var/lib/nftables";
+        path = "/run/nftables";
         type.directory.mode = "0700";
       }
 

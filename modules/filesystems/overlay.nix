@@ -11,6 +11,14 @@
           Whether to enable support for the `overlay` filesystem in the initial ramdisk.
         '';
       };
+
+      packages = lib.mkOption {
+        type = with lib.types; listOf package;
+        default = [ ];
+        description = ''
+          Packages providing filesystem utilities for `overlay` in the initial ramdisk.
+        '';
+      };
     };
 
     boot.supportedFilesystems.overlay = {
@@ -19,6 +27,14 @@
         default = false;
         description = ''
           Whether to enable support for the `overlay` filesystem.
+        '';
+      };
+
+      packages = lib.mkOption {
+        type = with lib.types; listOf package;
+        default = [ ];
+        description = ''
+          Packages providing filesystem utilities for `overlay`.
         '';
       };
     };

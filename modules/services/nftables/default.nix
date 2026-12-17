@@ -61,7 +61,7 @@ let
   # the deletions belonging to the ruleset which is currently loaded
   # a table dropped from the configuration is only named by the generation that
   # created it, so its deletion has to survive into the next one as mutable state.
-  stateFile = "/var/lib/nftables/deletions.nft";
+  stateFile = "/run/nftables/deletions.nft";
 
   rulesScript = pkgs.writeText "nftables-ruleset.nft" ''
     include "${stateFile}"

@@ -51,7 +51,12 @@ let
       fi
 
       cd "$VM_STATE_DIR"
+      ${lib.optionalString (config.virtualisation.qemu.bootMode == "uefi") ''
 
+        # the writable UEFI variables qemu.nix points at
+        cp ${pkgs.OVMF.variables} ${config.networking.hostName}-efi-vars.fd
+        chmod 0644 ${config.networking.hostName}-efi-vars.fd
+      ''}
       echo "${name}: console on this terminal; C-a x to quit" >&2
 
       exec ${lib.escapeShellArgs config.virtualisation.qemu.argv} "$@"

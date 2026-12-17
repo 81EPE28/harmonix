@@ -29,6 +29,14 @@ in
     readOnly = true;
   };
 
+  options.system.checks = lib.mkOption {
+    type = with lib.types; listOf package;
+    default = [ ];
+    description = ''
+      Derivations that must build successfully for system.topLevel to build. Their outputs are not part of the system.
+    '';
+  };
+
   options.system.activation = {
     enable = lib.mkOption {
       type = lib.types.bool;
@@ -130,8 +138,6 @@ in
       ln -sfn /run /var/run
     '';
 
-    # The base filesystem layout, for any init. `mkBefore` so these apply before other
-    # modules' rules: /var must exist before /var/lib/foo.
     system.activation.path = map lib.getBin [
       config.programs.coreutils.package
       pkgs.gnugrep
@@ -147,6 +153,7 @@ in
         name = "finix-system";
         preferLocalBuild = true;
         allowSubstitutes = false;
+        checks = config.system.checks;
         buildCommand =
           let
             inherit (pkgs.buildPackages) coreutils;
