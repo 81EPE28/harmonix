@@ -1,0 +1,61 @@
+# Builds what every test needs, without running any, and pushes it to the ginix Cachix cache, so
+# test jobs download instead of compiling. Covers what pull requests skip too: the no-initrd
+# tests and tests/modules-boot.
+name: Cache
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+  schedule:
+    - cron: "0 3 * * *"
+
+permissions:
+  contents: read
+
+# a newer push supersedes a running fill
+concurrency:
+  group: cache-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: cache / ${{ matrix.group }} ${{ matrix.shard }}
+    runs-on: ubuntu-latest
+    # a cold cache compiles kernels and compositors
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [ suite ]
+        of: [ 4 ]
+        shard: [ 0, 1, 2, 3 ]
+        include:
+          - { group: modules-boot, of: 12, shard: 0 }
+          - { group: modules-boot, of: 12, shard: 1 }
+          - { group: modules-boot, of: 12, shard: 2 }
+          - { group: modules-boot, of: 12, shard: 3 }
+          - { group: modules-boot, of: 12, shard: 4 }
+          - { group: modules-boot, of: 12, shard: 5 }
+          - { group: modules-boot, of: 12, shard: 6 }
+          - { group: modules-boot, of: 12, shard: 7 }
+          - { group: modules-boot, of: 12, shard: 8 }
+          - { group: modules-boot, of: 12, shard: 9 }
+          - { group: modules-boot, of: 12, shard: 10 }
+          - { group: modules-boot, of: 12, shard: 11 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: DeterminateSystems/nix-installer-action@main
+        with:
+          summarize: false
+      - uses: cachix/cachix-action@v15
+        with:
+          name: ginix
+          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+      - name: Build the tests' inputs
+        run: |
+          tests=$(nix-instantiate .github/scripts/cache-targets.nix \
+            --argstr group ${{ matrix.group }} --arg shard ${{ matrix.shard }} --arg of ${{ matrix.of }})
+          # each test's driver and machines: everything but running it
+          nix-store --query --references $tests | grep '\.drv$' | sort -u |
+            xargs nix-store --realise --keep-going > /dev/null
