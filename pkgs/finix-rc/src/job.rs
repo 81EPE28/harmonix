@@ -54,8 +54,6 @@ pub fn run(manifest: &Manifest, name: &str) -> ExitCode {
         return ExitCode::from(1);
     };
 
-    start_logger(name, unit);
-
     let latches = Latches::new(&manifest.latch_dir);
     if let Err(e) = latches.ensure() {
         eprintln!("finix-rc job {name}: {}: {e}", manifest.latch_dir);
@@ -70,6 +68,10 @@ pub fn run(manifest: &Manifest, name: &str) -> ExitCode {
     }
 
     wait_for_requires(&latches, unit);
+
+    // only now: a logger opens its directory when it starts, and a required unit may be what
+    // mounts it (preservation, on a machine without an initrd)
+    start_logger(name, unit);
     apply_environment(unit);
 
     match unit.kind {
