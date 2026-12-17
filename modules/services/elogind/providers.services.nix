@@ -30,6 +30,9 @@ in
       ];
 
       type.service = {
+        # a restart ends every session; a change applies on the next boot
+        restartIfChanged = false;
+
         command = "${cfg.package}/libexec/elogind";
 
         # Ready once it owns org.freedesktop.login1, not once spawned: a login before then gets

@@ -16,9 +16,9 @@ in
       type.service = {
         command = "${cfg.package}/bin/syslogd -F";
 
-        # `-F` runs in the foreground, so ready means running. Not pidfile, which dinit reads as
-        # a forking daemon and would time out on.
-        readiness = "fork";
+        # ready once it listens on /dev/log, not merely once running. A datagram socket, so the
+        # path, not a connect.
+        readiness.waitFor.path.path = "/dev/log";
       };
 
       # The unit is `syslogd`, as for rsyslog; units that log name it through `present`. After

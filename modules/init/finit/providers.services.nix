@@ -107,10 +107,6 @@ let
       inherit (chainFor name unit) conditions;
       inherit (unit) environment;
 
-      # Send output to syslog (finit discards it otherwise). Not for `terminal` units: the
-      # logger is a child process, which `login` would mistake for the shell.
-      log = if (variantOf unit).terminal or false then null else { };
-
       # The fingerprint, written into the stanza file as a comment, so the file changes
       # whenever the unit does. finit restarts units whose file changed.
       reload-triggers = [ "fingerprint: ${cfg.switch.fingerprints.${name}}" ];
@@ -140,6 +136,23 @@ let
     waitFor = "none";
   };
 
+  # The command, or a wrapper that pipes stdout and stderr to the unit's logger, then execs it
+  # with any extra arguments, so the command stays the main process.
+  logged =
+    name: command:
+    let
+      argv = cfg.log.commands.${name};
+    in
+    if argv == null then
+      command
+    else
+      toString (
+        pkgs.writeShellScript "${name}-logged" ''
+          exec > >(exec ${lib.escapeShellArgs argv}) 2>&1
+          exec ${command} "$@"
+        ''
+      );
+
   mkService =
     name: unit:
     let
@@ -150,7 +163,7 @@ let
     // {
       # s6 readiness: finit substitutes `%n` with the descriptor
       command =
-        svc.command
+        logged name svc.command
         + lib.optionalString (
           ready == "s6" && svc.readiness.s6.flag != null
         ) " ${svc.readiness.s6.flag} %n";
@@ -169,7 +182,7 @@ let
     name: unit:
     common name unit
     // {
-      inherit (variantOf unit) command;
+      command = logged name (variantOf unit).command;
       remain-after-exit = true;
     };
 

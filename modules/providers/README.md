@@ -12,8 +12,9 @@
 
 - `providers.services` - a high level abstraction over the init system (`finit`, `dinit`, `systemd`, etc...). Units
   are a dependency graph and nothing else: a unit starts once every unit it requires is ready, and there is no other
-  mechanism for starting one - no runlevels, no enablement, no activation events. Dependencies gate starting only, so
-  a unit is unaffected by what later happens to what it required. For example:
+  mechanism for starting one - no runlevels, no enablement, no activation events. Dependencies gate starting, so a
+  unit keeps running whatever later happens to what it required (s6-rc excepted: it restarts dependants too). For
+  example:
 
 ```
   providers.services.units = {

@@ -4,7 +4,7 @@
 # Each unit is a perp service directory under /run/perp, copied there from the store at boot
 # because perp marks a service active with the directory's sticky bit. Its rc.main waits for the
 # units it requires, runs the command, and writes a latch in /run/perp-latch once ready.
-# Oneshots use perp's flag.once. Output goes to syslog through sissylog.
+# Oneshots use perp's flag.once. Output goes to the unit's logger through rc.log.
 #
 # No notify/s6 or pidfile readiness, no start/stop timeouts.
 {
@@ -64,6 +64,7 @@ let
       ${coreutilsPath}
       case "$1" in
       start)
+        ${lib.optionalString (cfg.log.commands.${name} != null) "exec 2>&1"}
         rm -f ${latch}
         ${lib.concatMapStrings (dep: readinessLib.waitForPath "${latchDir}/${dep}.ready") unit.requires}
         ${lib.optionalString (unit.path != [ ]) "export PATH=${lib.makeBinPath unit.path}:$PATH"}
@@ -96,10 +97,11 @@ let
       esac
     '';
 
+  # rc.log pipes rc.main's stdout into the unit's logger, if it has one
   rcLog =
-    name:
+    name: argv:
     pkgs.writeShellScript "perp-${name}-rc.log" ''
-      exec ${bin "sissylog"} ${lib.escapeShellArg name}
+      exec ${lib.escapeShellArgs argv}
     '';
 
   # every unit's service directory, copied to /run/perp at boot
@@ -111,7 +113,9 @@ let
       lib.mapAttrsToList (name: unit: ''
         mkdir $out/${name}
         ln -s ${rcMain name unit} $out/${name}/rc.main
-        ln -s ${rcLog name} $out/${name}/rc.log
+        ${lib.optionalString (cfg.log.commands.${name} != null)
+          "ln -s ${rcLog name cfg.log.commands.${name}} $out/${name}/rc.log"
+        }
         echo ${cfg.switch.fingerprints.${name}} > $out/${name}/fingerprint
         ${lib.optionalString (kindOf unit == "oneshot") "touch $out/${name}/flag.once"}
       '') bootSide

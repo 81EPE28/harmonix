@@ -12,6 +12,9 @@ stdenv.mkDerivation (finalAttrs: {
     hash = "sha256-EiL+McFgFNiyp4QW+Tup+MMe3bw4GtyQIfpdl2RHWBU=";
   };
 
+  # sissylog: fall back to the console when syslog is not up yet
+  patches = [ ./sissylog-cons.patch ];
+
   # PERP_MAX: services per perpd (upstream default 200). The rest lets 2013-era C build with a
   # current compiler.
   env.NIX_CFLAGS_COMPILE = toString [

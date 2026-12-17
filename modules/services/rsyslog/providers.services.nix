@@ -16,8 +16,9 @@ in
       type.service = {
         command = "${pkgs.rsyslog-light}/bin/rsyslogd -n -d -f ${cfg.configFile}";
 
-        # `-n` runs in the foreground, so ready means running
-        readiness = "fork";
+        # ready once it listens on /dev/log, not merely once running. A datagram socket, so the
+        # path, not a connect.
+        readiness.waitFor.path.path = "/dev/log";
       };
 
       # The unit is `syslogd`, as for sysklogd, so enabling both conflicts. The device manager

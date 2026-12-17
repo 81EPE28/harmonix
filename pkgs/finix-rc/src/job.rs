@@ -6,25 +6,38 @@
 use crate::latch::Latches;
 use crate::manifest::{Kind, Manifest, Unit};
 use crate::proc;
-use crate::syslog;
 use std::io;
+use std::os::fd::{AsFd, OwnedFd};
 use std::process::{Child, Command, ExitCode, Stdio};
+use std::sync::OnceLock;
 use std::time::Duration;
 
-/// Spawn with stdout and stderr relayed to syslog; used for every command a job runs. The relay
-/// threads end at EOF, so nothing needs joining.
+/// The write end of the unit's logger, if it has one. Started once per job, so a service's
+/// logger outlives its respawns.
+static LOG: OnceLock<Option<OwnedFd>> = OnceLock::new();
+
+/// Start the unit's logger, if it has one. Its stdin becomes every command's stdout and stderr.
+fn start_logger(name: &str, unit: &Unit) {
+    let log = unit.log_command.as_ref().and_then(|argv| {
+        match Command::new(&argv[0]).args(&argv[1..]).stdin(Stdio::piped()).spawn() {
+            Ok(mut child) => child.stdin.take().map(OwnedFd::from),
+            Err(e) => {
+                eprintln!("finix-rc job {name}: could not start its logger {}: {e}", argv[0]);
+                None
+            }
+        }
+    });
+    let _ = LOG.set(log);
+}
+
+/// Spawn with stdout and stderr, merged, sent to the unit's logger. Without one they are the
+/// job's own.
 fn spawn_logged(cmd: &mut Command) -> io::Result<Child> {
-    let mut child = cmd.stdout(Stdio::piped()).stderr(Stdio::piped()).spawn()?;
-
-    if let Some(stdout) = child.stdout.take() {
-        syslog::relay(stdout, libc::LOG_INFO);
+    if let Some(Some(log)) = LOG.get() {
+        let fd = log.as_fd().try_clone_to_owned()?;
+        cmd.stdout(Stdio::from(fd.try_clone()?)).stderr(Stdio::from(fd));
     }
-
-    if let Some(stderr) = child.stderr.take() {
-        syslog::relay(stderr, libc::LOG_ERR);
-    }
-
-    Ok(child)
+    cmd.spawn()
 }
 
 /// The backoff `finix-wait` uses: fast first retries, capped so a missing latch does not spin.
@@ -41,8 +54,7 @@ pub fn run(manifest: &Manifest, name: &str) -> ExitCode {
         return ExitCode::from(1);
     };
 
-    // log lines are tagged with the unit's name
-    syslog::open(name);
+    start_logger(name, unit);
 
     let latches = Latches::new(&manifest.latch_dir);
     if let Err(e) = latches.ensure() {

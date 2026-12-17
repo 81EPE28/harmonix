@@ -125,14 +125,32 @@ let
         "RestartMode=direct"
       ];
 
+  # The command, or a wrapper that pipes stdout and stderr to the unit's logger and then execs it,
+  # so the command stays the main process. `logs`: unit name -> logger argv or null; only the system
+  # scope has loggers.
+  execOf =
+    logs: name: unit:
+    let
+      argv = logs.${name} or null;
+    in
+    if argv == null then
+      (variantOf unit).command
+    else
+      toString (
+        pkgs.writeShellScript "${name}-logged" ''
+          exec > >(exec ${lib.escapeShellArgs argv}) 2>&1
+          exec ${(variantOf unit).command}
+        ''
+      );
+
   serviceSection =
-    name: unit:
+    logs: name: unit:
     let
       v = variantOf unit;
     in
     section "Service" (
       typeLines name unit
-      ++ [ "ExecStart=${v.command}" ]
+      ++ [ "ExecStart=${execOf logs name unit}" ]
       ++ lib.optional (unit.user != null) "User=${unit.user}"
       ++ lib.optional (unit.group != null) "Group=${unit.group}"
 
@@ -153,8 +171,8 @@ let
     );
 
   renderUnit =
-    scope: name: unit:
-    unitSection scope name unit + "\n" + serviceSection name unit;
+    scope: logs: name: unit:
+    unitSection scope name unit + "\n" + serviceSection logs name unit;
 
   # Units that require nothing. The latch starts before them, so it stops after everything.
   roots = lib.mapAttrsToList unitOf (lib.filterAttrs (_: u: u.requires == [ ]) bootSide);
@@ -240,7 +258,10 @@ let
 
   ourUnits =
     lib.mapAttrs' (
-      name: unit: lib.nameValuePair (unitOf name unit) (renderUnit bootSide name unit)
+      name: unit:
+      lib.nameValuePair (unitOf name unit) (
+        renderUnit bootSide config.providers.services.log.commands name unit
+      )
     ) bootSide
     // {
       ${rootTarget} = rootText;
@@ -499,7 +520,7 @@ let
   userUnits =
     user: u:
     lib.mapAttrs' (
-      name: unit: lib.nameValuePair (unitOf name unit) (renderUnit u.units name unit)
+      name: unit: lib.nameValuePair (unitOf name unit) (renderUnit u.units { } name unit)
     ) u.units
     // {
       ${rootTarget} = rootText;

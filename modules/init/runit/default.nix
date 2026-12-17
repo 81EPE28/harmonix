@@ -109,6 +109,8 @@ let
       units,
       latchDir,
       fingerprints ? null,
+      # unit name -> logger argv or null; runsv pipes the unit's output into log/run
+      logCommands ? { },
     }:
     pkgs.runCommand "runit-services-${label}" { } ''
       mkdir -p $out
@@ -116,6 +118,10 @@ let
         lib.mapAttrsToList (name: unit: ''
           mkdir -p $out/${name}
           ln -s ${runScript latchDir name unit} $out/${name}/run
+          ${lib.optionalString ((logCommands.${name} or null) != null) ''
+            mkdir -p $out/${name}/log
+            ln -s ${pkgs.writeShellScript "${name}-log" "exec ${lib.escapeShellArgs logCommands.${name}}"} $out/${name}/log/run
+          ''}
           ${lib.optionalString (fingerprints != null) ''
             printf '%s' ${lib.escapeShellArg fingerprints.${name}} > $out/${name}/fingerprint
           ''}
@@ -128,6 +134,7 @@ let
     units = bootSide;
     latchDir = systemLatchDir;
     fingerprints = cfg.switch.fingerprints;
+    logCommands = cfg.log.commands;
   };
 
   sv = lib.getExe' pkgs.runit "sv";
