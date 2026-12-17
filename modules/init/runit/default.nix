@@ -120,7 +120,13 @@ let
           ln -s ${runScript latchDir name unit} $out/${name}/run
           ${lib.optionalString ((logCommands.${name} or null) != null) ''
             mkdir -p $out/${name}/log
-            ln -s ${pkgs.writeShellScript "${name}-log" "exec ${lib.escapeShellArgs logCommands.${name}}"} $out/${name}/log/run
+            # after the unit's requires, as its run script waits: one of them may mount where the
+            # logger writes
+            ln -s ${pkgs.writeShellScript "${name}-log" ''
+              ${mkdir} -p ${latchDir}
+              ${waitFor latchDir unit}
+              exec ${lib.escapeShellArgs logCommands.${name}}
+            ''} $out/${name}/log/run
           ''}
           ${lib.optionalString (fingerprints != null) ''
             printf '%s' ${lib.escapeShellArg fingerprints.${name}} > $out/${name}/fingerprint

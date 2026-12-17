@@ -255,6 +255,10 @@ let
         command = lib.escapeShellArgs argv;
         consumer-of = name;
         default = true;
+
+        # after the unit's requires, as the unit waits: one of them may mount where the logger
+        # writes
+        depends-ms = map (edgeIn enabled) enabled.${name}.requires;
       }
     ) (lib.filterAttrs (name: argv: argv != null && enabled ? ${name}) cfg.log.commands)
 
