@@ -97,10 +97,12 @@ let
       esac
     '';
 
-  # rc.log pipes rc.main's stdout into the unit's logger, if it has one
+  # rc.log pipes rc.main's stdout into the unit's logger, if it has one. It waits for the unit's
+  # requires first, as rc.main does: one of them may mount where the logger writes.
   rcLog =
-    name: argv:
+    name: unit: argv:
     pkgs.writeShellScript "perp-${name}-rc.log" ''
+      ${lib.concatMapStrings (dep: readinessLib.waitForPath "${latchDir}/${dep}.ready") unit.requires}
       exec ${lib.escapeShellArgs argv}
     '';
 
@@ -114,7 +116,7 @@ let
         mkdir $out/${name}
         ln -s ${rcMain name unit} $out/${name}/rc.main
         ${lib.optionalString (cfg.log.commands.${name} != null)
-          "ln -s ${rcLog name cfg.log.commands.${name}} $out/${name}/rc.log"
+          "ln -s ${rcLog name unit cfg.log.commands.${name}} $out/${name}/rc.log"
         }
         echo ${cfg.switch.fingerprints.${name}} > $out/${name}/fingerprint
         ${lib.optionalString (kindOf unit == "oneshot") "touch $out/${name}/flag.once"}
