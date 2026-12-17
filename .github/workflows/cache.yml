@@ -13,10 +13,10 @@ on:
 permissions:
   contents: read
 
-# a newer push supersedes a running fill
+# a newer push waits for a running fill rather than cancelling it: a cold fill is hours of builds
 concurrency:
   group: cache-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
