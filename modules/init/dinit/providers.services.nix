@@ -136,7 +136,11 @@ let
   mkSystemUnit =
     name: unit:
     mkBootSide enabled name unit
-    // lib.optionalAttrs (cfg.log.commands.${name} != null) { log-type = "pipe"; }
+    # output through dinit's pipe to `<name>-log`, started first so nothing is lost
+    // lib.optionalAttrs (cfg.log.commands.${name} != null) {
+      log-type = "pipe";
+      waits-for = [ "${name}-log" ];
+    }
     // lib.optionalAttrs (unit.requires == [ ]) {
       depends-on = [ latchName ];
     };
@@ -366,8 +370,11 @@ in
           ${lib.getExe' config.dinit.package "dinitctl"} list 2>/dev/null |
           ${lib.getExe' pkgs.gnused "sed"} -n 's/.*][[:space:]]*//; s/[[:space:]].*//; /./p' |
             while read -r unit; do
-              # skip this backend's internal services
+              # skip this backend's internal services, and each unit's logger (`<unit>-log`)
               case "$unit" in boot|default|${latchName}) continue ;; esac
+              case "$unit" in
+                *-log) ${lib.getExe' config.dinit.package "dinitctl"} status "''${unit%-log}" >/dev/null 2>&1 && continue ;;
+              esac
 
               ${lib.getExe' config.dinit.package "dinitctl"} status "$unit" 2>/dev/null |
                 ${lib.getExe' pkgs.gnugrep "grep"} -q 'State: STARTED' || continue
@@ -389,6 +396,13 @@ in
           while read -r unit; do
             # pick up a changed definition before starting; harmless when it is unchanged
             ${lib.getExe' config.dinit.package "dinitctl"} reload "$unit" >/dev/null 2>&1 || true
+
+            # its logger first, so the unit's output has somewhere to go
+            if [ -e /etc/dinit.d/"$unit"-log ]; then
+              ${lib.getExe' config.dinit.package "dinitctl"} reload "$unit"-log >/dev/null 2>&1 || true
+              ${lib.getExe' config.dinit.package "dinitctl"} start "$unit"-log || echo "start $unit-log failed" >&2
+            fi
+
             ${lib.getExe' config.dinit.package "dinitctl"} start "$unit" || echo "start $unit failed" >&2
 
             # record the fingerprint after starting, so a failed start is not recorded
@@ -405,6 +419,17 @@ in
             ${lib.getExe' config.dinit.package "dinitctl"} rm-dep need boot "$unit" >/dev/null 2>&1 || true
             ${lib.getExe' config.dinit.package "dinitctl"} rm-dep waits-for default "$unit" >/dev/null 2>&1 || true
             ${lib.getExe' config.dinit.package "dinitctl"} stop "$unit" || echo "stop $unit failed" >&2
+
+            # Its logger next, while the unit is still loaded: dinit must not unload a producer
+            # whose consumer is still there.
+            if ${lib.getExe' config.dinit.package "dinitctl"} status "$unit"-log >/dev/null 2>&1; then
+              ${lib.getExe' config.dinit.package "dinitctl"} rm-dep waits-for "$unit" "$unit"-log >/dev/null 2>&1 || true
+              ${lib.getExe' config.dinit.package "dinitctl"} rm-dep waits-for default "$unit"-log >/dev/null 2>&1 || true
+              ${lib.getExe' config.dinit.package "dinitctl"} stop "$unit"-log || echo "stop $unit-log failed" >&2
+              ${lib.getExe' config.dinit.package "dinitctl"} unload "$unit"-log >/dev/null 2>&1 || true
+              rm -f "/etc/dinit.d/default.d/$unit-log"
+            fi
+
             ${lib.getExe' config.dinit.package "dinitctl"} unload "$unit" >/dev/null 2>&1 || true
             rm -f "/etc/dinit.d/boot.d/$unit" "/etc/dinit.d/default.d/$unit"
 

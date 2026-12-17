@@ -69,6 +69,8 @@ let
             ${waitScript name unit}
             printf '\n' >&3
           ) &
+          # the daemon must not inherit it: sysklogd reads an open fd 3 as a passed socket
+          exec 3>&-
         ''
       }exec ${
         lib.optionalString (unit.user != null) "${lib.getExe' pkgs.s6 "s6-setuidgid"} ${unit.user} "
