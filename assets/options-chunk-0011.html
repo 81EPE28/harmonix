@@ -1,3 +1,20 @@
+<div class="option" id="option-providers.services.tmpfiles.rules._.type.permissions.group">
+  <h3 class="option-name">
+    <a href="#option-providers.services.tmpfiles.rules._.type.permissions.group" class="option-anchor">providers.services.tmpfiles.rules.*.type.permissions.group</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>Owning group, by name or numeric id. <code>null</code> leaves it alone.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>null or string</code></dd>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">null</span></code></pre></body></html>
+</body></html></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/providers/services/tmpfiles.nix" target="_blank" rel="noopener noreferrer">&lt;finix/modules/providers/services/tmpfiles.nix&gt;</a></code></dd>
+  </dl>
+</div>
 <div class="option" id="option-providers.services.tmpfiles.rules._.type.permissions.mode">
   <h3 class="option-name">
     <a href="#option-providers.services.tmpfiles.rules._.type.permissions.mode" class="option-anchor">providers.services.tmpfiles.rules.*.type.permissions.mode</a>
@@ -125,8 +142,9 @@ non-empty directory.</p>
   <div class="option-description"><html><head></head><body><p>The system's service graph.</p>
 <p>A unit starts once every unit it requires is ready. A unit that requires nothing starts
 at boot.</p>
-<p>Dependencies govern starting only. A running unit is unaffected if a unit it required
-stops or restarts. Units are stopped only by shutdown or reconfiguration.</p>
+<p>Dependencies govern starting. A running unit keeps running if a unit it requires stops
+or restarts, except on s6-rc, which restarts it too. Units are stopped only by shutdown or
+reconfiguration.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>attribute set of (submodule)</code></dd>
@@ -200,6 +218,24 @@ stops or restarts. Units are stopped only by shutdown or reconfiguration.</p>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>null or string</code></dd>
     <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">null</span></code></pre></body></html>
+</body></html></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/providers/services" target="_blank" rel="noopener noreferrer">&lt;finix/modules/providers/services&gt;</a></code></dd>
+  </dl>
+</div>
+<div class="option" id="option-providers.services.units._name_.log">
+  <h3 class="option-name">
+    <a href="#option-providers.services.units._name_.log" class="option-anchor">providers.services.units.&lt;name&gt;.log</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>Whether this unit's output goes to <a class="option-reference" href="options.html#option-providers.services.log.command"><code class="nixos-option">providers.services.log.command</code></a>.
+Otherwise it goes wherever the service manager sends it, usually the console.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><p><code>true</code>, except for terminal units and <code>syslogd</code></p>
 </body></html></dd>
   </dl>
   <dl class="option-details option-sources">
@@ -930,6 +966,24 @@ Command substitutions are not run.</p>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>null or string</code></dd>
     <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">null</span></code></pre></body></html>
+</body></html></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/providers/services" target="_blank" rel="noopener noreferrer">&lt;finix/modules/providers/services&gt;</a></code></dd>
+  </dl>
+</div>
+<div class="option" id="option-providers.services.users._name_.units._name_.log">
+  <h3 class="option-name">
+    <a href="#option-providers.services.users._name_.units._name_.log" class="option-anchor">providers.services.users.&lt;name&gt;.units.&lt;name&gt;.log</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>Whether this unit's output goes to <a class="option-reference" href="options.html#option-providers.services.log.command"><code class="nixos-option">providers.services.log.command</code></a>.
+Otherwise it goes wherever the service manager sends it, usually the console.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><p><code>true</code>, except for terminal units and <code>syslogd</code></p>
 </body></html></dd>
   </dl>
   <dl class="option-details option-sources">
@@ -1852,55 +1906,6 @@ symbolic or numeric file mode understood by <code class="command">chmod</code>.<
     <dt>Type</dt><dd class="option-value"><code>null or string</code></dd>
     <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">‹name›</span><span style="color:rgb(152,195,121);">"</span></code></pre></body></html>
 </body></html></dd>
-  </dl>
-  <dl class="option-details option-sources">
-    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/security/wrappers" target="_blank" rel="noopener noreferrer">&lt;finix/modules/security/wrappers&gt;</a></code></dd>
-  </dl>
-</div>
-<div class="option" id="option-security.wrappers._name_.setgid">
-  <h3 class="option-name">
-    <a href="#option-security.wrappers._name_.setgid" class="option-anchor">security.wrappers.&lt;name&gt;.setgid</a>
-    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
-    <span class="copy-feedback">Link copied!</span>
-  </h3>
-  <div class="option-description"><html><head></head><body><p>Whether to add the setgid bit the wrapper program.</p>
-</body></html></div>
-  <dl class="option-details">
-    <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
-    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">false</span></code></pre></body></html>
-</body></html></dd>
-  </dl>
-  <dl class="option-details option-sources">
-    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/security/wrappers" target="_blank" rel="noopener noreferrer">&lt;finix/modules/security/wrappers&gt;</a></code></dd>
-  </dl>
-</div>
-<div class="option" id="option-security.wrappers._name_.setuid">
-  <h3 class="option-name">
-    <a href="#option-security.wrappers._name_.setuid" class="option-anchor">security.wrappers.&lt;name&gt;.setuid</a>
-    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
-    <span class="copy-feedback">Link copied!</span>
-  </h3>
-  <div class="option-description"><html><head></head><body><p>Whether to add the setuid bit the wrapper program.</p>
-</body></html></div>
-  <dl class="option-details">
-    <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
-    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">false</span></code></pre></body></html>
-</body></html></dd>
-  </dl>
-  <dl class="option-details option-sources">
-    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/security/wrappers" target="_blank" rel="noopener noreferrer">&lt;finix/modules/security/wrappers&gt;</a></code></dd>
-  </dl>
-</div>
-<div class="option" id="option-security.wrappers._name_.source">
-  <h3 class="option-name">
-    <a href="#option-security.wrappers._name_.source" class="option-anchor">security.wrappers.&lt;name&gt;.source</a>
-    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
-    <span class="copy-feedback">Link copied!</span>
-  </h3>
-  <div class="option-description"><html><head></head><body><p>The absolute path to the program to be wrapped.</p>
-</body></html></div>
-  <dl class="option-details">
-    <dt>Type</dt><dd class="option-value"><code>absolute path</code></dd>
   </dl>
   <dl class="option-details option-sources">
     <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/security/wrappers" target="_blank" rel="noopener noreferrer">&lt;finix/modules/security/wrappers&gt;</a></code></dd>

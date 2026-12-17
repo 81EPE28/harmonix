@@ -1256,6 +1256,29 @@ require. Bound the wait with the oneshot's <code>startTimeout</code>.</p>
     <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/providers/services" target="_blank" rel="noopener noreferrer">&lt;finix/modules/providers/services&gt;</a></code></dd>
   </dl>
 </div>
+<div class="option" id="option-providers.services.log.command">
+  <h3 class="option-name">
+    <a href="#option-providers.services.log.command" class="option-anchor">providers.services.log.command</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>The program a unit's output is piped to, as an argv. <code>%n</code> is replaced with the unit's
+name. It reads stdout and stderr, merged, on its standard input.</p>
+<p><code>null</code> leaves output where the service manager sends it, usually the console. A unit
+opts out with <a class="option-reference" href="options.html#option-providers.services.units._name_.log"><code class="nixos-option">providers.services.units.&lt;name&gt;.log</code></a>.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>null or (list of string)</code></dd>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><p>perp's <code>sissylog %n</code>, which sends each line to syslog under the unit's name, when the
+machine has a <code>syslogd</code> unit; otherwise <code>null</code></p>
+</body></html></dd>
+    <dt>Example</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(132,139,152);">[</span><br>&nbsp;&nbsp;<span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">s6-log</span><span style="color:rgb(152,195,121);">"</span><br>&nbsp;&nbsp;<span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">T</span><span style="color:rgb(152,195,121);">"</span><br>&nbsp;&nbsp;<span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">/var/log/%n</span><span style="color:rgb(152,195,121);">"</span><br><span style="color:rgb(132,139,152);">]</span></code></pre></body></html>
+</body></html></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/providers/services" target="_blank" rel="noopener noreferrer">&lt;finix/modules/providers/services&gt;</a></code></dd>
+  </dl>
+</div>
 <div class="option" id="option-providers.services.mountFilesystems">
   <h3 class="option-name">
     <a href="#option-providers.services.mountFilesystems" class="option-anchor">providers.services.mountFilesystems</a>
@@ -1722,23 +1745,6 @@ for a new path.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>submodule</code></dd>
-  </dl>
-  <dl class="option-details option-sources">
-    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/providers/services/tmpfiles.nix" target="_blank" rel="noopener noreferrer">&lt;finix/modules/providers/services/tmpfiles.nix&gt;</a></code></dd>
-  </dl>
-</div>
-<div class="option" id="option-providers.services.tmpfiles.rules._.type.permissions.group">
-  <h3 class="option-name">
-    <a href="#option-providers.services.tmpfiles.rules._.type.permissions.group" class="option-anchor">providers.services.tmpfiles.rules.*.type.permissions.group</a>
-    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
-    <span class="copy-feedback">Link copied!</span>
-  </h3>
-  <div class="option-description"><html><head></head><body><p>Owning group, by name or numeric id. <code>null</code> leaves it alone.</p>
-</body></html></div>
-  <dl class="option-details">
-    <dt>Type</dt><dd class="option-value"><code>null or string</code></dd>
-    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">null</span></code></pre></body></html>
-</body></html></dd>
   </dl>
   <dl class="option-details option-sources">
     <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/providers/services/tmpfiles.nix" target="_blank" rel="noopener noreferrer">&lt;finix/modules/providers/services/tmpfiles.nix&gt;</a></code></dd>

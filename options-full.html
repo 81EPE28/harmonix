@@ -9924,7 +9924,7 @@
     <details class="toc-category">
       <summary title="providers.services">
         <span>providers.services</span>
-        <span class="toc-count">113</span>
+        <span class="toc-count">116</span>
       </summary>
       <ul>
         
@@ -10047,6 +10047,14 @@
             lib
             
             <span class="toc-readonly">read-only</span>
+          </a>
+        </li>
+        
+        <li>
+          <a href='#option-providers.services.log.command' title="providers.services.log.command">
+            log.command
+            
+            
           </a>
         </li>
         
@@ -10371,6 +10379,14 @@
         </li>
         
         <li>
+          <a href='#option-providers.services.units._name_.log' title="providers.services.units.&lt;name&gt;.log">
+            units.&lt;name&gt;.log
+            
+            
+          </a>
+        </li>
+        
+        <li>
           <a href='#option-providers.services.units._name_.path' title="providers.services.units.&lt;name&gt;.path">
             units.&lt;name&gt;.path
             
@@ -10661,6 +10677,14 @@
         <li>
           <a href='#option-providers.services.users._name_.units._name_.group' title="providers.services.users.&lt;name&gt;.units.&lt;name&gt;.group">
             users.&lt;name&gt;.units.&lt;name&gt;.group
+            
+            
+          </a>
+        </li>
+        
+        <li>
+          <a href='#option-providers.services.users._name_.units._name_.log' title="providers.services.users.&lt;name&gt;.units.&lt;name&gt;.log">
+            users.&lt;name&gt;.units.&lt;name&gt;.log
             
             
           </a>
@@ -36836,6 +36860,29 @@ require. Bound the wait with the oneshot's <code>startTimeout</code>.</p>
     <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/providers/services" target="_blank" rel="noopener noreferrer">&lt;finix/modules/providers/services&gt;</a></code></dd>
   </dl>
 </div>
+<div class="option" id="option-providers.services.log.command">
+  <h3 class="option-name">
+    <a href="#option-providers.services.log.command" class="option-anchor">providers.services.log.command</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>The program a unit's output is piped to, as an argv. <code>%n</code> is replaced with the unit's
+name. It reads stdout and stderr, merged, on its standard input.</p>
+<p><code>null</code> leaves output where the service manager sends it, usually the console. A unit
+opts out with <a class="option-reference" href="options.html#option-providers.services.units._name_.log"><code class="nixos-option">providers.services.units.&lt;name&gt;.log</code></a>.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>null or (list of string)</code></dd>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><p>perp's <code>sissylog %n</code>, which sends each line to syslog under the unit's name, when the
+machine has a <code>syslogd</code> unit; otherwise <code>null</code></p>
+</body></html></dd>
+    <dt>Example</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(132,139,152);">[</span><br>&nbsp;&nbsp;<span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">s6-log</span><span style="color:rgb(152,195,121);">"</span><br>&nbsp;&nbsp;<span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">T</span><span style="color:rgb(152,195,121);">"</span><br>&nbsp;&nbsp;<span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">/var/log/%n</span><span style="color:rgb(152,195,121);">"</span><br><span style="color:rgb(132,139,152);">]</span></code></pre></body></html>
+</body></html></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/providers/services" target="_blank" rel="noopener noreferrer">&lt;finix/modules/providers/services&gt;</a></code></dd>
+  </dl>
+</div>
 <div class="option" id="option-providers.services.mountFilesystems">
   <h3 class="option-name">
     <a href="#option-providers.services.mountFilesystems" class="option-anchor">providers.services.mountFilesystems</a>
@@ -37451,8 +37498,9 @@ non-empty directory.</p>
   <div class="option-description"><html><head></head><body><p>The system's service graph.</p>
 <p>A unit starts once every unit it requires is ready. A unit that requires nothing starts
 at boot.</p>
-<p>Dependencies govern starting only. A running unit is unaffected if a unit it required
-stops or restarts. Units are stopped only by shutdown or reconfiguration.</p>
+<p>Dependencies govern starting. A running unit keeps running if a unit it requires stops
+or restarts, except on s6-rc, which restarts it too. Units are stopped only by shutdown or
+reconfiguration.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>attribute set of (submodule)</code></dd>
@@ -37526,6 +37574,24 @@ stops or restarts. Units are stopped only by shutdown or reconfiguration.</p>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>null or string</code></dd>
     <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">null</span></code></pre></body></html>
+</body></html></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/providers/services" target="_blank" rel="noopener noreferrer">&lt;finix/modules/providers/services&gt;</a></code></dd>
+  </dl>
+</div>
+<div class="option" id="option-providers.services.units._name_.log">
+  <h3 class="option-name">
+    <a href="#option-providers.services.units._name_.log" class="option-anchor">providers.services.units.&lt;name&gt;.log</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>Whether this unit's output goes to <a class="option-reference" href="options.html#option-providers.services.log.command"><code class="nixos-option">providers.services.log.command</code></a>.
+Otherwise it goes wherever the service manager sends it, usually the console.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><p><code>true</code>, except for terminal units and <code>syslogd</code></p>
 </body></html></dd>
   </dl>
   <dl class="option-details option-sources">
@@ -38256,6 +38322,24 @@ Command substitutions are not run.</p>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>null or string</code></dd>
     <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">null</span></code></pre></body></html>
+</body></html></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/providers/services" target="_blank" rel="noopener noreferrer">&lt;finix/modules/providers/services&gt;</a></code></dd>
+  </dl>
+</div>
+<div class="option" id="option-providers.services.users._name_.units._name_.log">
+  <h3 class="option-name">
+    <a href="#option-providers.services.users._name_.units._name_.log" class="option-anchor">providers.services.users.&lt;name&gt;.units.&lt;name&gt;.log</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>Whether this unit's output goes to <a class="option-reference" href="options.html#option-providers.services.log.command"><code class="nixos-option">providers.services.log.command</code></a>.
+Otherwise it goes wherever the service manager sends it, usually the console.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><p><code>true</code>, except for terminal units and <code>syslogd</code></p>
 </body></html></dd>
   </dl>
   <dl class="option-details option-sources">
