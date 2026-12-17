@@ -42,7 +42,7 @@
       uefi.wait_for_console_text("finix - stage 2")
       uefi.wait_for_console_text("entering runlevel S")
       uefi.wait_for_console_text("entering runlevel 2")
-      uefi.wait_for_console_text("getty on /dev/tty1")
+      uefi.wait_for_console_text("Starting tty-tty1")
 
       uefi.succeed("touch /nix/store/.rw-check")
       uefi.succeed("test -n \"$(nix-store -q --references $(readlink -f /run/current-system))\"")
@@ -57,7 +57,7 @@
       bios.wait_for_console_text("finix - stage 2")
       bios.wait_for_console_text("entering runlevel S")
       bios.wait_for_console_text("entering runlevel 2")
-      bios.wait_for_console_text("getty on /dev/tty1")
+      bios.wait_for_console_text("Starting tty-tty1")
 
       bios.succeed("touch /nix/store/.rw-check")
       bios.succeed("test -n \"$(nix-store -q --references $(readlink -f /run/current-system))\"")

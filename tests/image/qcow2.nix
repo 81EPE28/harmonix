@@ -29,7 +29,7 @@
     machine.wait_for_console_text("finix - stage 2")
     machine.wait_for_console_text("entering runlevel S")
     machine.wait_for_console_text("entering runlevel 2")
-    machine.wait_for_console_text("getty on /dev/tty1")
+    machine.wait_for_console_text("Starting tty-tty1")
 
     print("qcow2 image booted to runlevel 2 successfully")
 
