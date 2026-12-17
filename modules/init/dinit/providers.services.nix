@@ -155,6 +155,20 @@ let
     mkKeyValue = k: v: "${k}=${toString v}";
   };
 
+  # A unit's file. `environment` becomes an env-file named `envName`, and `default` is a link
+  # in default.d, not a key: dinit exits on keys it does not know.
+  unitFile =
+    envName: name: unit:
+    settingsFormat.generate name (
+      builtins.removeAttrs unit [
+        "environment"
+        "default"
+      ]
+      // lib.optionalAttrs ((unit.environment or { }) != { }) {
+        env-file = envFormat.generate envName unit.environment;
+      }
+    );
+
   userDir = user: "dinit-user/${user}";
   socketDir = user: "/run/user-services/${user}";
   # Each unit's state via `dinitctl status`, not list's undocumented glyphs. `sockArgs` picks
@@ -190,21 +204,8 @@ let
     lib.mapAttrs' (
       name: unit:
       lib.nameValuePair "${userDir user}/${name}" {
-        # strip our own keys; dinit exits on unknown ones
-        source = settingsFormat.generate name (
-          builtins.removeAttrs (mkBootSide u.units name unit) [
-            "enable"
-            "environment"
-            "path"
-            "boot"
-            "default"
-          ]
-
-          # `environment` becomes an env-file, as the system tree's submodule does
-          // lib.optionalAttrs (unit.environment != { }) {
-            env-file = envFormat.generate "${user}-${name}.env" unit.environment;
-          }
-
+        source = unitFile "${user}-${name}.env" name (
+          mkBootSide u.units name unit
           # Keep output in memory (dinit's default discards it). Read with
           # `dinitctl catlog <unit>`. Lasts as long as the session.
           // {
@@ -239,6 +240,36 @@ let
       };
     };
 
+  # every file in /etc/dinit.d, but `boot` and `default`
+  systemUnits =
+    lib.mapAttrs mkSystemUnit enabled
+    // {
+      ${latchName} = latch;
+    }
+
+    # each logged unit's logger, fed its output through dinit's pipe
+    // lib.mapAttrs' (
+      name: argv:
+      lib.nameValuePair "${name}-log" {
+        type = "process";
+        command = lib.escapeShellArgs argv;
+        consumer-of = name;
+        default = true;
+      }
+    ) (lib.filterAttrs (name: argv: argv != null && enabled ? ${name}) cfg.log.commands)
+
+    # readiness companions; see needsWaitUnit
+    // lib.mapAttrs' (
+      name: unit:
+      lib.nameValuePair (waitNameOf name) {
+        type = "scripted";
+        command = "${readinessLib.scriptFor name (variantOf unit).readiness}";
+        start-timeout = startTimeoutOf unit;
+        depends-ms = [ name ];
+        default = true;
+      }
+    ) (lib.filterAttrs (_: needsWaitUnit) enabled);
+
 in
 {
   options.dinit.enable = lib.mkOption {
@@ -251,7 +282,6 @@ in
     '';
   };
 
-  # not `dinit.user.enable`, which would suggest `dinit.user.services`
   options.dinit.userSupervisor.enable = lib.mkOption {
     type = lib.types.bool;
     default = false;
@@ -335,34 +365,45 @@ in
         halt = "${config.dinit.package}/bin/halt";
       };
 
-      dinit.services =
-        lib.mapAttrs mkSystemUnit enabled
+      environment.systemPackages = [ config.dinit.package ];
+
+      environment.etc =
+        lib.mapAttrs' (
+          name: unit: lib.nameValuePair "dinit.d/${name}" { source = unitFile "${name}.env" name unit; }
+        ) systemUnits
         // {
-          ${latchName} = latch;
-        }
+          # `boot` is what dinit starts; it waits for `default`, the root of every unit
+          "dinit.d/boot".source = settingsFormat.generate "boot" {
+            type = "internal";
+            "depends-on.d" = "boot.d";
+            "waits-for" = [ "default" ];
+          };
+          "dinit.d/boot.d/.keep".text = "";
+          "dinit.d/default".source = settingsFormat.generate "default" {
+            type = "internal";
+            "waits-for.d" = "default.d";
+          };
+          "dinit.d/default.d/.keep".text = "";
+        };
 
-        # each logged unit's logger, fed its output through dinit's pipe
-        // lib.mapAttrs' (
-          name: argv:
-          lib.nameValuePair "${name}-log" {
-            type = "process";
-            command = lib.escapeShellArgs argv;
-            consumer-of = name;
-            default = true;
-          }
-        ) (lib.filterAttrs (name: argv: argv != null && enabled ? ${name}) cfg.log.commands)
-
-        # readiness companions; see needsWaitUnit
-        // lib.mapAttrs' (
-          name: unit:
-          lib.nameValuePair (waitNameOf name) {
-            type = "scripted";
-            command = "${readinessLib.scriptFor name (variantOf unit).readiness}";
-            start-timeout = startTimeoutOf unit;
-            depends-ms = [ name ];
-            default = true;
-          }
-        ) (lib.filterAttrs (_: needsWaitUnit) enabled);
+      # Links are rebuilt on activation. A switch adds and removes them as it starts and stops
+      # units; boot.d only ever has the switch's.
+      system.activation.scripts.dinitBootD = {
+        deps = [ "etc" ];
+        text = ''
+          find /etc/dinit.d/boot.d -maxdepth 1 -type l -exec rm -f {} +
+        '';
+      };
+      system.activation.scripts.dinitDefaultD = {
+        deps = [ "etc" ];
+        text = ''
+          default_d="/etc/dinit.d/default.d"
+          find "$default_d" -maxdepth 1 -type l -exec rm -f {} +
+        ''
+        + lib.concatMapStrings (name: "ln -sf ../${name} $default_d/${name}\n") (
+          lib.attrNames (lib.filterAttrs (_: u: u.default or false) systemUnits)
+        );
+      };
 
       providers.services.switch = {
         # `dinitctl list` includes stopped services, so each unit's state is checked
