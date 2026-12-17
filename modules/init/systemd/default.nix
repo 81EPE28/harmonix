@@ -654,7 +654,29 @@ in
         import ../../providers/services/init-paths.nix { inherit config; }
       );
 
-      environment.etc."systemd/system".source = unitDir;
+      # Generators masked, as systemd reads them: a link to /dev/null in /etc. Each duplicates
+      # something finix does (filesystems, swap, gettys, crypt devices) or waits on `.device`
+      # units, which systemd only gets from devices its own udev rules tag. eudev tags none, so
+      # an fstab entry by PARTUUID hung boot for 90s waiting for a device already there.
+      environment.etc =
+        lib.listToAttrs (
+          map (g: lib.nameValuePair "systemd/system-generators/${g}" { source = "/dev/null"; }) [
+            "systemd-fstab-generator"
+            "systemd-gpt-auto-generator"
+            "systemd-getty-generator"
+            "systemd-cryptsetup-generator"
+            "systemd-veritysetup-generator"
+            "systemd-integritysetup-generator"
+            "systemd-clonesetup-generator"
+            "systemd-hibernate-resume-generator"
+            "systemd-tpm2-generator"
+            "systemd-imds-generator"
+            "systemd-ssh-generator"
+          ]
+        )
+        // {
+          "systemd/system".source = unitDir;
+        };
 
       # see busPolicy
       services.dbus.packages = lib.mkIf busNames [ busPolicy ];
