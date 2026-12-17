@@ -370,10 +370,12 @@ in
           ${lib.getExe' config.dinit.package "dinitctl"} list 2>/dev/null |
           ${lib.getExe' pkgs.gnused "sed"} -n 's/.*][[:space:]]*//; s/[[:space:]].*//; /./p' |
             while read -r unit; do
-              # skip this backend's internal services, and each unit's logger (`<unit>-log`)
+              # skip this backend's internal services, and each unit's logger (`<unit>-log`) and
+              # readiness companion (`<unit>-ready`)
               case "$unit" in boot|default|${latchName}) continue ;; esac
               case "$unit" in
                 *-log) ${lib.getExe' config.dinit.package "dinitctl"} status "''${unit%-log}" >/dev/null 2>&1 && continue ;;
+                *-ready) ${lib.getExe' config.dinit.package "dinitctl"} status "''${unit%-ready}" >/dev/null 2>&1 && continue ;;
               esac
 
               ${lib.getExe' config.dinit.package "dinitctl"} status "$unit" 2>/dev/null |
@@ -405,6 +407,12 @@ in
 
             ${lib.getExe' config.dinit.package "dinitctl"} start "$unit" || echo "start $unit failed" >&2
 
+            # and its readiness companion, which dependants wait on
+            if [ -e /etc/dinit.d/"$unit"-ready ]; then
+              ${lib.getExe' config.dinit.package "dinitctl"} reload "$unit"-ready >/dev/null 2>&1 || true
+              ${lib.getExe' config.dinit.package "dinitctl"} start "$unit"-ready || echo "start $unit-ready failed" >&2
+            fi
+
             # record the fingerprint after starting, so a failed start is not recorded
             if [ -e ${fingerprintDir}/"$unit" ]; then
               mkdir -p ${runFingerprints}
@@ -420,8 +428,15 @@ in
             ${lib.getExe' config.dinit.package "dinitctl"} rm-dep waits-for default "$unit" >/dev/null 2>&1 || true
             ${lib.getExe' config.dinit.package "dinitctl"} stop "$unit" || echo "stop $unit failed" >&2
 
-            # Its logger next, while the unit is still loaded: dinit must not unload a producer
-            # whose consumer is still there.
+            # Its readiness companion and logger next, while the unit is still loaded: dinit
+            # must not unload a unit another loaded service names.
+            if ${lib.getExe' config.dinit.package "dinitctl"} status "$unit"-ready >/dev/null 2>&1; then
+              ${lib.getExe' config.dinit.package "dinitctl"} rm-dep waits-for default "$unit"-ready >/dev/null 2>&1 || true
+              ${lib.getExe' config.dinit.package "dinitctl"} stop "$unit"-ready || echo "stop $unit-ready failed" >&2
+              ${lib.getExe' config.dinit.package "dinitctl"} unload "$unit"-ready >/dev/null 2>&1 || true
+              rm -f "/etc/dinit.d/default.d/$unit-ready"
+            fi
+
             if ${lib.getExe' config.dinit.package "dinitctl"} status "$unit"-log >/dev/null 2>&1; then
               ${lib.getExe' config.dinit.package "dinitctl"} rm-dep waits-for "$unit" "$unit"-log >/dev/null 2>&1 || true
               ${lib.getExe' config.dinit.package "dinitctl"} rm-dep waits-for default "$unit"-log >/dev/null 2>&1 || true
