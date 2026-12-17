@@ -36820,7 +36820,9 @@ implementation supports it.</p>
 <p><code>present names</code>: the names in <code>names</code> that are enabled units on this machine. Use it
 for units only some machines have, such as <code>syslogd</code>.</p>
 <p><code>waitFor.path</code>, <code>waitFor.socket</code>, <code>waitFor.pidfile</code>: take a path and return a command
-that blocks until it exists. As a oneshot's command they make a gate other units can
+that blocks until it exists. <code>waitFor.bus</code> takes a D-Bus name and blocks until it has
+an owner on the system bus; use it as <code>readiness.waitFor.check.command</code> for a daemon
+reached over D-Bus. As a oneshot's command they make a gate other units can
 require. Bound the wait with the oneshot's <code>startTimeout</code>.</p>
 </body></html></div>
   <dl class="option-details">
