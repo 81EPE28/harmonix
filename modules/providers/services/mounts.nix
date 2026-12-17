@@ -25,7 +25,9 @@ in
   config = lib.mkIf cfg.mountFilesystems {
     providers.services.units.mount-filesystems = {
       description = "mount the remaining filesystems";
-      type.oneshot.command = "${lib.getExe' pkgs.util-linux "mount"} -a";
+      # X-mount.mkdir: create missing mount points, as systemd's mount units do. On a tmpfs
+      # root nothing else makes them, and `mount -a` would skip the entry with an error.
+      type.oneshot.command = "${lib.getExe' pkgs.util-linux "mount"} -a -o X-mount.mkdir";
     };
   };
 }
