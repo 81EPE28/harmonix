@@ -10,6 +10,10 @@ let
 
   format = pkgs.formats.toml { };
   configFile = format.generate "sessiond.toml" cfg.settings;
+
+  # what the cgroup assertion pins
+  srcHash = cfg.package.src.outputHash or "unknown";
+  patches = cfg.package.patches or [ ];
 in
 {
   imports = [
@@ -70,5 +74,17 @@ in
 
     services.polkit.enable = true;
 
+    assertions = [
+      {
+        # The cgroup wrapper in providers.services.nix is for this source only.
+        assertion = srcHash == "sha256-X2ePs10hjZNOcHAJuN4J5KeBQaW24E2jMRq0biNdY3E=" && patches == [ ];
+        message = ''
+          services.sessiond: the package source is now ${srcHash} with ${toString (lib.length patches)}
+          patches, but the cgroup workaround in modules/services/sessiond/providers.services.nix
+          is for sessiond 0.3.0 only. Check that this source makes users' cgroups correctly when
+          started in the root cgroup, then remove the wrapper and this assertion.
+        '';
+      }
+    ];
   };
 }
