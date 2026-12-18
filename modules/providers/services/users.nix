@@ -84,6 +84,9 @@ let
       + lib.optionalString (u.sessionVariables != { }) ''
         cp ${variablesFile u.sessionVariables} $out/users/${user}/variables
       ''
+      + lib.optionalString (u.log.command != null) ''
+        cp ${argvFile "log-${user}" u.log.command} $out/users/${user}/log
+      ''
     ) (lib.attrNames cfg.users)
   );
 
@@ -225,7 +228,7 @@ in
         What a login session runs instead of running its payload directly:
 
         ```
-        sessionLauncher [--user <name>] [--session-env <program>] [--log <tag>] -- <payload> [args...]
+        sessionLauncher [--user <name>] [--session-env <program>] [--log <name>] -- <payload> [args...]
         ```
 
         In order, it:
@@ -239,7 +242,9 @@ in
         The exit status is the payload's.
 
         - `--user` defaults to the user the launcher runs as.
-        - `--log` sends the payload's, supervisor's and bus's output to syslog under that tag.
+        - `--log` pipes the payload's, supervisor's and bus's output to the user's
+          {option}`providers.services.users.<name>.log.command`, with `%n` set to that name.
+          Without one, output is left where it was.
         - `--session-env` is a program run with no arguments, e.g.
           {option}`providers.services.user.waylandSessionEnv`.
       '';
@@ -329,6 +334,23 @@ in
             default = { };
             description = ''
               This user's units. See {option}`providers.services.units`.
+            '';
+          };
+
+          options.log.command = lib.mkOption {
+            type = with lib.types; nullOr (listOf str);
+            default = null;
+            example = [
+              "s6-log"
+              "T"
+              "/home/alice/.local/state/log/%n"
+            ];
+            description = ''
+              The program a session's output is piped to, as an argv, run as this user. `%n` is
+              replaced with the session's `--log` name. It reads stdout and stderr, merged, on
+              its standard input: the payload's, the supervisor's and the session bus's.
+
+              `null` leaves output where it was, usually the display manager's log.
             '';
           };
         }
