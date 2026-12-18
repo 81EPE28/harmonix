@@ -45,6 +45,14 @@ jobs:
           - { group: modules-boot, of: 12, shard: 11 }
     steps:
       - uses: actions/checkout@v4
+      # the runner image's preinstalled toolchains, about 30 GB: large Rust builds (COSMIC)
+      # otherwise fill the disk and the runner is shut down
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache \
+            /usr/local/share/boost /usr/local/.ghcup /usr/share/swift
+          sudo docker image prune --all --force > /dev/null
+          df -h /
       - uses: DeterminateSystems/nix-installer-action@main
         with:
           summarize: false
@@ -56,6 +64,7 @@ jobs:
         run: |
           tests=$(nix-instantiate .github/scripts/cache-targets.nix \
             --argstr group ${{ matrix.group }} --arg shard ${{ matrix.shard }} --arg of ${{ matrix.of }})
-          # each test's driver and machines: everything but running it
+          # each test's driver and machines: everything but running it. Two builds at a time, so
+          # two large Rust builds fit in the runner's memory.
           nix-store --query --references $tests | grep '\.drv$' | sort -u |
-            xargs nix-store --realise --keep-going > /dev/null
+            xargs nix-store --realise --keep-going --max-jobs 2 > /dev/null
