@@ -10,7 +10,7 @@
   of ? 1,
 }:
 let
-  lib = (import (import ../../lon.nix).nixpkgs { }).lib;
+  inherit (import (import ../../lon.nix).nixpkgs { }) lib;
   tests = import ../../tests { };
 
   children = value: lib.filter (name: name != "recurseForDerivations") (lib.attrNames value);
