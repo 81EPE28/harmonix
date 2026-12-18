@@ -11,10 +11,6 @@ let
   udevApi = config.providers.devices.libudev;
 in
 {
-  imports = [
-    modules.pipewire
-  ];
-
   options = {
     programs.cosmic-applets = {
       enable = lib.mkOption {
@@ -33,7 +29,6 @@ in
               udev = udevApi;
               wacomSupport = false;
             };
-            pipewire = config.programs.pipewire.package;
           }
         );
         defaultText = lib.literalExpression "pkgs.cosmic-applets";
