@@ -207,6 +207,17 @@ let
             ${mkdir} -p ${userScanDir user}/${name}
             cp -fL ${userServiceDir user u}/${name}/run ${userScanDir user}/${name}/run
             chmod u+w ${userScanDir user}/${name}/run
+            ${
+              if (u.log.commands.${name} or null) != null then
+                ''
+                  ${mkdir} -p ${userScanDir user}/${name}/log
+                  cp -fL ${userServiceDir user u}/${name}/log/run ${userScanDir user}/${name}/log/run
+                  chmod u+w ${userScanDir user}/${name}/log/run
+                ''
+              else
+                # a logger left by an earlier generation
+                "rm -rf ${userScanDir user}/${name}/log"
+            }
           '') (userUnits u)
         )}
 
