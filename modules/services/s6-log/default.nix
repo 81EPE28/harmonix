@@ -53,14 +53,19 @@ in
 
     script = lib.mkOption {
       type = with lib.types; listOf str;
-      default = [ "T" ];
-      example = [
+      default = [
         "T"
         "s1000000"
-        "n10"
+        "n20"
+      ];
+      example = [
+        "t"
+        "s4000000"
+        "n5"
       ];
       description = ''
-        The `s6-log` directives before the log directory: here, ISO 8601 timestamps. See
+        The `s6-log` directives before the log directory. The default adds ISO 8601 timestamps
+        and keeps 20 files of up to 1 MB each per log. See
         [s6-log](https://skarnet.org/software/s6/s6-log.html).
       '';
     };
