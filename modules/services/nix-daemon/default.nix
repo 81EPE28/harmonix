@@ -291,6 +291,8 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    security.pam.environment.NIX_REMOTE.default = "daemon";
+
     environment.etc."nix/nix.conf".source = configFile;
 
     environment.systemPackages = [

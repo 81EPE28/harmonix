@@ -165,6 +165,7 @@ in
         contents = map (
           { source, target }@pair: if target != null then pair else { inherit source; }
         ) cfg.contents;
+        symlinks = { };
       };
 
       boot.initrd.path = [

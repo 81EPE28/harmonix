@@ -5,6 +5,7 @@
 # node ip assignments (sorted alphabetically):
 #   client   -> 192.168.1.1
 #   nftables -> 192.168.1.2
+#   pingable -> 192.168.1.3
 {
   name = "firewall";
 
@@ -49,6 +50,18 @@
       };
     };
 
+  # nftables backend with ping allowed
+  nodes.pingable = {
+    providers.services.backend = "finit";
+
+    services.getty.enable = true;
+    services.mdevd.enable = true;
+    services.nftables.enable = true;
+
+    providers.firewall.allowPing = true;
+
+  };
+
   testScript = ''
     import datetime
 
@@ -70,11 +83,16 @@
     with subtest("nftables: ping is blocked by default"):
         client.fail("ping -c 1 -W 3 192.168.1.2")
 
+    with subtest("nftables: allowPing accepts ping"):
+        pingable.wait_for_console_text("entering runlevel 2")
+        pingable.wait_until_succeeds("nft list table inet nixos-fw", timeout=datetime.timedelta(seconds=30))
+        client.succeed("ping -c 1 -W 3 192.168.1.3")
+
     with subtest("nftables: loopback is trusted"):
         nftables.succeed("ncat -z -w 3 127.0.0.1 8081")
 
     with subtest("nftables: deletions state file is populated"):
-        nftables.succeed("grep -q 'delete table inet nixos-fw' /var/lib/nftables/deletions.nft")
+        nftables.succeed("grep -q 'delete table inet nixos-fw' /run/nftables/deletions.nft")
 
     with subtest("nftables: allowed tcp port is reachable"):
         client.succeed("ncat -z -w 3 192.168.1.2 8080")
@@ -117,7 +135,7 @@
 
         nftables.fail("nft list table inet nixos-fw")
         client.succeed("ncat -z -w 3 192.168.1.2 8081")
-        nftables.succeed("test ! -s /var/lib/nftables/deletions.nft")
+        nftables.succeed("test ! -s /run/nftables/deletions.nft")
 
     client.shutdown()
     nftables.shutdown()

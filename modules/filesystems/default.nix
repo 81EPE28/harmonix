@@ -123,6 +123,7 @@ in
     ./squashfs.nix
     ./tmpfs.nix
     ./vfat.nix
+    ./virtiofs.nix
     ./xfs.nix
     ./zfs.nix
   ];

@@ -16,28 +16,17 @@
       providers.services.backend = "finit";
       services.getty.enable = true;
 
-      # a contract unit rather than a finit stanza: the contract's initctl, which the test
-      # script asks, only knows units declared through it.
-      #
-      # ifupdown-ng is what brings eth0 up with its static address, so it stands in for the
-      # finit-only `net/eth0/up` condition: --bind-interfaces needs the interface there to bind.
-      providers.services.units.dnsmasq = {
-        description = "dhcp server";
-        requires = [
-          "tmpfiles-setup"
-          "syslogd"
-          "ifupdown-ng"
-        ];
-        type.service.command = "${pkgs.dnsmasq}/bin/dnsmasq --keep-in-foreground --dhcp-range=192.168.1.100,192.168.1.200,255.255.255.0,1h --interface=eth0 --bind-interfaces --no-resolv --no-hosts";
+      services.dnsmasq = {
+        enable = true;
+        settings = {
+          interface = "eth0";
+          bind-interfaces = true;
+          dhcp-range = "192.168.1.100,192.168.1.200,255.255.255.0,1h";
+          no-resolv = true;
+          no-hosts = true;
+        };
       };
 
-      # dnsmasq's default lease file directory, which nothing else creates off finit
-      providers.services.tmpfiles.rules = [
-        {
-          path = "/var/lib/misc";
-          type = "directory";
-        }
-      ];
     };
 
   nodes.client =

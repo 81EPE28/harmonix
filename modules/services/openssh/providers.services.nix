@@ -40,6 +40,9 @@ in
 
         ${lib.getExe' pkgs.coreutils "cat"} "$tmp/key.pub" > "${cfg.hostKeyPath}.pub"
         ${lib.getExe' pkgs.coreutils "chmod"} 0644 "${cfg.hostKeyPath}.pub"
+
+        # a power loss before the keys reach disk leaves them empty
+        ${lib.getExe' pkgs.coreutils "sync"} "${cfg.hostKeyPath}" "${cfg.hostKeyPath}.pub"
       '';
     };
 
