@@ -45,7 +45,8 @@
       uefi.wait_for_console_text("Starting tty-tty1")
 
       uefi.succeed("touch /nix/store/.rw-check")
-      uefi.succeed("test -n \"$(nix-store -q --references $(readlink -f /run/current-system))\"")
+      # registration is a unit like any other, and can still be running once getty is up
+      uefi.wait_until_succeeds("test -n \"$(nix-store -q --references $(readlink -f /run/current-system))\"", timeout=300)
       print("iso image booted to runlevel 2 successfully")
 
       uefi.shutdown()
@@ -60,7 +61,7 @@
       bios.wait_for_console_text("Starting tty-tty1")
 
       bios.succeed("touch /nix/store/.rw-check")
-      bios.succeed("test -n \"$(nix-store -q --references $(readlink -f /run/current-system))\"")
+      bios.wait_until_succeeds("test -n \"$(nix-store -q --references $(readlink -f /run/current-system))\"", timeout=300)
       print("iso image booted to runlevel 2 successfully")
 
       bios.shutdown()
