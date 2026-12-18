@@ -41,6 +41,7 @@ let
     switching = ./core/switching.nix;
     switch-dependants = ./core/switch-dependants.nix;
     logging = ./core/logging.nix;
+    logging-requires = ./core/logging-requires.nix;
     users = ./core/users.nix;
     shutdown = ./core/shutdown.nix;
 
