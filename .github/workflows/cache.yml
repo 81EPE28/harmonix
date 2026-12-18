@@ -46,14 +46,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       # large Rust builds (cosmic-comp) need more than the runner's 16 GB of memory; without
-      # swap the runner is killed
+      # swap the runner is killed. On the runner's scratch disk: kernel builds need the root's
+      # space.
       - name: Add swap
         run: |
-          sudo fallocate -l 24G /swapfile-nix
-          sudo chmod 600 /swapfile-nix
-          sudo mkswap /swapfile-nix > /dev/null
-          sudo swapon /swapfile-nix
+          swap=/swapfile-nix
+          if mountpoint -q /mnt; then swap=/mnt/swapfile-nix; fi
+          sudo fallocate -l 24G $swap
+          sudo chmod 600 $swap
+          sudo mkswap $swap > /dev/null
+          sudo swapon $swap
           free -h
+          df -h / /mnt
       - uses: DeterminateSystems/nix-installer-action@main
         with:
           summarize: false
