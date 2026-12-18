@@ -50,8 +50,9 @@ in
     with subtest("written by the log account, not root"):
         machine.succeed("test \"$(stat -c %U /var/log/greeter)\" = log")
         machine.succeed("test \"$(stat -c %U /var/log/greeter/current)\" = log")
-        machine.succeed("pgrep -u log -x s6-log")
-        machine.fail("pgrep -u root -x s6-log")
+        # the greeter's logger only: s6-linux-init has a catch-all s6-log of its own, as root
+        machine.succeed("pgrep -u log -f 's6-log .*/var/log/greeter'")
+        machine.fail("pgrep -u root -f 's6-log .*/var/log/greeter'")
 
     machine.shutdown()
   '';
