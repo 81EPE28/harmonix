@@ -27,6 +27,12 @@ in
       services.sysklogd.enable = true;
       services.sysklogd.extraConfig = "*.* /var/log/test.log";
 
+      # each unit's output to syslog, tagged with the unit's name
+      providers.services.log.command = [
+        "${pkgs.callPackage ../../../pkgs/perp { }}/bin/sissylog"
+        "%n"
+      ];
+
       providers.services.units = {
         # talks once it starts, then stays up
         chatty-service = {
