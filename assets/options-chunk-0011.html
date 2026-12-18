@@ -1,3 +1,245 @@
+<div class="option" id="option-security.pam.services._name_.enable">
+  <h3 class="option-name">
+    <a href="#option-security.pam.services._name_.enable" class="option-anchor">security.pam.services.&lt;name&gt;.enable</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>This option has no description.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">true</span></code></pre></body></html>
+</body></html></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/security/pam" target="_blank" rel="noopener noreferrer">&lt;finix/modules/security/pam&gt;</a></code></dd>
+  </dl>
+</div>
+<div class="option" id="option-security.pam.services._name_.name">
+  <h3 class="option-name">
+    <a href="#option-security.pam.services._name_.name" class="option-anchor">security.pam.services.&lt;name&gt;.name</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>This option has no description.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>string</code></dd>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">‹name›</span><span style="color:rgb(152,195,121);">"</span></code></pre></body></html>
+</body></html></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/security/pam" target="_blank" rel="noopener noreferrer">&lt;finix/modules/security/pam&gt;</a></code></dd>
+  </dl>
+</div>
+<div class="option" id="option-security.pam.services._name_.text">
+  <h3 class="option-name">
+    <a href="#option-security.pam.services._name_.text" class="option-anchor">security.pam.services.&lt;name&gt;.text</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>This option has no description.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>strings concatenated with "\n"</code></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/security/pam" target="_blank" rel="noopener noreferrer">&lt;finix/modules/security/pam&gt;</a></code></dd>
+  </dl>
+</div>
+<div class="option" id="option-security.pki.caBundle">
+  <h3 class="option-name">
+    <a href="#option-security.pki.caBundle" class="option-anchor">security.pki.caBundle</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-metadata"><span class="option-badge">read-only</span></div>
+  <div class="option-description"><html><head></head><body><p>(Read-only) the path to the final bundle of certificate authorities as a single file.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>absolute path</code></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/nixos/ca.nix" target="_blank" rel="noopener noreferrer">&lt;finix/modules/nixos/ca.nix&gt;</a></code></dd>
+  </dl>
+</div>
+<div class="option" id="option-security.pki.caCertificateBlacklist">
+  <h3 class="option-name">
+    <a href="#option-security.pki.caCertificateBlacklist" class="option-anchor">security.pki.caCertificateBlacklist</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>A list of blacklisted CA certificate names that won't be imported from
+the Mozilla Trust Store into
+<code class="file-path">/etc/ssl/certs/ca-certificates.crt</code>. Use the
+names from that file.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>list of string</code></dd>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(132,139,152);">[</span>&nbsp;<span style="color:rgb(132,139,152);">]</span></code></pre></body></html>
+</body></html></dd>
+    <dt>Example</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(132,139,152);">[</span><br>&nbsp;&nbsp;<span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">WoSign</span><span style="color:rgb(152,195,121);">"</span><br>&nbsp;&nbsp;<span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">WoSign&nbsp;China</span><span style="color:rgb(152,195,121);">"</span><br>&nbsp;&nbsp;<span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">CA&nbsp;WoSign&nbsp;ECC&nbsp;Root</span><span style="color:rgb(152,195,121);">"</span><br>&nbsp;&nbsp;<span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">Certification&nbsp;Authority&nbsp;of&nbsp;WoSign&nbsp;G2</span><span style="color:rgb(152,195,121);">"</span><br><span style="color:rgb(132,139,152);">]</span></code></pre></body></html>
+</body></html></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/nixos/ca.nix" target="_blank" rel="noopener noreferrer">&lt;finix/modules/nixos/ca.nix&gt;</a></code></dd>
+  </dl>
+</div>
+<div class="option" id="option-security.pki.certificateFiles">
+  <h3 class="option-name">
+    <a href="#option-security.pki.certificateFiles" class="option-anchor">security.pki.certificateFiles</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>A list of files containing trusted root certificates in PEM
+format. These are concatenated to form
+<code class="file-path">/etc/ssl/certs/ca-certificates.crt</code>, which is
+used by many programs that use OpenSSL, such as
+<code class="command">curl</code> and <code class="command">git</code>.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>list of absolute path</code></dd>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(132,139,152);">[</span>&nbsp;<span style="color:rgb(132,139,152);">]</span></code></pre></body></html>
+</body></html></dd>
+    <dt>Example</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(132,139,152);">[</span>&nbsp;<span style="color:rgb(152,195,121);">"</span><span style="color:rgb(232,102,113);">${</span><span style="color:rgb(171,178,191);">pkgs</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(86,182,194);">dn42-cacert</span><span style="color:rgb(232,102,113);">}</span><span style="color:rgb(152,195,121);">/etc/ssl/certs/dn42-ca.crt</span><span style="color:rgb(152,195,121);">"</span>&nbsp;<span style="color:rgb(132,139,152);">]</span></code></pre></body></html>
+</body></html></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/nixos/ca.nix" target="_blank" rel="noopener noreferrer">&lt;finix/modules/nixos/ca.nix&gt;</a></code></dd>
+  </dl>
+</div>
+<div class="option" id="option-security.pki.certificates">
+  <h3 class="option-name">
+    <a href="#option-security.pki.certificates" class="option-anchor">security.pki.certificates</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>A list of trusted root certificates in PEM format.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>list of string</code></dd>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(132,139,152);">[</span>&nbsp;<span style="color:rgb(132,139,152);">]</span></code></pre></body></html>
+</body></html></dd>
+    <dt>Example</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(132,139,152);">[</span>&nbsp;<span style="color:rgb(152,195,121);">''</span><span style="color:rgb(152,195,121);"></span><br><span style="color:rgb(152,195,121);">&nbsp;&nbsp;&nbsp;&nbsp;NixOS.org</span><br><span style="color:rgb(152,195,121);">&nbsp;&nbsp;&nbsp;&nbsp;=========</span><br><span style="color:rgb(152,195,121);">&nbsp;&nbsp;&nbsp;&nbsp;-----BEGIN&nbsp;CERTIFICATE-----</span><br><span style="color:rgb(152,195,121);">&nbsp;&nbsp;&nbsp;&nbsp;MIIGUDCCBTigAwIBAgIDD8KWMA0GCSqGSIb3DQEBBQUAMIGMMQswCQYDVQQGEwJJ</span><br><span style="color:rgb(152,195,121);">&nbsp;&nbsp;&nbsp;&nbsp;TDEWMBQGA1UEChMNU3RhcnRDb20gTHRkLjErMCkGA1UECxMiU2VjdXJlIERpZ2l0</span><br><span style="color:rgb(152,195,121);">&nbsp;&nbsp;&nbsp;&nbsp;...</span><br><span style="color:rgb(152,195,121);">&nbsp;&nbsp;&nbsp;&nbsp;-----END&nbsp;CERTIFICATE-----</span><br><span style="color:rgb(152,195,121);">&nbsp;&nbsp;</span><span style="color:rgb(152,195,121);">''</span><br><span style="color:rgb(132,139,152);">]</span><br></code></pre></body></html>
+</body></html></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/nixos/ca.nix" target="_blank" rel="noopener noreferrer">&lt;finix/modules/nixos/ca.nix&gt;</a></code></dd>
+  </dl>
+</div>
+<div class="option" id="option-security.pki.useCompatibleBundle">
+  <h3 class="option-name">
+    <a href="#option-security.pki.useCompatibleBundle" class="option-anchor">security.pki.useCompatibleBundle</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>Whether to enable usage of a compatibility bundle.</p>
+<p>Such a bundle consists exclusively of <code>BEGIN CERTIFICATE</code> and no <code>BEGIN TRUSTED CERTIFICATE</code>,
+which is an OpenSSL specific PEM format.</p>
+<p>It is known to be incompatible with certain software stacks.</p>
+<p>Nevertheless, enabling this will strip all additional trust rules provided by the
+certificates themselves. This can have security consequences depending on your usecases
+.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">false</span></code></pre></body></html>
+</body></html></dd>
+    <dt>Example</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">true</span></code></pre></body></html>
+</body></html></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/nixos/ca.nix" target="_blank" rel="noopener noreferrer">&lt;finix/modules/nixos/ca.nix&gt;</a></code></dd>
+  </dl>
+</div>
+<div class="option" id="option-security.wrapperDirSize">
+  <h3 class="option-name">
+    <a href="#option-security.wrapperDirSize" class="option-anchor">security.wrapperDirSize</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>Size limit for the /run/wrappers tmpfs. Look at <a href="https://man.archlinux.org/man/mount.8" class="manpage-reference">mount(8)</a>, tmpfs size option,
+for the accepted syntax. WARNING: don't set to less than 64MB.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>string</code></dd>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">50%</span><span style="color:rgb(152,195,121);">"</span></code></pre></body></html>
+</body></html></dd>
+    <dt>Example</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">10G</span><span style="color:rgb(152,195,121);">"</span></code></pre></body></html>
+</body></html></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/security/wrappers" target="_blank" rel="noopener noreferrer">&lt;finix/modules/security/wrappers&gt;</a></code></dd>
+  </dl>
+</div>
+<div class="option" id="option-security.wrappers">
+  <h3 class="option-name">
+    <a href="#option-security.wrappers" class="option-anchor">security.wrappers</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>This option effectively allows adding setuid/setgid bits, capabilities,
+changing file ownership and permissions of a program without directly
+modifying it. This works by creating a wrapper program under the
+<code class="nixos-option">security.wrapperDir</code> directory, which is then added to
+the shell <code>PATH</code>.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>attribute set of (submodule)</code></dd>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(132,139,152);">{</span>&nbsp;<span style="color:rgb(132,139,152);">}</span></code></pre></body></html>
+</body></html></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/security/wrappers" target="_blank" rel="noopener noreferrer">&lt;finix/modules/security/wrappers&gt;</a></code></dd>
+  </dl>
+</div>
+<div class="option" id="option-security.wrappers._name_.enable">
+  <h3 class="option-name">
+    <a href="#option-security.wrappers._name_.enable" class="option-anchor">security.wrappers.&lt;name&gt;.enable</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>Whether to enable the wrapper.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">true</span></code></pre></body></html>
+</body></html></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/security/wrappers" target="_blank" rel="noopener noreferrer">&lt;finix/modules/security/wrappers&gt;</a></code></dd>
+  </dl>
+</div>
+<div class="option" id="option-security.wrappers._name_.capabilities">
+  <h3 class="option-name">
+    <a href="#option-security.wrappers._name_.capabilities" class="option-anchor">security.wrappers.&lt;name&gt;.capabilities</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>A comma-separated list of capability clauses to be given to the
+wrapper program. The format for capability clauses is described in the
+“TEXTUAL REPRESENTATION” section of the <a href="https://man.archlinux.org/man/cap_from_text.3" class="manpage-reference">cap_from_text(3)</a>
+manual page. For a list of capabilities supported by the system, check
+the <a href="https://man.archlinux.org/man/capabilities.7" class="manpage-reference">capabilities(7)</a> manual page.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p><code>cap_setpcap</code>, which is required for the wrapper
+program to be able to raise caps into the Ambient set is NOT raised
+to the Ambient set so that the real program cannot modify its own
+capabilities!! This may be too restrictive for cases in which the
+real program needs cap_setpcap but it at least leans on the side
+security paranoid vs. too relaxed.</p>
+</div>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>strings concatenated with ","</code></dd>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">"</span></code></pre></body></html>
+</body></html></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/security/wrappers" target="_blank" rel="noopener noreferrer">&lt;finix/modules/security/wrappers&gt;</a></code></dd>
+  </dl>
+</div>
 <div class="option" id="option-security.wrappers._name_.group">
   <h3 class="option-name">
     <a href="#option-security.wrappers._name_.group" class="option-anchor">security.wrappers.&lt;name&gt;.group</a>
@@ -1517,13 +1759,13 @@ for additional details.</p>
     <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/services/dhcpcd" target="_blank" rel="noopener noreferrer">&lt;finix/modules/services/dhcpcd&gt;</a></code></dd>
   </dl>
 </div>
-<div class="option" id="option-services.docker.enable">
+<div class="option" id="option-services.dnsmasq.enable">
   <h3 class="option-name">
-    <a href="#option-services.docker.enable" class="option-anchor">services.docker.enable</a>
+    <a href="#option-services.dnsmasq.enable" class="option-anchor">services.dnsmasq.enable</a>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Whether to enable <a href="https://www.docker.com/">docker</a> as a system service.</p>
+  <div class="option-description"><html><head></head><body><p>Whether to enable <a href="https://www.thekelleys.org.uk/dnsmasq/doc.html">dnsmasq</a> as a system service.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
@@ -1531,272 +1773,46 @@ for additional details.</p>
 </body></html></dd>
   </dl>
   <dl class="option-details option-sources">
-    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/services/docker" target="_blank" rel="noopener noreferrer">&lt;finix/modules/services/docker&gt;</a></code></dd>
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/services/dnsmasq" target="_blank" rel="noopener noreferrer">&lt;finix/modules/services/dnsmasq&gt;</a></code></dd>
   </dl>
 </div>
-<div class="option" id="option-services.docker.package">
+<div class="option" id="option-services.dnsmasq.package">
   <h3 class="option-name">
-    <a href="#option-services.docker.package" class="option-anchor">services.docker.package</a>
+    <a href="#option-services.dnsmasq.package" class="option-anchor">services.dnsmasq.package</a>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>The package to use for <code>docker</code>.</p>
+  <div class="option-description"><html><head></head><body><p>The package to use for <code>dnsmasq</code>.</p>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>package</code></dd>
-    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(171,178,191);">pkgs</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(86,182,194);">docker</span></code></pre></body></html>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(171,178,191);">pkgs</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(86,182,194);">dnsmasq</span></code></pre></body></html>
 </body></html></dd>
   </dl>
   <dl class="option-details option-sources">
-    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/services/docker" target="_blank" rel="noopener noreferrer">&lt;finix/modules/services/docker&gt;</a></code></dd>
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/services/dnsmasq" target="_blank" rel="noopener noreferrer">&lt;finix/modules/services/dnsmasq&gt;</a></code></dd>
   </dl>
 </div>
-<div class="option" id="option-services.docker.debug">
+<div class="option" id="option-services.dnsmasq.group">
   <h3 class="option-name">
-    <a href="#option-services.docker.debug" class="option-anchor">services.docker.debug</a>
+    <a href="#option-services.dnsmasq.group" class="option-anchor">services.dnsmasq.group</a>
     <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
     <span class="copy-feedback">Link copied!</span>
   </h3>
-  <div class="option-description"><html><head></head><body><p>Whether to enable debug logging.</p>
-</body></html></div>
-  <dl class="option-details">
-    <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
-    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">false</span></code></pre></body></html>
-</body></html></dd>
-  </dl>
-  <dl class="option-details option-sources">
-    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/services/docker" target="_blank" rel="noopener noreferrer">&lt;finix/modules/services/docker&gt;</a></code></dd>
-  </dl>
-</div>
-<div class="option" id="option-services.docker.extraArgs">
-  <h3 class="option-name">
-    <a href="#option-services.docker.extraArgs" class="option-anchor">services.docker.extraArgs</a>
-    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
-    <span class="copy-feedback">Link copied!</span>
-  </h3>
-  <div class="option-description"><html><head></head><body><p>Additional arguments to pass to <code>dockerd</code>. See <a href="https://docs.docker.com/reference/cli/dockerd">upstream documentation</a>
-for additional details.</p>
-</body></html></div>
-  <dl class="option-details">
-    <dt>Type</dt><dd class="option-value"><code>list of string</code></dd>
-    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(132,139,152);">[</span>&nbsp;<span style="color:rgb(132,139,152);">]</span></code></pre></body></html>
-</body></html></dd>
-  </dl>
-  <dl class="option-details option-sources">
-    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/services/docker" target="_blank" rel="noopener noreferrer">&lt;finix/modules/services/docker&gt;</a></code></dd>
-  </dl>
-</div>
-<div class="option" id="option-services.docker.extraPackages">
-  <h3 class="option-name">
-    <a href="#option-services.docker.extraPackages" class="option-anchor">services.docker.extraPackages</a>
-    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
-    <span class="copy-feedback">Link copied!</span>
-  </h3>
-  <div class="option-description"><html><head></head><body><p>Extra packages to be be made available to the <code>docker</code> daemon process.</p>
-</body></html></div>
-  <dl class="option-details">
-    <dt>Type</dt><dd class="option-value"><code>list of package</code></dd>
-    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(132,139,152);">[</span>&nbsp;<span style="color:rgb(132,139,152);">]</span></code></pre></body></html>
-</body></html></dd>
-    <dt>Example</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(198,120,221);">with</span>&nbsp;<span style="color:rgb(171,178,191);">pkgs</span><span style="color:rgb(132,139,152);">;</span>&nbsp;<span style="color:rgb(132,139,152);">[</span>&nbsp;<span style="color:rgb(171,178,191);">criu</span>&nbsp;<span style="color:rgb(132,139,152);">]</span></code></pre></body></html>
-</body></html></dd>
-  </dl>
-  <dl class="option-details option-sources">
-    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/services/docker" target="_blank" rel="noopener noreferrer">&lt;finix/modules/services/docker&gt;</a></code></dd>
-  </dl>
-</div>
-<div class="option" id="option-services.docker.group">
-  <h3 class="option-name">
-    <a href="#option-services.docker.group" class="option-anchor">services.docker.group</a>
-    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
-    <span class="copy-feedback">Link copied!</span>
-  </h3>
-  <div class="option-description"><html><head></head><body><p>Group to own any <code>docker</code> sockets.</p>
+  <div class="option-description"><html><head></head><body><p>Group account under which <code>dnsmasq</code> runs.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>If you want non-<code>root</code> users to be able to access the <code>docker</code> daemon commands, add
-them to this group.</p>
+<p>If left as the default value this group will automatically be created
+on system activation, otherwise you are responsible for
+ensuring the group exists before the <code>dnsmasq</code> service starts.</p>
 </div>
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>string</code></dd>
-    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">docker</span><span style="color:rgb(152,195,121);">"</span></code></pre></body></html>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">dnsmasq</span><span style="color:rgb(152,195,121);">"</span></code></pre></body></html>
 </body></html></dd>
   </dl>
   <dl class="option-details option-sources">
-    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/services/docker" target="_blank" rel="noopener noreferrer">&lt;finix/modules/services/docker&gt;</a></code></dd>
-  </dl>
-</div>
-<div class="option" id="option-services.docker.prune.enable">
-  <h3 class="option-name">
-    <a href="#option-services.docker.prune.enable" class="option-anchor">services.docker.prune.enable</a>
-    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
-    <span class="copy-feedback">Link copied!</span>
-  </h3>
-  <div class="option-description"><html><head></head><body><p>Whether to periodically prune <code>docker</code> resources.</p>
-</body></html></div>
-  <dl class="option-details">
-    <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
-    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">false</span></code></pre></body></html>
-</body></html></dd>
-  </dl>
-  <dl class="option-details option-sources">
-    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/services/docker" target="_blank" rel="noopener noreferrer">&lt;finix/modules/services/docker&gt;</a></code></dd>
-  </dl>
-</div>
-<div class="option" id="option-services.docker.prune.extraArgs">
-  <h3 class="option-name">
-    <a href="#option-services.docker.prune.extraArgs" class="option-anchor">services.docker.prune.extraArgs</a>
-    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
-    <span class="copy-feedback">Link copied!</span>
-  </h3>
-  <div class="option-description"><html><head></head><body><p>Additional arguments to pass to <code class="command">docker system prune</code>. See <a href="https://docs.docker.com/reference/cli/docker/system/prune">upstream documentation</a>
-for additional details.</p>
-</body></html></div>
-  <dl class="option-details">
-    <dt>Type</dt><dd class="option-value"><code>list of string</code></dd>
-    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(132,139,152);">[</span>&nbsp;<span style="color:rgb(132,139,152);">]</span></code></pre></body></html>
-</body></html></dd>
-    <dt>Example</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(132,139,152);">[</span><br>&nbsp;&nbsp;<span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">--all</span><span style="color:rgb(152,195,121);">"</span><br>&nbsp;&nbsp;<span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">--volumes</span><span style="color:rgb(152,195,121);">"</span><br><span style="color:rgb(132,139,152);">]</span></code></pre></body></html>
-</body></html></dd>
-  </dl>
-  <dl class="option-details option-sources">
-    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/services/docker" target="_blank" rel="noopener noreferrer">&lt;finix/modules/services/docker&gt;</a></code></dd>
-  </dl>
-</div>
-<div class="option" id="option-services.docker.prune.interval">
-  <h3 class="option-name">
-    <a href="#option-services.docker.prune.interval" class="option-anchor">services.docker.prune.interval</a>
-    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
-    <span class="copy-feedback">Link copied!</span>
-  </h3>
-  <div class="option-description"><html><head></head><body><p>The interval at which this task should run.</p>
-<p>The underlying <code class="nixos-option">providers.scheduler</code> implementation uses its scheduling features
-to choose an appropriate time to run within that interval.</p>
-</body></html></div>
-  <dl class="option-details">
-    <dt>Type</dt><dd class="option-value"><code>one of "minutely", "5m", "15m", "30m", "hourly", "daily", "weekly", "monthly"</code></dd>
-    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">weekly</span><span style="color:rgb(152,195,121);">"</span></code></pre></body></html>
-</body></html></dd>
-  </dl>
-  <dl class="option-details option-sources">
-    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/services/docker" target="_blank" rel="noopener noreferrer">&lt;finix/modules/services/docker&gt;</a></code></dd>
-  </dl>
-</div>
-<div class="option" id="option-services.docker.settings">
-  <h3 class="option-name">
-    <a href="#option-services.docker.settings" class="option-anchor">services.docker.settings</a>
-    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
-    <span class="copy-feedback">Link copied!</span>
-  </h3>
-  <div class="option-description"><html><head></head><body><p><code>docker</code> configuration. See <a href="https://docs.docker.com/engine/reference/commandline/dockerd/#daemon-configuration-file">upstream documentation</a>
-for additional details.</p>
-</body></html></div>
-  <dl class="option-details">
-    <dt>Type</dt><dd class="option-value"><code>open submodule of (JSON value)</code></dd>
-    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(132,139,152);">{</span>&nbsp;<span style="color:rgb(132,139,152);">}</span></code></pre></body></html>
-</body></html></dd>
-    <dt>Example</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(132,139,152);">{</span><br>&nbsp;&nbsp;<span style="color:rgb(86,182,194);">fixed-cidr-v6</span>&nbsp;<span style="color:rgb(171,178,191);">=</span>&nbsp;<span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">fd00::/80</span><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(132,139,152);">;</span><br>&nbsp;&nbsp;<span style="color:rgb(86,182,194);">ipv6</span>&nbsp;<span style="color:rgb(171,178,191);">=</span>&nbsp;<span style="color:rgb(209,154,102);">true</span><span style="color:rgb(132,139,152);">;</span><br>&nbsp;&nbsp;<span style="color:rgb(86,182,194);">live-restore</span>&nbsp;<span style="color:rgb(171,178,191);">=</span>&nbsp;<span style="color:rgb(209,154,102);">true</span><span style="color:rgb(132,139,152);">;</span><br><span style="color:rgb(132,139,152);">}</span></code></pre></body></html>
-</body></html></dd>
-  </dl>
-  <dl class="option-details option-sources">
-    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/services/docker" target="_blank" rel="noopener noreferrer">&lt;finix/modules/services/docker&gt;</a></code></dd>
-  </dl>
-</div>
-<div class="option" id="option-services.docker.settings.hosts">
-  <h3 class="option-name">
-    <a href="#option-services.docker.settings.hosts" class="option-anchor">services.docker.settings.hosts</a>
-    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
-    <span class="copy-feedback">Link copied!</span>
-  </h3>
-  <div class="option-description"><html><head></head><body><p>Specifies where the <code>docker</code> daemon listens for client connections.
-:::</p>
-</body></html></div>
-  <dl class="option-details">
-    <dt>Type</dt><dd class="option-value"><code>list of string</code></dd>
-    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(132,139,152);">[</span><br>&nbsp;&nbsp;<span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">unix:///run/docker.sock</span><span style="color:rgb(152,195,121);">"</span><br><span style="color:rgb(132,139,152);">]</span></code></pre></body></html>
-</body></html></dd>
-    <dt>Example</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(132,139,152);">[</span><br>&nbsp;&nbsp;<span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">unix:///run/docker.sock</span><span style="color:rgb(152,195,121);">"</span><br>&nbsp;&nbsp;<span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">tcp://0.0.0.0:2375</span><span style="color:rgb(152,195,121);">"</span><br><span style="color:rgb(132,139,152);">]</span></code></pre></body></html>
-</body></html></dd>
-  </dl>
-  <dl class="option-details option-sources">
-    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/services/docker" target="_blank" rel="noopener noreferrer">&lt;finix/modules/services/docker&gt;</a></code></dd>
-  </dl>
-</div>
-<div class="option" id="option-services.docker.settings.live-restore">
-  <h3 class="option-name">
-    <a href="#option-services.docker.settings.live-restore" class="option-anchor">services.docker.settings.live-restore</a>
-    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
-    <span class="copy-feedback">Link copied!</span>
-  </h3>
-  <div class="option-description"><html><head></head><body><p>Enable live restore of <code>docker</code> when containers are still running.</p>
-</body></html></div>
-  <dl class="option-details">
-    <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
-    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">false</span></code></pre></body></html>
-</body></html></dd>
-  </dl>
-  <dl class="option-details option-sources">
-    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/services/docker" target="_blank" rel="noopener noreferrer">&lt;finix/modules/services/docker&gt;</a></code></dd>
-  </dl>
-</div>
-<div class="option" id="option-services.docker.settings.log-driver">
-  <h3 class="option-name">
-    <a href="#option-services.docker.settings.log-driver" class="option-anchor">services.docker.settings.log-driver</a>
-    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
-    <span class="copy-feedback">Link copied!</span>
-  </h3>
-  <div class="option-description"><html><head></head><body><p>Default driver for container logs.</p>
-</body></html></div>
-  <dl class="option-details">
-    <dt>Type</dt><dd class="option-value"><code>one of "none", "json-file", "syslog", "journald", "gelf", "fluentd", "awslogs", "splunk", "etwlogs", "gcplogs", "local"</code></dd>
-    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">syslog</span><span style="color:rgb(152,195,121);">"</span></code></pre></body></html>
-</body></html></dd>
-  </dl>
-  <dl class="option-details option-sources">
-    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/services/docker" target="_blank" rel="noopener noreferrer">&lt;finix/modules/services/docker&gt;</a></code></dd>
-  </dl>
-</div>
-<div class="option" id="option-services.docker.settings.storage-driver">
-  <h3 class="option-name">
-    <a href="#option-services.docker.settings.storage-driver" class="option-anchor">services.docker.settings.storage-driver</a>
-    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
-    <span class="copy-feedback">Link copied!</span>
-  </h3>
-  <div class="option-description"><html><head></head><body><p>Storage driver to use.</p>
-<p>See <a href="https://docs.docker.com/storage/storagedriver/select-storage-driver">upstream documentation</a>
-for additional details.</p>
-<div class="admonition warning">
-<p class="admonition-title">Warning</p>
-<p>When you change the storage driver, any existing images and containers become inaccessible. This is
-because their layers can't be used by the new storage driver. If you revert your changes, you can
-access the old images and containers again, but any that you pulled or created using the new driver
-are then inaccessible.</p>
-</div>
-</body></html></div>
-  <dl class="option-details">
-    <dt>Type</dt><dd class="option-value"><code>null or one of "aufs", "btrfs", "devicemapper", "overlay", "overlay2", "zfs"</code></dd>
-    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">null</span></code></pre></body></html>
-</body></html></dd>
-  </dl>
-  <dl class="option-details option-sources">
-    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/services/docker" target="_blank" rel="noopener noreferrer">&lt;finix/modules/services/docker&gt;</a></code></dd>
-  </dl>
-</div>
-<div class="option" id="option-services.dropbear.enable">
-  <h3 class="option-name">
-    <a href="#option-services.dropbear.enable" class="option-anchor">services.dropbear.enable</a>
-    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
-    <span class="copy-feedback">Link copied!</span>
-  </h3>
-  <div class="option-description"><html><head></head><body><p>Whether to enable <a href="https://matt.ucc.asn.au/dropbear/dropbear.html">dropbear</a> as a system service.</p>
-</body></html></div>
-  <dl class="option-details">
-    <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
-    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">false</span></code></pre></body></html>
-</body></html></dd>
-  </dl>
-  <dl class="option-details option-sources">
-    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/services/dropbear" target="_blank" rel="noopener noreferrer">&lt;finix/modules/services/dropbear&gt;</a></code></dd>
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/services/dnsmasq" target="_blank" rel="noopener noreferrer">&lt;finix/modules/services/dnsmasq&gt;</a></code></dd>
   </dl>
 </div>

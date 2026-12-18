@@ -1,3 +1,82 @@
+<div class="option" id="option-finit.services._name_.cache-dir-mode">
+  <h3 class="option-name">
+    <a href="#option-finit.services._name_.cache-dir-mode" class="option-anchor">finit.services.&lt;name&gt;.cache-dir-mode</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>The mode of <code>cache-dir</code>, locked down again on every start, default: <code>0755</code>. Modes are
+octal, with the leading zero.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>null or string matching the pattern 0[0-7]{3,4}</code></dd>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">null</span></code></pre></body></html>
+</body></html></dd>
+    <dt>Example</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">0700</span><span style="color:rgb(152,195,121);">"</span></code></pre></body></html>
+</body></html></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/init/finit/options.nix" target="_blank" rel="noopener noreferrer">&lt;finix/modules/init/finit/options.nix&gt;</a></code></dd>
+  </dl>
+</div>
+<div class="option" id="option-finit.services._name_.capabilities">
+  <h3 class="option-name">
+    <a href="#option-finit.services._name_.capabilities" class="option-anchor">finit.services.&lt;name&gt;.capabilities</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>Allow services to run with minimal required privileges instead of running as <code>root</code>.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>null or ((list of non-empty string) or non-empty string convertible to it)</code></dd>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">null</span></code></pre></body></html>
+</body></html></dd>
+    <dt>Example</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(132,139,152);">[</span><br>&nbsp;&nbsp;<span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">^cap_net_bind_service</span><span style="color:rgb(152,195,121);">"</span><br><span style="color:rgb(132,139,152);">]</span></code></pre></body></html>
+</body></html></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/init/finit/options.nix" target="_blank" rel="noopener noreferrer">&lt;finix/modules/init/finit/options.nix&gt;</a></code></dd>
+  </dl>
+</div>
+<div class="option" id="option-finit.services._name_.cgroup">
+  <h3 class="option-name">
+    <a href="#option-finit.services._name_.cgroup" class="option-anchor">finit.services.&lt;name&gt;.cgroup</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>The cgroup to place this process under, keyed by the name of a
+top-level cgroup. <code>delegate</code> hands the subtree over to the service
+itself, for container runtimes like <code>docker</code>, <code>podman</code>,
+<code>systemd-nspawn</code> or <code>lxc</code>; every other key names a <code>cgroup</code> file.</p>
+<p>See <a href="https://finit-project.github.io/config/cgroups/#cgroup-delegation">upstream documentation</a>
+and <a href="https://www.kernel.org/doc/html/latest/admin-guide/cgroup-v2.html">kernel documentation</a>
+for additional details.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>null or (attribute set of attribute set of (boolean or signed integer or string))</code></dd>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">null</span></code></pre></body></html>
+</body></html></dd>
+    <dt>Example</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(132,139,152);">{</span><br>&nbsp;&nbsp;<span style="color:rgb(86,182,194);">system</span>&nbsp;<span style="color:rgb(171,178,191);">=</span>&nbsp;<span style="color:rgb(132,139,152);">{</span><br>&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(86,182,194);">delegate</span>&nbsp;<span style="color:rgb(171,178,191);">=</span>&nbsp;<span style="color:rgb(209,154,102);">true</span><span style="color:rgb(132,139,152);">;</span><br>&nbsp;&nbsp;<span style="color:rgb(132,139,152);">}</span><span style="color:rgb(132,139,152);">;</span><br><span style="color:rgb(132,139,152);">}</span></code></pre></body></html>
+</body></html></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/init/finit/options.nix" target="_blank" rel="noopener noreferrer">&lt;finix/modules/init/finit/options.nix&gt;</a></code></dd>
+  </dl>
+</div>
+<div class="option" id="option-finit.services._name_.command">
+  <h3 class="option-name">
+    <a href="#option-finit.services._name_.command" class="option-anchor">finit.services.&lt;name&gt;.command</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>The command to execute.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>main program, path or command</code></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/init/finit/options.nix" target="_blank" rel="noopener noreferrer">&lt;finix/modules/init/finit/options.nix&gt;</a></code></dd>
+  </dl>
+</div>
 <div class="option" id="option-finit.services._name_.conditions">
   <h3 class="option-name">
     <a href="#option-finit.services._name_.conditions" class="option-anchor">finit.services.&lt;name&gt;.conditions</a>
@@ -1832,83 +1911,6 @@ to the background and use PID files for process tracking.</p>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>null or string</code></dd>
     <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">null</span></code></pre></body></html>
-</body></html></dd>
-  </dl>
-  <dl class="option-details option-sources">
-    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/init/finit/options.nix" target="_blank" rel="noopener noreferrer">&lt;finix/modules/init/finit/options.nix&gt;</a></code></dd>
-  </dl>
-</div>
-<div class="option" id="option-finit.tasks">
-  <h3 class="option-name">
-    <a href="#option-finit.tasks" class="option-anchor">finit.tasks</a>
-    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
-    <span class="copy-feedback">Link copied!</span>
-  </h3>
-  <div class="option-description"><html><head></head><body><p>An attribute set of one-shot commands to be executed by <code>finit</code>.</p>
-<p>See <a href="https://finit-project.github.io/config/task-and-run/">upstream documentation</a> for additional details.</p>
-</body></html></div>
-  <dl class="option-details">
-    <dt>Type</dt><dd class="option-value"><code>attribute set of (open submodule of (libconfuse value))</code></dd>
-    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(132,139,152);">{</span>&nbsp;<span style="color:rgb(132,139,152);">}</span></code></pre></body></html>
-</body></html></dd>
-  </dl>
-  <dl class="option-details option-sources">
-    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/init/finit/options.nix" target="_blank" rel="noopener noreferrer">&lt;finix/modules/init/finit/options.nix&gt;</a></code></dd>
-  </dl>
-</div>
-<div class="option" id="option-finit.tasks._name_.enable">
-  <h3 class="option-name">
-    <a href="#option-finit.tasks._name_.enable" class="option-anchor">finit.tasks.&lt;name&gt;.enable</a>
-    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
-    <span class="copy-feedback">Link copied!</span>
-  </h3>
-  <div class="option-description"><html><head></head><body><p>Whether to enable this stanza.</p>
-</body></html></div>
-  <dl class="option-details">
-    <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
-    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">true</span></code></pre></body></html>
-</body></html></dd>
-  </dl>
-  <dl class="option-details option-sources">
-    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/init/finit/options.nix" target="_blank" rel="noopener noreferrer">&lt;finix/modules/init/finit/options.nix&gt;</a></code></dd>
-  </dl>
-</div>
-<div class="option" id="option-finit.tasks._name_.cache-dir">
-  <h3 class="option-name">
-    <a href="#option-finit.tasks._name_.cache-dir" class="option-anchor">finit.tasks.&lt;name&gt;.cache-dir</a>
-    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
-    <span class="copy-feedback">Link copied!</span>
-  </h3>
-  <div class="option-description"><html><head></head><body><p>A directory name, resolved under <code>/var/cache</code>, created before the service starts and
-owned by its <code>user</code> and <code>group</code>. Absolute paths and <code>..</code> are refused. The resolved path
-is exported to the process environment as <code>$CACHE_DIRECTORY</code>.</p>
-<p>See <a href="https://finit-project.github.io/config/service-opts/">upstream documentation</a> for additional details.</p>
-</body></html></div>
-  <dl class="option-details">
-    <dt>Type</dt><dd class="option-value"><code>null or non-empty string</code></dd>
-    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">null</span></code></pre></body></html>
-</body></html></dd>
-    <dt>Example</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">myservice</span><span style="color:rgb(152,195,121);">"</span></code></pre></body></html>
-</body></html></dd>
-  </dl>
-  <dl class="option-details option-sources">
-    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/init/finit/options.nix" target="_blank" rel="noopener noreferrer">&lt;finix/modules/init/finit/options.nix&gt;</a></code></dd>
-  </dl>
-</div>
-<div class="option" id="option-finit.tasks._name_.cache-dir-mode">
-  <h3 class="option-name">
-    <a href="#option-finit.tasks._name_.cache-dir-mode" class="option-anchor">finit.tasks.&lt;name&gt;.cache-dir-mode</a>
-    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
-    <span class="copy-feedback">Link copied!</span>
-  </h3>
-  <div class="option-description"><html><head></head><body><p>The mode of <code>cache-dir</code>, locked down again on every start, default: <code>0755</code>. Modes are
-octal, with the leading zero.</p>
-</body></html></div>
-  <dl class="option-details">
-    <dt>Type</dt><dd class="option-value"><code>null or string matching the pattern 0[0-7]{3,4}</code></dd>
-    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">null</span></code></pre></body></html>
-</body></html></dd>
-    <dt>Example</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">0700</span><span style="color:rgb(152,195,121);">"</span></code></pre></body></html>
 </body></html></dd>
   </dl>
   <dl class="option-details option-sources">

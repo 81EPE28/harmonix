@@ -1,3 +1,77 @@
+<div class="option" id="option-hardware.facter.detected.boot.graphics.kernelModules">
+  <h3 class="option-name">
+    <a href="#option-hardware.facter.detected.boot.graphics.kernelModules" class="option-anchor">hardware.facter.detected.boot.graphics.kernelModules</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>List of kernel modules to load at boot for the graphics card.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>list of string</code></dd>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">hardware&nbsp;dependent</span><span style="color:rgb(152,195,121);">"</span></code></pre></body></html>
+</body></html></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/hardware/facter/graphics.nix" target="_blank" rel="noopener noreferrer">&lt;finix/modules/hardware/facter/graphics.nix&gt;</a></code></dd>
+  </dl>
+</div>
+<div class="option" id="option-hardware.facter.detected.boot.keyboard.kernelModules">
+  <h3 class="option-name">
+    <a href="#option-hardware.facter.detected.boot.keyboard.kernelModules" class="option-anchor">hardware.facter.detected.boot.keyboard.kernelModules</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>List of kernel modules to include in the initrd to support the keyboard.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>list of string</code></dd>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">hardware&nbsp;dependent</span><span style="color:rgb(152,195,121);">"</span></code></pre></body></html>
+</body></html></dd>
+    <dt>Example</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(132,139,152);">[</span><br>&nbsp;&nbsp;<span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">usbhid</span><span style="color:rgb(152,195,121);">"</span><br><span style="color:rgb(132,139,152);">]</span></code></pre></body></html>
+</body></html></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/hardware/facter/keyboard.nix" target="_blank" rel="noopener noreferrer">&lt;finix/modules/hardware/facter/keyboard.nix&gt;</a></code></dd>
+  </dl>
+</div>
+<div class="option" id="option-hardware.facter.detected.fingerprint.enable">
+  <h3 class="option-name">
+    <a href="#option-hardware.facter.detected.fingerprint.enable" class="option-anchor">hardware.facter.detected.fingerprint.enable</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>Whether to enable Fingerprint devices.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">hardware&nbsp;dependent</span><span style="color:rgb(152,195,121);">"</span></code></pre></body></html>
+</body></html></dd>
+    <dt>Example</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">true</span></code></pre></body></html>
+</body></html></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/hardware/facter/fingerprint" target="_blank" rel="noopener noreferrer">&lt;finix/modules/hardware/facter/fingerprint&gt;</a></code></dd>
+  </dl>
+</div>
+<div class="option" id="option-hardware.facter.detected.graphics.enable">
+  <h3 class="option-name">
+    <a href="#option-hardware.facter.detected.graphics.enable" class="option-anchor">hardware.facter.detected.graphics.enable</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>Whether to enable Enable the Graphics module.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">hardware&nbsp;dependent</span><span style="color:rgb(152,195,121);">"</span></code></pre></body></html>
+</body></html></dd>
+    <dt>Example</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">true</span></code></pre></body></html>
+</body></html></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/hardware/facter/graphics.nix" target="_blank" rel="noopener noreferrer">&lt;finix/modules/hardware/facter/graphics.nix&gt;</a></code></dd>
+  </dl>
+</div>
 <div class="option" id="option-hardware.facter.detected.virtualisation.hyperv.enable">
   <h3 class="option-name">
     <a href="#option-hardware.facter.detected.virtualisation.hyperv.enable" class="option-anchor">hardware.facter.detected.virtualisation.hyperv.enable</a>
@@ -800,6 +874,87 @@ can be found at &lt;<a href="https://sourceware.org/git/?p=glibc.git;a=blob;f=lo
     <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/i18n" target="_blank" rel="noopener noreferrer">&lt;finix/modules/i18n&gt;</a></code></dd>
   </dl>
 </div>
+<div class="option" id="option-image.baseName">
+  <h3 class="option-name">
+    <a href="#option-image.baseName" class="option-anchor">image.baseName</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>Basename of the image filename without any extension.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>string</code></dd>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">finix-</span><span style="color:rgb(232,102,113);">${</span><span style="color:rgb(171,178,191);">config</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(86,182,194);">networking</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(86,182,194);">hostName</span><span style="color:rgb(232,102,113);">}</span><span style="color:rgb(152,195,121);">-</span><span style="color:rgb(232,102,113);">${</span><span style="color:rgb(171,178,191);">pkgs</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(86,182,194);">stdenv</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(86,182,194);">hostPlatform</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(86,182,194);">system</span><span style="color:rgb(232,102,113);">}</span><span style="color:rgb(152,195,121);">"</span></code></pre></body></html>
+</body></html></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/image" target="_blank" rel="noopener noreferrer">&lt;finix/modules/image&gt;</a></code></dd>
+  </dl>
+</div>
+<div class="option" id="option-image.extension">
+  <h3 class="option-name">
+    <a href="#option-image.extension" class="option-anchor">image.extension</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>Extension of the image filename (e.g. <code>iso</code>).</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>string</code></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/image" target="_blank" rel="noopener noreferrer">&lt;finix/modules/image&gt;</a></code></dd>
+  </dl>
+</div>
+<div class="option" id="option-image.fileName">
+  <h3 class="option-name">
+    <a href="#option-image.fileName" class="option-anchor">image.fileName</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>Filename of the image including all extensions.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>string</code></dd>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(171,178,191);">config</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(86,182,194);">image</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(86,182,194);">baseName</span>&nbsp;<span style="color:rgb(171,178,191);">+</span>&nbsp;<span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">.</span><span style="color:rgb(152,195,121);">"</span>&nbsp;<span style="color:rgb(171,178,191);">+</span>&nbsp;<span style="color:rgb(171,178,191);">config</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(86,182,194);">image</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(86,182,194);">extension</span></code></pre></body></html>
+</body></html></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/image" target="_blank" rel="noopener noreferrer">&lt;finix/modules/image&gt;</a></code></dd>
+  </dl>
+</div>
+<div class="option" id="option-image.filePath">
+  <h3 class="option-name">
+    <a href="#option-image.filePath" class="option-anchor">image.filePath</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>Path of the image, relative to <code>$out</code> in <code>system.build.image</code>.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>string</code></dd>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(171,178,191);">config</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(86,182,194);">image</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(86,182,194);">fileName</span></code></pre></body></html>
+</body></html></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/image" target="_blank" rel="noopener noreferrer">&lt;finix/modules/image&gt;</a></code></dd>
+  </dl>
+</div>
+<div class="option" id="option-image.modules">
+  <h3 class="option-name">
+    <a href="#option-image.modules" class="option-anchor">image.modules</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>Image-specific modules used for <code>system.build.images</code>.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>attribute set of module</code></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/image" target="_blank" rel="noopener noreferrer">&lt;finix/modules/image&gt;</a></code></dd>
+  </dl>
+</div>
 <div class="option" id="option-meta.maintainers">
   <h3 class="option-name">
     <a href="#option-meta.maintainers" class="option-anchor">meta.maintainers</a>
@@ -1506,6 +1661,40 @@ how unlocking with a fingerprint or a system password reaches the application.</
     <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/programs/cosmic-osd" target="_blank" rel="noopener noreferrer">&lt;finix/modules/programs/cosmic-osd&gt;</a></code></dd>
   </dl>
 </div>
+<div class="option" id="option-programs.cosmic-osk.enable">
+  <h3 class="option-name">
+    <a href="#option-programs.cosmic-osk.enable" class="option-anchor">programs.cosmic-osk.enable</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>Whether to enable <a href="https://github.com/pop-os/cosmic-osk">cosmic-osk</a>.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">false</span></code></pre></body></html>
+</body></html></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/programs/cosmic-osk" target="_blank" rel="noopener noreferrer">&lt;finix/modules/programs/cosmic-osk&gt;</a></code></dd>
+  </dl>
+</div>
+<div class="option" id="option-programs.cosmic-osk.package">
+  <h3 class="option-name">
+    <a href="#option-programs.cosmic-osk.package" class="option-anchor">programs.cosmic-osk.package</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>The package to use for <code>cosmic-osk</code>.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>package</code></dd>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(171,178,191);">pkgs</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(86,182,194);">cosmic-osk</span></code></pre></body></html>
+</body></html></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/programs/cosmic-osk" target="_blank" rel="noopener noreferrer">&lt;finix/modules/programs/cosmic-osk&gt;</a></code></dd>
+  </dl>
+</div>
 <div class="option" id="option-programs.cosmic-session.enable">
   <h3 class="option-name">
     <a href="#option-programs.cosmic-session.enable" class="option-anchor">programs.cosmic-session.enable</a>
@@ -1709,197 +1898,5 @@ how unlocking with a fingerprint or a system password reaches the application.</
   </dl>
   <dl class="option-details option-sources">
     <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/programs/dconf" target="_blank" rel="noopener noreferrer">&lt;finix/modules/programs/dconf&gt;</a></code></dd>
-  </dl>
-</div>
-<div class="option" id="option-programs.dconf.profiles">
-  <h3 class="option-name">
-    <a href="#option-programs.dconf.profiles" class="option-anchor">programs.dconf.profiles</a>
-    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
-    <span class="copy-feedback">Link copied!</span>
-  </h3>
-  <div class="option-description"><html><head></head><body><p>dconf profiles. A profile named <code>user</code> is used by default by GLib.</p>
-<p>Profiles can be declared in Nix supplied as files or supplied by packages
-containing an already prepared profile.</p>
-</body></html></div>
-  <dl class="option-details">
-    <dt>Type</dt><dd class="option-value"><code>attribute set of (absolute path or package or (submodule))</code></dd>
-    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(132,139,152);">{</span>&nbsp;<span style="color:rgb(132,139,152);">}</span></code></pre></body></html>
-</body></html></dd>
-    <dt>Example</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(132,139,152);">{</span><br>&nbsp;&nbsp;<span style="color:rgb(86,182,194);">user</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(86,182,194);">databases</span>&nbsp;<span style="color:rgb(171,178,191);">=</span>&nbsp;<span style="color:rgb(132,139,152);">[</span><br>&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(132,139,152);">{</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(86,182,194);">settings</span>&nbsp;<span style="color:rgb(171,178,191);">=</span>&nbsp;<span style="color:rgb(132,139,152);">{</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">org/finix/example</span><span style="color:rgb(152,195,121);">"</span>&nbsp;<span style="color:rgb(171,178,191);">=</span>&nbsp;<span style="color:rgb(132,139,152);">{</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(86,182,194);">enabled</span>&nbsp;<span style="color:rgb(171,178,191);">=</span>&nbsp;<span style="color:rgb(209,154,102);">true</span><span style="color:rgb(132,139,152);">;</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(132,139,152);">}</span><span style="color:rgb(132,139,152);">;</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(132,139,152);">}</span><span style="color:rgb(132,139,152);">;</span><br>&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(132,139,152);">}</span><br>&nbsp;&nbsp;<span style="color:rgb(132,139,152);">]</span><span style="color:rgb(132,139,152);">;</span><br><span style="color:rgb(132,139,152);">}</span><br></code></pre></body></html>
-</body></html></dd>
-  </dl>
-  <dl class="option-details option-sources">
-    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/programs/dconf" target="_blank" rel="noopener noreferrer">&lt;finix/modules/programs/dconf&gt;</a></code></dd>
-  </dl>
-</div>
-<div class="option" id="option-programs.dma.enable">
-  <h3 class="option-name">
-    <a href="#option-programs.dma.enable" class="option-anchor">programs.dma.enable</a>
-    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
-    <span class="copy-feedback">Link copied!</span>
-  </h3>
-  <div class="option-description"><html><head></head><body><p>Whether to enable <a href="https://github.com/corecode/dma">dma</a>.</p>
-</body></html></div>
-  <dl class="option-details">
-    <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
-    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">false</span></code></pre></body></html>
-</body></html></dd>
-  </dl>
-  <dl class="option-details option-sources">
-    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/programs/dma" target="_blank" rel="noopener noreferrer">&lt;finix/modules/programs/dma&gt;</a></code></dd>
-  </dl>
-</div>
-<div class="option" id="option-programs.dma.package">
-  <h3 class="option-name">
-    <a href="#option-programs.dma.package" class="option-anchor">programs.dma.package</a>
-    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
-    <span class="copy-feedback">Link copied!</span>
-  </h3>
-  <div class="option-description"><html><head></head><body><p>The package to use for <code>dma</code>.</p>
-</body></html></div>
-  <dl class="option-details">
-    <dt>Type</dt><dd class="option-value"><code>package</code></dd>
-    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(171,178,191);">pkgs</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(86,182,194);">dma</span></code></pre></body></html>
-</body></html></dd>
-  </dl>
-  <dl class="option-details option-sources">
-    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/programs/dma" target="_blank" rel="noopener noreferrer">&lt;finix/modules/programs/dma&gt;</a></code></dd>
-  </dl>
-</div>
-<div class="option" id="option-programs.dma.settings">
-  <h3 class="option-name">
-    <a href="#option-programs.dma.settings" class="option-anchor">programs.dma.settings</a>
-    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
-    <span class="copy-feedback">Link copied!</span>
-  </h3>
-  <div class="option-description"><html><head></head><body><p><code>dma</code> configuration. See <a href="https://manpages.debian.org/testing/dma/dma.8" class="manpage-reference">dma(8)</a>
-for additional details.</p>
-</body></html></div>
-  <dl class="option-details">
-    <dt>Type</dt><dd class="option-value"><code>attribute set of (atom (null, bool, int, float or string))</code></dd>
-    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(132,139,152);">{</span>&nbsp;<span style="color:rgb(132,139,152);">}</span></code></pre></body></html>
-</body></html></dd>
-  </dl>
-  <dl class="option-details option-sources">
-    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/programs/dma" target="_blank" rel="noopener noreferrer">&lt;finix/modules/programs/dma&gt;</a></code></dd>
-  </dl>
-</div>
-<div class="option" id="option-programs.doas.enable">
-  <h3 class="option-name">
-    <a href="#option-programs.doas.enable" class="option-anchor">programs.doas.enable</a>
-    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
-    <span class="copy-feedback">Link copied!</span>
-  </h3>
-  <div class="option-description"><html><head></head><body><p>Whether to enable <a href="https://github.com/Duncaen/OpenDoas">doas</a>.</p>
-</body></html></div>
-  <dl class="option-details">
-    <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
-    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">false</span></code></pre></body></html>
-</body></html></dd>
-  </dl>
-  <dl class="option-details option-sources">
-    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/programs/doas" target="_blank" rel="noopener noreferrer">&lt;finix/modules/programs/doas&gt;</a></code></dd>
-  </dl>
-</div>
-<div class="option" id="option-programs.doas.package">
-  <h3 class="option-name">
-    <a href="#option-programs.doas.package" class="option-anchor">programs.doas.package</a>
-    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
-    <span class="copy-feedback">Link copied!</span>
-  </h3>
-  <div class="option-description"><html><head></head><body><p>The package to use for <code>doas</code>.</p>
-</body></html></div>
-  <dl class="option-details">
-    <dt>Type</dt><dd class="option-value"><code>package</code></dd>
-    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(171,178,191);">pkgs</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(86,182,194);">doas</span></code></pre></body></html>
-</body></html></dd>
-  </dl>
-  <dl class="option-details option-sources">
-    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/programs/doas" target="_blank" rel="noopener noreferrer">&lt;finix/modules/programs/doas&gt;</a></code></dd>
-  </dl>
-</div>
-<div class="option" id="option-programs.doas.keepEnv">
-  <h3 class="option-name">
-    <a href="#option-programs.doas.keepEnv" class="option-anchor">programs.doas.keepEnv</a>
-    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
-    <span class="copy-feedback">Link copied!</span>
-  </h3>
-  <div class="option-description"><html><head></head><body><p>Whether or not to keep users in the <code>wheel</code> group's environments during privilege escalation.</p>
-</body></html></div>
-  <dl class="option-details">
-    <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
-    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">false</span></code></pre></body></html>
-</body></html></dd>
-  </dl>
-  <dl class="option-details option-sources">
-    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/programs/doas" target="_blank" rel="noopener noreferrer">&lt;finix/modules/programs/doas&gt;</a></code></dd>
-  </dl>
-</div>
-<div class="option" id="option-programs.doas.persist">
-  <h3 class="option-name">
-    <a href="#option-programs.doas.persist" class="option-anchor">programs.doas.persist</a>
-    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
-    <span class="copy-feedback">Link copied!</span>
-  </h3>
-  <div class="option-description"><html><head></head><body><p>Whether or not to allow credentials to persist for <code>5</code> minutes for users in the <code>wheel</code> group.</p>
-</body></html></div>
-  <dl class="option-details">
-    <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
-    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">false</span></code></pre></body></html>
-</body></html></dd>
-  </dl>
-  <dl class="option-details option-sources">
-    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/programs/doas" target="_blank" rel="noopener noreferrer">&lt;finix/modules/programs/doas&gt;</a></code></dd>
-  </dl>
-</div>
-<div class="option" id="option-programs.doas.requirePassword">
-  <h3 class="option-name">
-    <a href="#option-programs.doas.requirePassword" class="option-anchor">programs.doas.requirePassword</a>
-    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
-    <span class="copy-feedback">Link copied!</span>
-  </h3>
-  <div class="option-description"><html><head></head><body><p>Whether or not to prompt the users in the <code>wheel</code> group for their password.</p>
-</body></html></div>
-  <dl class="option-details">
-    <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
-    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">true</span></code></pre></body></html>
-</body></html></dd>
-  </dl>
-  <dl class="option-details option-sources">
-    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/programs/doas" target="_blank" rel="noopener noreferrer">&lt;finix/modules/programs/doas&gt;</a></code></dd>
-  </dl>
-</div>
-<div class="option" id="option-programs.fish.enable">
-  <h3 class="option-name">
-    <a href="#option-programs.fish.enable" class="option-anchor">programs.fish.enable</a>
-    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
-    <span class="copy-feedback">Link copied!</span>
-  </h3>
-  <div class="option-description"><html><head></head><body><p>Whether to enable <a href="https://fishshell.com/">fish</a> as a system shell.</p>
-</body></html></div>
-  <dl class="option-details">
-    <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
-    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">false</span></code></pre></body></html>
-</body></html></dd>
-  </dl>
-  <dl class="option-details option-sources">
-    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/programs/fish" target="_blank" rel="noopener noreferrer">&lt;finix/modules/programs/fish&gt;</a></code></dd>
-  </dl>
-</div>
-<div class="option" id="option-programs.fish.package">
-  <h3 class="option-name">
-    <a href="#option-programs.fish.package" class="option-anchor">programs.fish.package</a>
-    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
-    <span class="copy-feedback">Link copied!</span>
-  </h3>
-  <div class="option-description"><html><head></head><body><p>The package to use for <code>fish</code>.</p>
-</body></html></div>
-  <dl class="option-details">
-    <dt>Type</dt><dd class="option-value"><code>package</code></dd>
-    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(171,178,191);">pkgs</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(86,182,194);">fish</span></code></pre></body></html>
-</body></html></dd>
-  </dl>
-  <dl class="option-details option-sources">
-    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/programs/fish" target="_blank" rel="noopener noreferrer">&lt;finix/modules/programs/fish&gt;</a></code></dd>
   </dl>
 </div>
