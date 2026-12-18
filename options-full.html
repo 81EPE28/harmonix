@@ -9246,7 +9246,7 @@
     <details class="toc-category">
       <summary title="providers.services">
         <span>providers.services</span>
-        <span class="toc-count">116</span>
+        <span class="toc-count">117</span>
       </summary>
       <ul>
         
@@ -9951,6 +9951,14 @@
         <li>
           <a href='#option-providers.services.users' title="providers.services.users">
             users
+            
+            
+          </a>
+        </li>
+        
+        <li>
+          <a href='#option-providers.services.users._name_.log.command' title="providers.services.users.&lt;name&gt;.log.command">
+            users.&lt;name&gt;.log.command
             
             
           </a>
@@ -14135,6 +14143,68 @@
         <li>
           <a href='#option-services.rtkit.package' title="services.rtkit.package">
             package
+            
+            
+          </a>
+        </li>
+        
+      </ul>
+    </details>
+  </li>
+  
+  <li>
+    <details class="toc-category">
+      <summary title="services.s6-log">
+        <span>services.s6-log</span>
+        <span class="toc-count">6</span>
+      </summary>
+      <ul>
+        
+
+        
+        <li>
+          <a href='#option-services.s6-log.directory' title="services.s6-log.directory">
+            directory
+            
+            
+          </a>
+        </li>
+        
+        <li>
+          <a href='#option-services.s6-log.enable' title="services.s6-log.enable">
+            enable
+            
+            
+          </a>
+        </li>
+        
+        <li>
+          <a href='#option-services.s6-log.package' title="services.s6-log.package">
+            package
+            
+            
+          </a>
+        </li>
+        
+        <li>
+          <a href='#option-services.s6-log.script' title="services.s6-log.script">
+            script
+            
+            
+          </a>
+        </li>
+        
+        <li>
+          <a href='#option-services.s6-log.userDirectory' title="services.s6-log.userDirectory">
+            userDirectory
+            
+            
+          </a>
+        </li>
+        
+        <li>
+          <a href='#option-services.s6-log.users' title="services.s6-log.users">
+            users
             
             
           </a>
@@ -34776,8 +34846,7 @@ opts out with <a class="option-reference" href="options.html#option-providers.se
 </body></html></div>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>null or (list of string)</code></dd>
-    <dt>Default</dt><dd class="option-value"><html><head></head><body><p>perp's <code>sissylog %n</code>, which sends each line to syslog under the unit's name, when the
-machine has a <code>syslogd</code> unit; otherwise <code>null</code></p>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">null</span></code></pre></body></html>
 </body></html></dd>
     <dt>Example</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(132,139,152);">[</span><br>&nbsp;&nbsp;<span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">s6-log</span><span style="color:rgb(152,195,121);">"</span><br>&nbsp;&nbsp;<span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">T</span><span style="color:rgb(152,195,121);">"</span><br>&nbsp;&nbsp;<span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">/var/log/%n</span><span style="color:rgb(152,195,121);">"</span><br><span style="color:rgb(132,139,152);">]</span></code></pre></body></html>
 </body></html></dd>
@@ -36053,7 +36122,7 @@ ignored.</p>
   </h3>
   <div class="option-metadata"><span class="option-badge">read-only</span></div>
   <div class="option-description"><html><head></head><body><p>What a login session runs instead of running its payload directly:</p>
-<pre><code>sessionLauncher [--user &lt;name&gt;] [--session-env &lt;program&gt;] [--log &lt;tag&gt;] -- &lt;payload&gt; [args...]
+<pre><code>sessionLauncher [--user &lt;name&gt;] [--session-env &lt;program&gt;] [--log &lt;name&gt;] -- &lt;payload&gt; [args...]
 </code></pre>
 <p>In order, it:</p>
 <ol>
@@ -36066,7 +36135,9 @@ ignored.</p>
 <p>The exit status is the payload's.</p>
 <ul>
 <li><code>--user</code> defaults to the user the launcher runs as.</li>
-<li><code>--log</code> sends the payload's, supervisor's and bus's output to syslog under that tag.</li>
+<li><code>--log</code> pipes the payload's, supervisor's and bus's output to the user's
+<a class="option-reference" href="options.html#option-providers.services.users._name_.log.command"><code class="nixos-option">providers.services.users.&lt;name&gt;.log.command</code></a>, with <code>%n</code> set to that name.
+Without one, output is left where it was.</li>
 <li><code>--session-env</code> is a program run with no arguments, e.g.
 <a class="option-reference" href="options.html#option-providers.services.user.waylandSessionEnv"><code class="nixos-option">providers.services.user.waylandSessionEnv</code></a>.</li>
 </ul>
@@ -36116,6 +36187,32 @@ see system units.</p>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>attribute set of (submodule)</code></dd>
     <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(132,139,152);">{</span>&nbsp;<span style="color:rgb(132,139,152);">}</span></code></pre></body></html>
+</body></html></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/providers/services/users.nix" target="_blank" rel="noopener noreferrer">&lt;finix/modules/providers/services/users.nix&gt;</a></code></dd>
+  </dl>
+</div>
+<div class="option" id="option-providers.services.users._name_.log.command">
+  <h3 class="option-name">
+    <a href="#option-providers.services.users._name_.log.command" class="option-anchor">providers.services.users.&lt;name&gt;.log.command</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>The program this user's output is piped to, as an argv, run as this user. It
+reads stdout and stderr, merged, on its standard input.</p>
+<p>Each of the user's units gets its own, with <code>%n</code> replaced with the unit's name. A
+unit opts out with its <code>log</code>. A session started with <code>--log</code> gets one too, with
+<code>%n</code> replaced with that name, for the payload's, the supervisor's and the session
+bus's output.</p>
+<p><code>null</code> leaves output where it was: the user's supervisor's, and the session's in
+the display manager's log.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>null or (list of string)</code></dd>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">null</span></code></pre></body></html>
+</body></html></dd>
+    <dt>Example</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(132,139,152);">[</span><br>&nbsp;&nbsp;<span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">s6-log</span><span style="color:rgb(152,195,121);">"</span><br>&nbsp;&nbsp;<span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">T</span><span style="color:rgb(152,195,121);">"</span><br>&nbsp;&nbsp;<span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">/home/alice/.local/state/log/%n</span><span style="color:rgb(152,195,121);">"</span><br><span style="color:rgb(132,139,152);">]</span></code></pre></body></html>
 </body></html></dd>
   </dl>
   <dl class="option-details option-sources">
@@ -43831,6 +43928,117 @@ for additional details.</p>
   </dl>
   <dl class="option-details option-sources">
     <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/services/rtkit" target="_blank" rel="noopener noreferrer">&lt;finix/modules/services/rtkit&gt;</a></code></dd>
+  </dl>
+</div>
+<div class="option" id="option-services.s6-log.enable">
+  <h3 class="option-name">
+    <a href="#option-services.s6-log.enable" class="option-anchor">services.s6-log.enable</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>Whether to log each unit's output with <a href="https://skarnet.org/software/s6/s6-log.html">s6-log</a>,
+to its own directory under <a class="option-reference" href="options.html#option-services.s6-log.directory"><code class="nixos-option">services.s6-log.directory</code></a>.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>boolean</code></dd>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">false</span></code></pre></body></html>
+</body></html></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/services/s6-log" target="_blank" rel="noopener noreferrer">&lt;finix/modules/services/s6-log&gt;</a></code></dd>
+  </dl>
+</div>
+<div class="option" id="option-services.s6-log.package">
+  <h3 class="option-name">
+    <a href="#option-services.s6-log.package" class="option-anchor">services.s6-log.package</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>The package to use for <code>s6-log</code>.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>package</code></dd>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(171,178,191);">pkgs</span><span style="color:rgb(132,139,152);">.</span><span style="color:rgb(86,182,194);">s6</span></code></pre></body></html>
+</body></html></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/services/s6-log" target="_blank" rel="noopener noreferrer">&lt;finix/modules/services/s6-log&gt;</a></code></dd>
+  </dl>
+</div>
+<div class="option" id="option-services.s6-log.directory">
+  <h3 class="option-name">
+    <a href="#option-services.s6-log.directory" class="option-anchor">services.s6-log.directory</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>Where each system unit's log directory goes, as <code>&lt;directory&gt;/&lt;unit&gt;</code>. They belong to the
+<code>log</code> account, which <code>s6-log</code> runs as.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>string</code></dd>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">/var/log</span><span style="color:rgb(152,195,121);">"</span></code></pre></body></html>
+</body></html></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/services/s6-log" target="_blank" rel="noopener noreferrer">&lt;finix/modules/services/s6-log&gt;</a></code></dd>
+  </dl>
+</div>
+<div class="option" id="option-services.s6-log.script">
+  <h3 class="option-name">
+    <a href="#option-services.s6-log.script" class="option-anchor">services.s6-log.script</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>The <code>s6-log</code> directives before the log directory. The default adds ISO 8601 timestamps
+and keeps 20 files of up to 1 MB each per log. See
+<a href="https://skarnet.org/software/s6/s6-log.html">s6-log</a>.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>list of string</code></dd>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(132,139,152);">[</span><br>&nbsp;&nbsp;<span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">T</span><span style="color:rgb(152,195,121);">"</span><br>&nbsp;&nbsp;<span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">s1000000</span><span style="color:rgb(152,195,121);">"</span><br>&nbsp;&nbsp;<span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">n20</span><span style="color:rgb(152,195,121);">"</span><br><span style="color:rgb(132,139,152);">]</span></code></pre></body></html>
+</body></html></dd>
+    <dt>Example</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(132,139,152);">[</span><br>&nbsp;&nbsp;<span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">t</span><span style="color:rgb(152,195,121);">"</span><br>&nbsp;&nbsp;<span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">s4000000</span><span style="color:rgb(152,195,121);">"</span><br>&nbsp;&nbsp;<span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">n5</span><span style="color:rgb(152,195,121);">"</span><br><span style="color:rgb(132,139,152);">]</span></code></pre></body></html>
+</body></html></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/services/s6-log" target="_blank" rel="noopener noreferrer">&lt;finix/modules/services/s6-log&gt;</a></code></dd>
+  </dl>
+</div>
+<div class="option" id="option-services.s6-log.userDirectory">
+  <h3 class="option-name">
+    <a href="#option-services.s6-log.userDirectory" class="option-anchor">services.s6-log.userDirectory</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>Where the <a class="option-reference" href="options.html#option-services.s6-log.users"><code class="nixos-option">services.s6-log.users</code></a> log, relative to their home.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>string</code></dd>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">.local/state/log</span><span style="color:rgb(152,195,121);">"</span></code></pre></body></html>
+</body></html></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/services/s6-log" target="_blank" rel="noopener noreferrer">&lt;finix/modules/services/s6-log&gt;</a></code></dd>
+  </dl>
+</div>
+<div class="option" id="option-services.s6-log.users">
+  <h3 class="option-name">
+    <a href="#option-services.s6-log.users" class="option-anchor">services.s6-log.users</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>Users whose units and sessions log with <code>s6-log</code>, as themselves, to
+<code>&lt;home&gt;/&lt;userDirectory&gt;/&lt;name&gt;</code>: a unit's name, or the session launcher's <code>--log</code> name.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>list of string</code></dd>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(132,139,152);">[</span>&nbsp;<span style="color:rgb(132,139,152);">]</span></code></pre></body></html>
+</body></html></dd>
+    <dt>Example</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(132,139,152);">[</span><br>&nbsp;&nbsp;<span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">alice</span><span style="color:rgb(152,195,121);">"</span><br><span style="color:rgb(132,139,152);">]</span></code></pre></body></html>
+</body></html></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/services/s6-log" target="_blank" rel="noopener noreferrer">&lt;finix/modules/services/s6-log&gt;</a></code></dd>
   </dl>
 </div>
 <div class="option" id="option-services.sddm.enable">

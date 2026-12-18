@@ -1078,7 +1078,7 @@ ignored.</p>
   </h3>
   <div class="option-metadata"><span class="option-badge">read-only</span></div>
   <div class="option-description"><html><head></head><body><p>What a login session runs instead of running its payload directly:</p>
-<pre><code>sessionLauncher [--user &lt;name&gt;] [--session-env &lt;program&gt;] [--log &lt;tag&gt;] -- &lt;payload&gt; [args...]
+<pre><code>sessionLauncher [--user &lt;name&gt;] [--session-env &lt;program&gt;] [--log &lt;name&gt;] -- &lt;payload&gt; [args...]
 </code></pre>
 <p>In order, it:</p>
 <ol>
@@ -1091,7 +1091,9 @@ ignored.</p>
 <p>The exit status is the payload's.</p>
 <ul>
 <li><code>--user</code> defaults to the user the launcher runs as.</li>
-<li><code>--log</code> sends the payload's, supervisor's and bus's output to syslog under that tag.</li>
+<li><code>--log</code> pipes the payload's, supervisor's and bus's output to the user's
+<a class="option-reference" href="options.html#option-providers.services.users._name_.log.command"><code class="nixos-option">providers.services.users.&lt;name&gt;.log.command</code></a>, with <code>%n</code> set to that name.
+Without one, output is left where it was.</li>
 <li><code>--session-env</code> is a program run with no arguments, e.g.
 <a class="option-reference" href="options.html#option-providers.services.user.waylandSessionEnv"><code class="nixos-option">providers.services.user.waylandSessionEnv</code></a>.</li>
 </ul>
@@ -1141,6 +1143,32 @@ see system units.</p>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>attribute set of (submodule)</code></dd>
     <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(132,139,152);">{</span>&nbsp;<span style="color:rgb(132,139,152);">}</span></code></pre></body></html>
+</body></html></dd>
+  </dl>
+  <dl class="option-details option-sources">
+    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/providers/services/users.nix" target="_blank" rel="noopener noreferrer">&lt;finix/modules/providers/services/users.nix&gt;</a></code></dd>
+  </dl>
+</div>
+<div class="option" id="option-providers.services.users._name_.log.command">
+  <h3 class="option-name">
+    <a href="#option-providers.services.users._name_.log.command" class="option-anchor">providers.services.users.&lt;name&gt;.log.command</a>
+    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
+    <span class="copy-feedback">Link copied!</span>
+  </h3>
+  <div class="option-description"><html><head></head><body><p>The program this user's output is piped to, as an argv, run as this user. It
+reads stdout and stderr, merged, on its standard input.</p>
+<p>Each of the user's units gets its own, with <code>%n</code> replaced with the unit's name. A
+unit opts out with its <code>log</code>. A session started with <code>--log</code> gets one too, with
+<code>%n</code> replaced with that name, for the payload's, the supervisor's and the session
+bus's output.</p>
+<p><code>null</code> leaves output where it was: the user's supervisor's, and the session's in
+the display manager's log.</p>
+</body></html></div>
+  <dl class="option-details">
+    <dt>Type</dt><dd class="option-value"><code>null or (list of string)</code></dd>
+    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">null</span></code></pre></body></html>
+</body></html></dd>
+    <dt>Example</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(132,139,152);">[</span><br>&nbsp;&nbsp;<span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">s6-log</span><span style="color:rgb(152,195,121);">"</span><br>&nbsp;&nbsp;<span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">T</span><span style="color:rgb(152,195,121);">"</span><br>&nbsp;&nbsp;<span style="color:rgb(152,195,121);">"</span><span style="color:rgb(152,195,121);">/home/alice/.local/state/log/%n</span><span style="color:rgb(152,195,121);">"</span><br><span style="color:rgb(132,139,152);">]</span></code></pre></body></html>
 </body></html></dd>
   </dl>
   <dl class="option-details option-sources">
@@ -1863,23 +1891,6 @@ may name only other shutdown units.</p>
   <dl class="option-details">
     <dt>Type</dt><dd class="option-value"><code>null or ((list of (signed integer or string or absolute path)) or (signed integer or string or absolute path) convertible to it)</code></dd>
     <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(209,154,102);">null</span></code></pre></body></html>
-</body></html></dd>
-  </dl>
-  <dl class="option-details option-sources">
-    <dt>Declared in</dt><dd class="option-value"><code><a href="https://github.com/finix-community/finix/blob/main/modules/security/pam" target="_blank" rel="noopener noreferrer">&lt;finix/modules/security/pam&gt;</a></code></dd>
-  </dl>
-</div>
-<div class="option" id="option-security.pam.services">
-  <h3 class="option-name">
-    <a href="#option-security.pam.services" class="option-anchor">security.pam.services</a>
-    <button type="button" class="copy-link" aria-label="Copy link to this option" title="Copy link to this option"></button>
-    <span class="copy-feedback">Link copied!</span>
-  </h3>
-  <div class="option-description"><html><head></head><body><p>This option has no description.</p>
-</body></html></div>
-  <dl class="option-details">
-    <dt>Type</dt><dd class="option-value"><code>attribute set of (submodule)</code></dd>
-    <dt>Default</dt><dd class="option-value"><html><head></head><body><html><head></head><body><pre class="highlight"><code class="language-nix"><span style="color:rgb(132,139,152);">{</span>&nbsp;<span style="color:rgb(132,139,152);">}</span></code></pre></body></html>
 </body></html></dd>
   </dl>
   <dl class="option-details option-sources">
