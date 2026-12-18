@@ -58,7 +58,13 @@ in
     };
   };
 
+  options.providers.logging.syslog.backend = lib.mkOption {
+    type = lib.types.enum [ "rsyslog" ];
+  };
+
   config = lib.mkIf cfg.enable {
+    providers.logging.syslog.backend = "rsyslog";
+
     # rsyslog and sysklogd both provide `syslogd`. Not mkForce, so enabling both conflicts.
     services.sysklogd.enable = false;
 

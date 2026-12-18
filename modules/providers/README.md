@@ -50,3 +50,13 @@
     }
   ];
 ```
+
+- `providers.logging` - who owns `/dev/log` (`sysklogd`, `rsyslog`, `s6-socklog`) and who logs units' output (`s6-log`,
+  `sissylog`), chosen separately. Units' output has one backend for the system and one per user, which follows the
+  system's unless set. Enabling a module sets the system's; its `users` list sets those users':
+
+```
+  services.s6-socklog.enable = true;   # syslog.backend = "s6-socklog"
+  services.s6-log.enable = true;       # units.backend = "s6-log", which alice follows
+  services.sissylog.users = [ "bob" ]; # bob's units and sessions go to syslog instead
+```

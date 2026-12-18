@@ -12,6 +12,9 @@
 let
   cfg = config.providers.services;
 
+  # a user's logger from providers.logging, or null
+  userLogger = config.providers.logging.lib.userCommand;
+
   # Requires that leave a user's tree. The user's supervisor cannot see system units.
   crossTree = lib.concatLists (
     lib.mapAttrsToList (
@@ -305,7 +308,7 @@ in
       '';
       type = lib.types.attrsOf (
         lib.types.submodule (
-          { config, ... }:
+          { name, config, ... }:
           {
             # Without systemd's user manager, home-manager's environment.d variables are never
             # read. This sets them for the whole session, e.g. so `QT_QPA_PLATFORMTHEME` reaches
@@ -341,7 +344,10 @@ in
 
             options.log.command = lib.mkOption {
               type = with lib.types; nullOr (listOf str);
-              default = null;
+              default = userLogger name;
+              defaultText = lib.literalMD ''
+                this user's logger from {option}`providers.logging`, or `null` when it has none
+              '';
               example = [
                 "s6-log"
                 "T"

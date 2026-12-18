@@ -38,7 +38,13 @@ in
     };
   };
 
+  options.providers.logging.syslog.backend = lib.mkOption {
+    type = lib.types.enum [ "sysklogd" ];
+  };
+
   config = lib.mkIf cfg.enable {
+    providers.logging.syslog.backend = "sysklogd";
+
     environment.etc."syslog.d/nixos.conf".text = cfg.extraConfig;
     environment.etc."syslog.conf".source =
       lib.mkDefault "${cfg.package}/share/doc/sysklogd/syslog.conf";
