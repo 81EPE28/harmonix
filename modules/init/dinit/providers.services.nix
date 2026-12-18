@@ -206,16 +206,40 @@ let
       lib.nameValuePair "${userDir user}/${name}" {
         source = unitFile "${user}-${name}.env" name (
           mkBootSide u.units name unit
-          # Keep output in memory (dinit's default discards it). Read with
-          # `dinitctl catlog <unit>`. Lasts as long as the session.
-          // {
-            log-type = "buffer";
-            # the default 4k wraps too soon
-            log-buffer-size = 65536;
-          }
+          // (
+            if u.log.commands.${name} != null then
+              # output through dinit's pipe to `<name>-log`, started first so nothing is lost
+              {
+                log-type = "pipe";
+                waits-for = [ "${name}-log" ];
+              }
+            else
+              # Keep output in memory (dinit's default discards it). Read with
+              # `dinitctl catlog <unit>`. Lasts as long as the session.
+              {
+                log-type = "buffer";
+                # the default 4k wraps too soon
+                log-buffer-size = 65536;
+              }
+          )
         );
       }
     ) u.units
+
+    # each logged unit's logger, fed its output through dinit's pipe
+    // lib.mapAttrs' (
+      name: argv:
+      lib.nameValuePair "${userDir user}/${name}-log" {
+        source = settingsFormat.generate "${name}-log" {
+          type = "process";
+          command = lib.escapeShellArgs argv;
+          consumer-of = name;
+          # after the unit's requires, as the unit waits: one of them may mount where the logger
+          # writes
+          depends-ms = map (edgeIn u.units) u.units.${name}.requires;
+        };
+      }
+    ) (lib.filterAttrs (_: argv: argv != null) u.log.commands)
 
     # readiness companions; see needsWaitUnit
     // lib.mapAttrs' (

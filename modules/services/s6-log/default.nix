@@ -79,8 +79,8 @@ in
       default = [ ];
       example = [ "alice" ];
       description = ''
-        Users whose sessions log with `s6-log`, as themselves, to
-        `<home>/<userDirectory>/<name>`, where `<name>` is the session launcher's `--log` name.
+        Users whose units and sessions log with `s6-log`, as themselves, to
+        `<home>/<userDirectory>/<name>`: a unit's name, or the session launcher's `--log` name.
       '';
     };
 

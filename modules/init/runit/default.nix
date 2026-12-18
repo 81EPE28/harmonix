@@ -177,6 +177,7 @@ let
       label = "user-${user}";
       units = userUnits u;
       latchDir = userLatchDir user;
+      logCommands = u.log.commands;
     };
 
   # What a session runs: copy the tree to a writable place, then exec runsvdir.

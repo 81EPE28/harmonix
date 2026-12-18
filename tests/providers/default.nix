@@ -68,6 +68,17 @@ let
       # header of core/initctl-control.nix.
       without = [ "finit" ];
     };
+
+    # a user's units, each to its own logger. Only implementations with a user supervisor.
+    user-logging = {
+      file = ./core/user-logging.nix;
+      without = [
+        "finit"
+        "sinit"
+        "openrc"
+        "perp"
+      ];
+    };
   };
 
   # one row of the matrix: the same test file, instantiated once per implementation
