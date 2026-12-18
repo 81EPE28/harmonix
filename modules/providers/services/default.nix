@@ -345,18 +345,7 @@ in
     log = {
       command = lib.mkOption {
         type = with lib.types; nullOr (listOf str);
-        default =
-          if cfg.units ? syslogd && cfg.units.syslogd.enable then
-            [
-              "${pkgs.callPackage ../../../pkgs/perp { }}/bin/sissylog"
-              "%n"
-            ]
-          else
-            null;
-        defaultText = lib.literalMD ''
-          perp's `sissylog %n`, which sends each line to syslog under the unit's name, when the
-          machine has a `syslogd` unit; otherwise `null`
-        '';
+        default = null;
         example = [
           "s6-log"
           "T"

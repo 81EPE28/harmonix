@@ -126,8 +126,7 @@ let
       ];
 
   # The command, or a wrapper that pipes stdout and stderr to the unit's logger and then execs it,
-  # so the command stays the main process. `logs`: unit name -> logger argv or null; only the system
-  # scope has loggers.
+  # so the command stays the main process. `logs`: unit name -> logger argv or null.
   execOf =
     logs: name: unit:
     let
@@ -520,7 +519,7 @@ let
   userUnits =
     user: u:
     lib.mapAttrs' (
-      name: unit: lib.nameValuePair (unitOf name unit) (renderUnit u.units { } name unit)
+      name: unit: lib.nameValuePair (unitOf name unit) (renderUnit u.units u.log.commands name unit)
     ) u.units
     // {
       ${rootTarget} = rootText;

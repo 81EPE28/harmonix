@@ -40,6 +40,7 @@ let
     tmpfiles-hostile = ./tmpfiles-hostile.nix;
     resolvconf = ./resolvconf.nix;
     iwd = ./iwd.nix;
+    s6-log = ./s6-log.nix;
   };
 
   # one row: the same test file, instantiated once per implementation

@@ -18,12 +18,11 @@ use std::env;
 use std::ffi::OsString;
 use std::fs;
 use std::io::{self, BufRead, BufReader, PipeWriter, Write};
-use std::os::unix::net::UnixDatagram;
 use std::os::unix::process::ExitStatusExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::Mutex;
-use std::thread::{self, sleep, JoinHandle};
+use std::thread::sleep;
 use std::time::Duration;
 
 /// the generated configuration. A fixed path, as `sessionLauncher` is used with no arguments.
@@ -38,16 +37,10 @@ const READY_REPORT_AFTER: u32 = 300;
 /// how long a supervisor has to stop before SIGKILL
 const STOP_GRACE: u32 = 50;
 
-/// where `--log` sends output: syslog's socket, one datagram per line
-const SYSLOG_SOCKET: &str = "/dev/log";
-
-/// facility `user`, severity `info`, for both streams
-const SYSLOG_PRIORITY: u8 = 14;
-
-/// how long teardown waits for the relay to drain; a payload's last lines say why it died
+/// how long teardown waits for the logger to drain; a payload's last lines say why it died
 const DRAIN_GRACE: u32 = 10;
 
-/// the writing end of the `--log` relay, if any. `warn` writes here too.
+/// the writing end of the pipe to the `--log` logger, if any. `warn` writes here too.
 static LOG: Mutex<Option<PipeWriter>> = Mutex::new(None);
 
 fn warn(args: std::fmt::Arguments) {
@@ -73,6 +66,8 @@ struct UserConfig {
     supervisor: Vec<String>,
     /// what stops it, if not a signal; see `supervisor.stop`
     stop: Option<Vec<String>>,
+    /// the user's logger argv (`users.<name>.log.command`), `%n` not yet substituted
+    log: Option<Vec<String>>,
     /// the user's session environment, set before the payload, in a stable order
     variables: BTreeMap<String, String>,
 }
@@ -140,6 +135,7 @@ impl Config {
                     UserConfig {
                         supervisor,
                         stop: read_argv(&path.join("stop")),
+                        log: read_argv(&path.join("log")),
                         variables,
                     },
                 );
@@ -159,7 +155,7 @@ struct Args {
     user: String,
     /// an executable, run with no arguments (no shell)
     session_env: Option<PathBuf>,
-    /// the syslog tag to relay the session's output under, or None to leave it where it was.
+    /// the name the user's logger gets as `%n`, or None to leave output where it was
     log: Option<String>,
     payload: Vec<OsString>,
 }
@@ -214,7 +210,7 @@ fn parse_args() -> Args {
             "--log" => {
                 log = Some(match args.next() {
                     Some(v) => v.to_string_lossy().into_owned(),
-                    None => usage("--log needs a tag"),
+                    None => usage("--log needs a name"),
                 })
             }
             "--" => {
@@ -452,7 +448,7 @@ fn stop_supervisor(config: &Config, user: &UserConfig, name: &str, child: &mut C
     reap_within_grace(child, &format!("the supervisor for {name}"));
 }
 
-/// stdout and stderr for a child: the relay's pipe with `--log`, otherwise inherited.
+/// stdout and stderr for a child: the logger's pipe with `--log`, otherwise inherited.
 fn output() -> (Stdio, Stdio) {
     let clone = || {
         LOG.lock()
@@ -468,68 +464,13 @@ fn output() -> (Stdio, Stdio) {
     }
 }
 
-/// SGR (colour) sequences removed; other escapes are kept.
-fn strip_sgr(line: &str) -> String {
-    let mut out = String::with_capacity(line.len());
-    let mut rest = line;
-
-    while let Some(at) = rest.find("\x1b[") {
-        out.push_str(&rest[..at]);
-        let after = &rest[at + 2..];
-        let params = after
-            .bytes()
-            .take_while(|b| b.is_ascii_digit() || *b == b';')
-            .count();
-
-        if after.as_bytes().get(params) == Some(&b'm') {
-            rest = &after[params + 1..];
-        } else {
-            out.push_str("\x1b[");
-            rest = after;
-        }
-    }
-
-    out.push_str(rest);
-    out
-}
-
-/// Relay everything written to the returned pipe to syslog, a line per message, under `tag`.
-/// Lines that cannot be sent go to stderr, after one reconnect.
-fn relay(tag: String) -> io::Result<(PipeWriter, JoinHandle<()>)> {
+/// Start the user's logger, `%n` replaced with `name`, reading a pipe. Returns the pipe's
+/// writing end and the logger. It runs as this process does: as the user.
+fn start_logger(argv: &[String], name: &str) -> io::Result<(PipeWriter, Child)> {
+    let argv: Vec<String> = argv.iter().map(|arg| arg.replace("%n", name)).collect();
     let (reader, writer) = io::pipe()?;
-    let pid = std::process::id();
-
-    let connect = || {
-        let socket = UnixDatagram::unbound().ok()?;
-        socket.connect(SYSLOG_SOCKET).ok()?;
-        Some(socket)
-    };
-
-    let handle = thread::spawn(move || {
-        let mut socket = connect();
-        let mut err = io::stderr();
-
-        for line in BufReader::new(reader).split(b'\n') {
-            let Ok(line) = line else { break };
-            let text = strip_sgr(&String::from_utf8_lossy(&line));
-            let message = format!("<{SYSLOG_PRIORITY}>{tag}[{pid}]: {text}");
-
-            let mut sent = socket
-                .as_ref()
-                .is_some_and(|s| s.send(message.as_bytes()).is_ok());
-            if !sent {
-                socket = connect();
-                sent = socket
-                    .as_ref()
-                    .is_some_and(|s| s.send(message.as_bytes()).is_ok());
-            }
-            if !sent {
-                let _ = writeln!(err, "{text}");
-            }
-        }
-    });
-
-    Ok((writer, handle))
+    let child = command(&argv).stdin(Stdio::from(reader)).spawn()?;
+    Ok((writer, child))
 }
 
 /// Start the session bus, unless the session already has one.
@@ -591,26 +532,26 @@ fn stop_bus(config: &Config, child: &mut Child) {
     reap_within_grace(child, "the session bus");
 }
 
-/// The end of every session: stop the bus, drain the relay, exit with the payload's status.
+/// The end of every session: stop the bus, let the logger drain, exit with the payload's status.
 fn finish(
     config: &Config,
     bus: Option<&mut Child>,
-    relay: Option<JoinHandle<()>>,
+    logger: Option<&mut Child>,
     status: i32,
 ) -> ! {
     if let Some(child) = bus {
         stop_bus(config, child);
     }
 
-    if let Some(handle) = relay {
-        // the relay ends when the last writer closes. Bounded: a bus-activated process may
-        // still hold the pipe.
+    if let Some(child) = logger {
+        // the logger ends when the last writer closes. Bounded: a bus-activated process may
+        // still hold the pipe. Not killed after: it finishes on its own once that process ends.
         if let Ok(mut log) = LOG.lock() {
             log.take();
         }
 
         let mut waited = 0u32;
-        while !handle.is_finished() && waited < DRAIN_GRACE {
+        while !matches!(child.try_wait(), Ok(Some(_))) && waited < DRAIN_GRACE {
             sleep(POLL);
             waited += 1;
         }
@@ -622,20 +563,6 @@ fn finish(
 fn main() {
     let args = parse_args();
 
-    // first, so this program's own warnings go to the log too
-    let relay = args.log.clone().and_then(|tag| match relay(tag) {
-        Ok((writer, handle)) => {
-            if let Ok(mut log) = LOG.lock() {
-                *log = Some(writer);
-            }
-            Some(handle)
-        }
-        Err(error) => {
-            warn!("could not start the log relay: {error}");
-            None
-        }
-    });
-
     let config = match Config::load(Path::new(CONFIG_DIR)) {
         Ok(config) => config,
         Err(error) => {
@@ -645,6 +572,24 @@ fn main() {
     };
 
     let user = config.users.get(&args.user);
+
+    // before anything else starts, so this program's own warnings go to the log too
+    let mut logger = match (&args.log, user.and_then(|user| user.log.as_deref())) {
+        (Some(name), Some(argv)) => match start_logger(argv, name) {
+            Ok((writer, child)) => {
+                if let Ok(mut log) = LOG.lock() {
+                    *log = Some(writer);
+                }
+                Some(child)
+            }
+            Err(error) => {
+                warn!("could not start the logger for {}: {error}", args.user);
+                None
+            }
+        },
+        _ => None,
+    };
+
     if user.is_none() {
         // not fatal: the session still starts
         warn!("no service tree is declared for {}", args.user);
@@ -670,13 +615,13 @@ fn main() {
         Ok(child) => child,
         Err(error) => {
             warn!("could not run {payload_argv0}: {error}");
-            finish(&config, bus.as_mut(), relay, 1);
+            finish(&config, bus.as_mut(), logger.as_mut(), 1);
         }
     };
 
     if let Some(probe) = &args.session_env {
         if let Err(status) = await_session(probe, &mut payload, &payload_argv0) {
-            finish(&config, bus.as_mut(), relay, status);
+            finish(&config, bus.as_mut(), logger.as_mut(), status);
         }
     }
 
@@ -699,5 +644,5 @@ fn main() {
         stop_supervisor(&config, user, &args.user, child);
     }
 
-    finish(&config, bus.as_mut(), relay, status);
+    finish(&config, bus.as_mut(), logger.as_mut(), status);
 }

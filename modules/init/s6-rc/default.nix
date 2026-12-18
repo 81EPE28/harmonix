@@ -152,7 +152,7 @@ let
   userScanDir = user: "${userRoot user}/service";
 
   userUnits = u: lib.filterAttrs (_: unit: unit.enable) u.units;
-  userDatabase = user: u: databaseFor "user-${user}" (userUnits u) { };
+  userDatabase = user: u: databaseFor "user-${user}" (userUnits u) u.log.commands;
 
   # s6-svscan's SIGTERM handler. Stops the services through s6-rc first, so they stop in
   # dependency order, and removes the live directory for the next session.

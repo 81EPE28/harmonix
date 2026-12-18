@@ -49,6 +49,15 @@
         type.service.command = "${pkgs.coreutils}/bin/true";
         requires = [ ];
       };
+
+      # writes into alice's home, which only alice can: the logger runs as the session's user
+      providers.services.users.alice.log.command = [
+        "${pkgs.writeShellScript "alice-log" ''
+          ${pkgs.coreutils}/bin/mkdir -p "$HOME/log"
+          exec ${pkgs.coreutils}/bin/cat >> "$HOME/log/$1"
+        ''}"
+        "%n"
+      ];
     };
 
   testScript =
@@ -127,6 +136,28 @@
           machine.wait_until_fails(
               "pgrep -u alice -x dbus-daemon", timeout=timedelta(seconds=30)
           )
+
+      with subtest("--log pipes the session's output to the user's logger"):
+          machine.succeed("install -d -o 3001 -g 100 -m 700 /home/alice")
+          machine.succeed(
+              "setpriv --reuid=3001 --regid=100 --clear-groups env HOME=/home/alice "
+              "${nodes.machine.config.providers.services.user.sessionLauncher} "
+              "--log greeting -- sh -c 'echo hello-from-the-payload; exec sleep infinity' "
+              ">/run/session-launch-log.log 2>&1 &"
+          )
+
+          machine.wait_until_succeeds(
+              "grep -q hello-from-the-payload /home/alice/log/greeting", timeout=30
+          )
+          # the launcher's own report goes there too
+          machine.wait_until_succeeds(
+              "grep -q 'the supervisor for alice exited 1' /home/alice/log/greeting", timeout=30
+          )
+          machine.succeed("test \"$(stat -c %U /home/alice/log/greeting)\" = alice")
+          machine.fail("grep -q hello-from-the-payload /run/session-launch-log.log")
+
+          machine.succeed("pkill -u alice -x -f 'sleep infinity'")
+          machine.wait_until_fails("pgrep -u alice -x cat", timeout=timedelta(seconds=30))
 
       machine.shutdown()
     '';

@@ -38,37 +38,7 @@ in
     };
   };
 
-  # finit has explicit sysklogd support, requires `logger` to be available in `PATH`
-  options.finit = lib.optionalAttrs cfg.enable {
-    services = lib.mkOption {
-      type = lib.types.attrsOf (
-        lib.types.submodule (
-          { config, ... }:
-          {
-            config.path = lib.optionals (config.log != null) [ cfg.package ];
-          }
-        )
-      );
-    };
-
-    tasks = lib.mkOption {
-      type = lib.types.attrsOf (
-        lib.types.submodule (
-          { config, ... }:
-          {
-            config.path = lib.optionals (config.log != null) [ cfg.package ];
-          }
-        )
-      );
-    };
-  };
-
   config = lib.mkIf cfg.enable {
-    # finit has explicit sysklogd support, requires `logger` to be available in `PATH`
-    finit.path = [
-      cfg.package
-    ];
-
     environment.etc."syslog.d/nixos.conf".text = cfg.extraConfig;
     environment.etc."syslog.conf".source =
       lib.mkDefault "${cfg.package}/share/doc/sysklogd/syslog.conf";
