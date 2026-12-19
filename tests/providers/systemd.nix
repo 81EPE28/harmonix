@@ -243,7 +243,7 @@
 
       # Ending the session is deliberately not asserted here. Stopping a manager is the one
       # part of the user role this backend cannot express through the contract as it stands -
-      # `user.manager.supervisor` has only `command`, and the launcher stops a supervisor by
+      # `user.implementations.systemd.supervisor` has only `command`, and the launcher stops a supervisor by
       # signalling the process it spawned, which a unit pid 1 owns is not. What stands in for
       # it is a shell shim, and that shim is what a `supervisor.stop` option would delete. The
       # teardown assertion belongs with that change rather than pinning the shim in place.

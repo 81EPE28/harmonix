@@ -403,6 +403,17 @@ in
     '';
   };
 
+  options.s6-rc.userSupervisor.users = lib.mkOption {
+    type = with lib.types; listOf str;
+    default = [ ];
+    example = [ "alice" ];
+    description = ''
+      Users whose units an `s6-svscan` started by their session supervises, whatever
+      {option}`providers.services.user.backend` is. Sets their
+      {option}`providers.services.users.<name>.backend`, which gives each a tree.
+    '';
+  };
+
   options.providers.services = {
     backend = lib.mkOption {
       type = lib.types.enum [ "s6-rc" ];
@@ -427,18 +438,20 @@ in
       providers.services.user.backend = lib.mkDefault "s6-rc";
     })
 
-    (lib.mkIf (cfg.user.backend == "s6-rc") {
-      providers.services.user.manager.supervisor.command = user: [
-        (userSupervisor user cfg.users.${user})
-      ];
-
+    {
       # stopped by the default TERM; see userSigterm
+      providers.services.user.implementations.s6-rc = {
+        supervisor.command = user: [ (userSupervisor user cfg.users.${user}) ];
+        ctl = userCtl;
+        status = user: userStatus user cfg.users.${user};
+      };
 
-      providers.services.user.ctl = userCtl;
-      providers.services.user.status = user: userStatus user cfg.users.${user};
+      providers.services.users = lib.genAttrs config.s6-rc.userSupervisor.users (_: {
+        backend = lib.mkDefault "s6-rc";
+      });
 
       # The user's directory, created as root at boot. The dinit and runit backends define the
-      # same unit.
+      # same unit for their users.
       providers.services.units = lib.mapAttrs' (
         user: _:
         lib.nameValuePair "user-services-dir--${user}" {
@@ -449,8 +462,8 @@ in
             ${lib.getExe' pkgs.coreutils "chown"} ${user} ${userRoot user}
           '';
         }
-      ) cfg.users;
-    })
+      ) (cfg.user.usersOf "s6-rc");
+    }
 
     (lib.mkIf (cfg.backend == "s6-rc") {
       providers.services.s6-rc.database = database;

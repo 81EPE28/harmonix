@@ -7,6 +7,9 @@
 let
   cfg = config.providers.services;
 
+  # the users whose trees dinit supervises
+  dinitUsers = cfg.user.usersOf "dinit";
+
   # Edges are `depends-ms`: the dependency must start once, and may stop later without
   # affecting this unit. This matches the contract.
 
@@ -322,6 +325,17 @@ in
     '';
   };
 
+  options.dinit.userSupervisor.users = lib.mkOption {
+    type = with lib.types; listOf str;
+    default = [ ];
+    example = [ "alice" ];
+    description = ''
+      Users whose units a dinit started by their session supervises, whatever
+      {option}`providers.services.user.backend` is. Sets their
+      {option}`providers.services.users.<name>.backend`, which gives each a tree.
+    '';
+  };
+
   options.providers.services = {
     backend = lib.mkOption {
       type = lib.types.enum [ "dinit" ];
@@ -524,23 +538,26 @@ in
     })
 
     # dinit supervising users' trees, with any PID 1 (including dinit)
-    (lib.mkIf (cfg.user.backend == "dinit") {
-      providers.services.user.ctl =
-        user: "${lib.getExe' config.dinit.package "dinitctl"} -p ${socketDir user}/dinitctl";
+    {
+      providers.services.user.implementations.dinit = {
+        ctl = user: "${lib.getExe' config.dinit.package "dinitctl"} -p ${socketDir user}/dinitctl";
+        status = user: statusScript "dinit-status-${user}" "-p ${socketDir user}/dinitctl";
+        supervisor.command = user: [
+          "${config.dinit.package}/bin/dinit"
+          "--user"
+          "-d"
+          "/etc/${userDir user}"
+          "-p"
+          "${socketDir user}/dinitctl"
+          "boot"
+        ];
+      };
 
-      providers.services.user.status =
-        user: statusScript "dinit-status-${user}" "-p ${socketDir user}/dinitctl";
-      providers.services.user.manager.supervisor.command = user: [
-        "${config.dinit.package}/bin/dinit"
-        "--user"
-        "-d"
-        "/etc/${userDir user}"
-        "-p"
-        "${socketDir user}/dinitctl"
-        "boot"
-      ];
+      providers.services.users = lib.genAttrs config.dinit.userSupervisor.users (_: {
+        backend = lib.mkDefault "dinit";
+      });
 
-      environment.etc = lib.concatMapAttrs userFiles cfg.users;
+      environment.etc = lib.concatMapAttrs userFiles dinitUsers;
 
       # `-d` above gives each user their own directory; dinit's default search path is shared,
       # and also includes the home directory.
@@ -556,7 +573,7 @@ in
             ${lib.getExe' pkgs.coreutils "chown"} ${user} ${socketDir user}
           '';
         }
-      ) cfg.users;
-    })
+      ) dinitUsers;
+    }
   ];
 }

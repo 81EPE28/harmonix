@@ -64,6 +64,8 @@ macro_rules! warn {
 struct UserConfig {
     /// the argv that supervises the user's units, run as the user in the session
     supervisor: Vec<String>,
+    /// the signal that asks the supervisor to stop (`supervisor.stopSignal`)
+    stop_signal: String,
     /// what stops it, if not a signal; see `supervisor.stop`
     stop: Option<Vec<String>>,
     /// the user's logger argv (`users.<name>.log.command`), `%n` not yet substituted
@@ -73,8 +75,6 @@ struct UserConfig {
 }
 
 struct Config {
-    /// the signal that asks the supervisor to stop (`supervisor.stopSignal`)
-    stop_signal: String,
     /// `kill`, by store path: std can only send SIGKILL
     kill: PathBuf,
     /// the session bus daemon argv, or None without dbus. From the configuration, not PATH.
@@ -101,7 +101,6 @@ fn read_argv(path: &Path) -> Option<Vec<String>> {
 
 impl Config {
     fn load(dir: &Path) -> io::Result<Config> {
-        let stop_signal = read_field(&dir.join("stop-signal")).unwrap_or_else(|| "TERM".into());
         let kill = PathBuf::from(
             read_field(&dir.join("kill"))
                 .unwrap_or_else(|| "/run/current-system/sw/bin/kill".into()),
@@ -134,6 +133,8 @@ impl Config {
                     name,
                     UserConfig {
                         supervisor,
+                        stop_signal: read_field(&path.join("stop-signal"))
+                            .unwrap_or_else(|| "TERM".into()),
                         stop: read_argv(&path.join("stop")),
                         log: read_argv(&path.join("log")),
                         variables,
@@ -143,7 +144,6 @@ impl Config {
         }
 
         Ok(Config {
-            stop_signal,
             kill,
             bus: read_argv(&dir.join("bus")),
             users,
@@ -439,7 +439,7 @@ fn stop_supervisor(config: &Config, user: &UserConfig, name: &str, child: &mut C
         }
         None => {
             let _ = Command::new(&config.kill)
-                .arg(format!("-{}", config.stop_signal))
+                .arg(format!("-{}", user.stop_signal))
                 .arg(child.id().to_string())
                 .status();
         }

@@ -283,10 +283,11 @@ in
       # supervisor is required.
       assertions = [
         {
-          assertion = config.providers.services.user.backend != null;
+          assertion = lib.all (user: config.providers.services.users.${user}.backend != null) agentUsers;
           message = ''
-            programs.ssh.startAgent needs providers.services.user.backend, which names the
-            implementation supervising a user's units - the agent is one of them.
+            programs.ssh.startAgent needs providers.services.user.backend, or each agent user's
+            providers.services.users.<name>.backend, which names the implementation supervising
+            the user's units - the agent is one of them.
 
             Set it to an implementation this configuration imports (dinit is the one that can
             run as a user today), or leave startAgent off and run ssh-agent by hand.

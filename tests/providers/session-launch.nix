@@ -41,7 +41,7 @@
         uid = 3001;
       };
 
-      providers.services.user.manager.supervisor.command = lib.mkForce (_user: [
+      providers.services.user.implementations.dinit.supervisor.command = lib.mkForce (_user: [
         "${pkgs.coreutils}/bin/false"
       ]);
 
