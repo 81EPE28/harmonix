@@ -50,7 +50,18 @@ in
     machine.start()
 
     with subtest("the passphrase is asked for on the console"):
-        machine.wait_for_console_text("Enter passphrase", timeout=180)
+        # The console is read in lines, and the prompt ends without a newline, so it shows only
+        # once something follows it. cryptsetup also discards what was typed before it asked.
+        # So type the passphrase until the prompt shows, then once more in case that was early.
+        for _ in range(36):
+            machine.send_console("${passphrase}\n")
+            try:
+                machine.wait_for_console_text("Enter passphrase", timeout=5)
+                break
+            except Exception:
+                pass
+        else:
+            raise Exception("the passphrase was never asked for")
         machine.send_console("${passphrase}\n")
 
     with subtest("the opened device is mounted"):
