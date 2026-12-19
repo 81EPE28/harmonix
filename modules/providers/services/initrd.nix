@@ -146,10 +146,12 @@ in
             };
 
             inits = lib.mkOption {
-              type = with lib.types; listOf (enum [
-                "self"
-                "finix-initrd"
-              ]);
+              type =
+                with lib.types;
+                listOf (enum [
+                  "self"
+                  "finix-initrd"
+                ]);
               description = "The values of {option}`providers.init.initrd.backend` it runs under.";
             };
 
@@ -208,7 +210,10 @@ in
       kernel-modules = {
         description = "load the initrd's kernel modules";
         type.oneshot.command =
-          if initrd.kernelModules == [ ] then "true" else "modprobe -a ${lib.escapeShellArgs initrd.kernelModules}";
+          if initrd.kernelModules == [ ] then
+            "true"
+          else
+            "modprobe -a ${lib.escapeShellArgs initrd.kernelModules}";
       };
 
       switch-root = {

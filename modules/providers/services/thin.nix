@@ -27,7 +27,7 @@ rec {
     cfg:
     manifestWith {
       inherit latchDir;
-      units = cfg.units;
+      inherit (cfg) units;
       fingerprintOf = name: cfg.switch.fingerprints.${name};
       logCommands = cfg.log.commands;
 
@@ -39,7 +39,9 @@ rec {
 
       pathOf = unit: lib.filter (s: s != "") (lib.splitString ":" (lib.makeBinPath unit.path));
       shutdownCommand = shutdownLib.scriptFor cfg;
-      commandOf = _: _: command: command;
+      commandOf =
+        _: _: command:
+        command;
     };
 
   # The initrd's manifest: busybox's shell, packages on the initramfs PATH, and a oneshot that
@@ -48,7 +50,7 @@ rec {
     cfg:
     manifestWith {
       latchDir = initrdLatchDir;
-      units = cfg.units;
+      inherit (cfg) units;
       fingerprintOf = name: name;
       logCommands = cfg.log.commands;
       shell = "/bin/sh";

@@ -35,18 +35,12 @@
           machine.wait_for_console_text("to continue:")
 
       with subtest("leaving it boots the system, without the missing filesystem"):
-          ${
-            if hosted then
-              ''
-                machine.send_console("exit\n")
-              ''
-            else
-              ''
-                # finit's rescue shell does not switch by itself
-                machine.wait_for_console_text("#", timeout=60)
-                machine.send_console("${initrd.switchCommand}\n")
-              ''
-          }
+          if ${if hosted then "True" else "False"}:
+              machine.send_console("exit\n")
+          else:
+              # finit's rescue shell does not switch by itself
+              machine.wait_for_console_text("#", timeout=60)
+              machine.send_console("${initrd.switchCommand}\n")
           machine.succeed("true")
           machine.fail("mountpoint -q /missing")
 

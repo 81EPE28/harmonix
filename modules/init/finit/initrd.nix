@@ -57,26 +57,29 @@ let
   '';
 
   # the initramfs has no store paths for `path`: its packages are on the initramfs PATH
-  stanzas = import ./stanzas.nix {
-    inherit pkgs lib;
-    true' = "/bin/true";
-  } {
-    units = lib.mapAttrs (_: unit: unit // { path = [ ]; }) cfg.units;
-    logCommands = cfg.log.commands;
+  stanzas =
+    import ./stanzas.nix
+      {
+        inherit pkgs lib;
+        true' = "/bin/true";
+      }
+      {
+        units = lib.mapAttrs (_: unit: unit // { path = [ ]; }) cfg.units;
+        logCommands = cfg.log.commands;
 
-    # finit runs a command as an argv, not through a shell
-    commandOf =
-      name: kind: command:
-      if kind == "oneshot" then
-        toString (
-          pkgs.writeScript "${name}-or-rescue" ''
-            #!/bin/sh
-            ${command} || exec ${cfg.failureCommand} ${lib.escapeShellArg "${name} failed"}
-          ''
-        )
-      else
-        command;
-  };
+        # finit runs a command as an argv, not through a shell
+        commandOf =
+          name: kind: command:
+          if kind == "oneshot" then
+            toString (
+              pkgs.writeScript "${name}-or-rescue" ''
+                #!/bin/sh
+                ${command} || exec ${cfg.failureCommand} ${lib.escapeShellArg "${name} failed"}
+              ''
+            )
+          else
+            command;
+      };
 
   commands = map (s: s.command) (lib.attrValues stanzas.services ++ lib.attrValues stanzas.tasks);
 in

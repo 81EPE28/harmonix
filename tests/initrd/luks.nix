@@ -19,7 +19,8 @@ let
       }
       ''
         truncate -s 64M $out
-        mkfs.ext4 -q $out
+        # the header takes 16M of the image, so the filesystem must leave room for it
+        mkfs.ext4 -q $out 48M
         echo -n ${passphrase} | cryptsetup reencrypt --encrypt --type luks2 --pbkdf pbkdf2 \
           --reduce-device-size 16M --batch-mode --disable-locks --key-file - $out
       '';

@@ -12,13 +12,14 @@
   fingerprintOf ? null,
   logCommands,
   # what finit runs for a unit, given its name, kind and command
-  commandOf ? _: _: command: command,
+  commandOf ?
+    _: _: command:
+    command,
 }:
 let
   # Every runlevel except 0, 6 and S. finit waits for all tasks in S before entering the
   # runlevel, which would add a barrier the graph did not ask for.
   bootRunlevels = "12345789";
-
 
   # finit conditions are live: when one drops, finit stops what depends on it. The contract's
   # edges only gate starting. So every unit gets a companion task that latches its readiness
@@ -33,8 +34,7 @@ let
 
   # the condition a companion waits for
   readyConditionOf =
-    name:
-    if kindOf units.${name} == "service" then "service/${name}/ready" else "task/${name}/success";
+    name: if kindOf units.${name} == "service" then "service/${name}/ready" else "task/${name}/success";
 
   # finit drops a condition list longer than 192 bytes (MAX_COND_LEN), and the unit then
   # starts immediately. Longer lists become a chain of `true` tasks, each waiting for some
@@ -221,5 +221,7 @@ in
     // lib.mapAttrs' (name: unit: lib.nameValuePair (companionOf name) (mkCompanion name unit)) bootSide
 
     # chain links; see condLimit
-    // lib.foldl (acc: name: acc // (chainFor name bootSide.${name}).links) { } (lib.attrNames bootSide);
+    // lib.foldl (acc: name: acc // (chainFor name bootSide.${name}).links) { } (
+      lib.attrNames bootSide
+    );
 }

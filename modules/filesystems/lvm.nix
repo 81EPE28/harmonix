@@ -66,6 +66,7 @@
             #!/bin/sh
             lvm vgchange -ay --noudevsync
             dmsetup mknodes
+            lvm vgmknodes
           ''
         );
       };

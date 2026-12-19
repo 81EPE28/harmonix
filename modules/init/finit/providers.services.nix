@@ -19,14 +19,17 @@ let
 
   shutdownLib = import ../../providers/services/shutdown.nix { inherit pkgs lib; };
 
-  stanzas = import ./stanzas.nix {
-    inherit pkgs lib;
-    true' = lib.getExe' config.programs.coreutils.package "true";
-  } {
-    inherit (cfg) units;
-    fingerprintOf = name: cfg.switch.fingerprints.${name};
-    logCommands = cfg.log.commands;
-  };
+  stanzas =
+    import ./stanzas.nix
+      {
+        inherit pkgs lib;
+        true' = lib.getExe' config.programs.coreutils.package "true";
+      }
+      {
+        inherit (cfg) units;
+        fingerprintOf = name: cfg.switch.fingerprints.${name};
+        logCommands = cfg.log.commands;
+      };
 
   inherit (stanzas)
     bootSide

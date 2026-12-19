@@ -156,11 +156,12 @@ in
         fs:
         lib.nameValuePair (mountName fs) {
           description = "mount ${fs.mountPoint} on ${targetRoot}";
-          requires =
-            [ "kernel-modules" ]
-            ++ deviceUnits fs
-            ++ parents fs
-            ++ lib.optional (cfg.fileSystemImportCommands != "") "fs-import";
+          requires = [
+            "kernel-modules"
+          ]
+          ++ deviceUnits fs
+          ++ parents fs
+          ++ lib.optional (cfg.fileSystemImportCommands != "") "fs-import";
           type.oneshot.command = mountCommand fs;
         }
       ))

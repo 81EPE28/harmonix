@@ -85,8 +85,9 @@
               exec </dev/console >/dev/console 2>&1
               ${lib.concatMapAttrsStringSep "\n" (
                 name: dev:
-                # `defaults` is the mount option default, not a cryptsetup flag
-                "DM_DISABLE_UDEV=1 cryptsetup open ${lib.concatStringsSep " " (lib.remove "defaults" dev.options)} ${dev.device} ${name}"
+                # `defaults` is the mount option default, not a cryptsetup flag. setsid -c makes the
+                # console the controlling terminal, which the passphrase prompt reads.
+                "DM_DISABLE_UDEV=1 ${pkgs.util-linux}/bin/setsid -c -w cryptsetup open ${lib.concatStringsSep " " (lib.remove "defaults" dev.options)} ${dev.device} ${name}"
               ) devices}
             ''
           );
