@@ -10,7 +10,6 @@ in
 {
   imports = [
     ./initrd.nix
-    ./mount.nix
     ./options.nix
     ./providers.services.nix
   ];

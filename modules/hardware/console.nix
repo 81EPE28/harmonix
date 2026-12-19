@@ -49,11 +49,6 @@ let
     ''printf "${concatStringsSep "" entries}" > /dev/console''
   );
 
-  loadkmapTask = {
-    description = "load console keymap";
-    conditions = "dev/console";
-    command = "${pkgs.busybox}/bin/loadkmap < ${cfg.binaryKeyMap}";
-  };
 in
 {
   options = {
@@ -161,12 +156,18 @@ in
       target = "/console-font";
     };
 
-    # a finit stanza in the initrd; a contract unit in stage 2, for any init
-    boot.initrd.finit.tasks.loadkmap = loadkmapTask;
+    providers.services.initrd.units = {
+      loadkmap = {
+        description = "load the console keymap";
+        type.oneshot.command = "loadkmap < ${cfg.binaryKeyMap}";
+      };
 
-    boot.initrd.fileSystemImportCommands = lib.mkIf (cfg.earlySetup && cfg.font != null) ''
-      ${pkgs.kbd}/bin/setfont /console-font -C /dev/console 2>/dev/null || true
-    '';
+      setfont = {
+        enable = cfg.earlySetup && cfg.font != null;
+        description = "set the console font";
+        type.oneshot.command = "${pkgs.kbd}/bin/setfont /console-font -C /dev/console 2>/dev/null || true";
+      };
+    };
   };
 
   imports = [

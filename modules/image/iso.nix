@@ -154,16 +154,15 @@ in
         };
       };
 
-      boot.initrd.finit.tasks.prepare-overlay-store = {
-        conditions = [ "task/mount-${utils.escapePath "/nix/.rw-store"}/success" ];
-        script = ''
-          mkdir -p /sysroot/nix/.rw-store/store /sysroot/nix/.rw-store/work
-        '';
-      };
+      providers.services.initrd.units = {
+        prepare-overlay-store = {
+          description = "make the overlay store's directories";
+          requires = [ "mount-${utils.escapePath "/nix/.rw-store"}" ];
+          type.oneshot.command = "mkdir -p /sysroot/nix/.rw-store/store /sysroot/nix/.rw-store/work";
+        };
 
-      boot.initrd.finit.tasks."mount-${utils.escapePath "/nix/store"}".conditions = lib.mkAfter [
-        "task/prepare-overlay-store/success"
-      ];
+        "mount-${utils.escapePath "/nix/store"}".requires = [ "prepare-overlay-store" ];
+      };
 
       # /nix/store is an overlay with a tmpfs upperdir on the live ISO.
       # Nix needs to create /nix/store/.links at startup so the generic read-only bind would break nix-store

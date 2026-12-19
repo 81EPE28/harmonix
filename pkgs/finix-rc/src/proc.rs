@@ -1,6 +1,7 @@
-//! Process primitives: `setsid`, `kill` and `sleep` as syscalls rather than forks.
+//! Process primitives: `setsid`, `kill`, `sleep` and pipes as syscalls rather than forks.
 
-use std::io;
+use std::io::{self, Read};
+use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 use std::os::unix::process::CommandExt;
 use std::process::{Child, Command, Stdio};
 use std::time::Duration;
@@ -54,4 +55,52 @@ pub fn sleep(d: Duration) {
 pub fn reap_one() -> bool {
     let mut status: libc::c_int = 0;
     unsafe { libc::wait(&mut status) > 0 }
+}
+
+/// A pipe, both ends close-on-exec: `(read, write)`.
+pub fn pipe() -> io::Result<(OwnedFd, OwnedFd)> {
+    let mut fds = [0 as libc::c_int; 2];
+    if unsafe { libc::pipe2(fds.as_mut_ptr(), libc::O_CLOEXEC) } < 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(unsafe { (OwnedFd::from_raw_fd(fds[0]), OwnedFd::from_raw_fd(fds[1])) })
+}
+
+/// Give the child `fd` as descriptor `target`, open across exec.
+///
+/// # Safety
+///
+/// `dup2(2)` and `fcntl(2)` are async-signal-safe.
+pub fn pass_fd(cmd: &mut Command, fd: &OwnedFd, target: i32) {
+    let raw = fd.as_raw_fd();
+    unsafe {
+        cmd.pre_exec(move || {
+            // dup2 onto itself keeps close-on-exec, so clear it instead
+            let ok = if raw == target {
+                libc::fcntl(raw, libc::F_SETFD, 0) >= 0
+            } else {
+                libc::dup2(raw, target) >= 0
+            };
+            if ok {
+                Ok(())
+            } else {
+                Err(io::Error::last_os_error())
+            }
+        });
+    }
+}
+
+/// Whether a newline arrives before end of file.
+pub fn read_line(fd: OwnedFd) -> bool {
+    let mut file = std::fs::File::from(fd);
+    let mut byte = [0u8; 1];
+    loop {
+        match file.read(&mut byte) {
+            Ok(0) => return false,
+            Ok(_) if byte[0] == b'\n' => return true,
+            Ok(_) => {}
+            Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
+            Err(_) => return false,
+        }
+    }
 }

@@ -116,6 +116,21 @@ in
       '';
     };
 
+    emergencyAccess = lib.mkOption {
+      type = with lib.types; nullOr (either bool (passwdEntry str));
+      default = false;
+      description = ''
+        Set to `true` for unauthenticated emergency access to the initramfs
+        rescue shell, and `false` or `null` for no access.
+
+        Can also be set to a hashed super user password to allow
+        authenticated access to the rescue mode.
+
+        When access is denied, finix prints the failure reason on console
+        and reboots after 10s instead of opening a shell.
+      '';
+    };
+
     package = lib.mkOption {
       type = lib.types.package;
       description = "the initrd to use for your system... use a module to build one";
@@ -126,7 +141,7 @@ in
 
     {
       warnings = lib.optionals (cfg.fileSystemImportCommands != "") [
-        "boot.initrd.fileSystemImportCommands has been deprecated; please use boot.initrd.finit.tasks instead"
+        "boot.initrd.fileSystemImportCommands is deprecated; use providers.services.initrd.units instead"
       ];
     }
 
@@ -195,7 +210,50 @@ in
           target = "/sbin";
           source = "${initrdPath}/bin";
         }
-      ];
+        {
+          target = "/etc/os-release";
+          source = pkgs.writeText "os-release" ''
+            PRETTY_NAME="finix - stage 1"
+          '';
+        }
+        {
+          target = "/etc/passwd";
+          source = pkgs.writeText "passwd" ''
+            root:x:0:0:root:/root:/bin/sh
+          '';
+        }
+        {
+          target = "/etc/group";
+          source = pkgs.writeText "group" (
+            lib.concatStringsSep "\n" (
+              lib.concatMap (g: lib.optionals (g.gid != null) [ "${g.name}:x:${toString g.gid}:" ]) (
+                lib.attrValues config.users.groups
+              )
+            )
+          );
+        }
+        {
+          target = "/etc/shadow";
+          source =
+            let
+              password =
+                if lib.isString cfg.emergencyAccess then
+                  cfg.emergencyAccess
+                else if cfg.emergencyAccess == true then
+                  ""
+                else
+                  "*";
+            in
+            pkgs.writeText "shadow" ''
+              root:${password}:1:0:99999:7:::
+            '';
+        }
+      ]
+      # modprobe blacklists, so stage 1 honours them too
+      ++ lib.optional config.programs.modprobe.enable {
+        target = "/etc/modprobe.d/00-nixos.conf";
+        source = config.environment.etc."modprobe.d/00-nixos.conf".source;
+      };
     })
   ];
 }

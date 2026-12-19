@@ -25,7 +25,7 @@ in
       coldplug = null;
       settle = "${config.finit.package}/libexec/finit/keventd -S -t 30";
 
-      initrdSettled = [ "service/keventd/ready" ];
+      initrdSettled = [ "keventd" ];
     };
   };
 }

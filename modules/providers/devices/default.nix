@@ -240,7 +240,7 @@ in
     initrdSettled = lib.mkOption {
       type = with lib.types; listOf str;
       default = [ ];
-      description = "finit conditions that hold in the initrd once devices have settled.";
+      description = "The initrd units ready once devices have settled, for `requires`.";
     };
 
     lib = lib.mkOption {

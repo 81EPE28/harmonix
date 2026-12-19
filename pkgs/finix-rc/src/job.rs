@@ -48,6 +48,9 @@ const MAX_DELAY: Duration = Duration::from_millis(20);
 /// detection.
 const RESPAWN_BACKOFF: Duration = Duration::from_secs(1);
 
+/// The descriptor an s6-ready daemon writes its newline to.
+const NOTIFY_FD: i32 = 3;
+
 pub fn run(manifest: &Manifest, name: &str) -> ExitCode {
     let Some(unit) = manifest.units.get(name) else {
         eprintln!("finix-rc job: no unit named {name} in this generation");
@@ -195,7 +198,10 @@ fn service(latches: &Latches, manifest: &Manifest, name: &str, unit: &Unit) -> E
             });
         }
 
-        // `fork` readiness: up once running (the contract refuses notify and s6 here)
+        // s6 readiness: latched by `supervise` when the daemon writes its newline
+        None if unit.readiness_s6.is_some() => {}
+
+        // `fork` readiness: up once running (the contract refuses notify here)
         None => {
             if let Err(e) = latches.stamp(name) {
                 eprintln!("finix-rc job {name}: stamping latch: {e}");
@@ -215,8 +221,44 @@ fn supervise(latches: &Latches, manifest: &Manifest, name: &str, unit: &Unit) ->
     let pidfile = latches.pid(name);
 
     loop {
-        let mut cmd = command_argv(manifest, unit, command);
+        // s6 readiness: the daemon gets the write end as descriptor 3, named after its flag
+        let notify = match &unit.readiness_s6 {
+            Some(flag) => match proc::pipe() {
+                Ok(pipe) => Some((flag, pipe)),
+                Err(e) => {
+                    eprintln!("{name}: no readiness pipe: {e} - latching at start instead");
+                    let _ = latches.stamp(name);
+                    None
+                }
+            },
+            None => None,
+        };
+
+        let full = match &notify {
+            Some((flag, _)) if !flag.is_empty() => format!("{command} {flag} {NOTIFY_FD}"),
+            _ => command.clone(),
+        };
+
+        let mut cmd = command_argv(manifest, unit, &full);
+        if let Some((_, (_, write))) = &notify {
+            proc::pass_fd(&mut cmd, write, NOTIFY_FD);
+        }
         let child = spawn_logged(proc::in_new_session(&mut cmd));
+
+        // ours closed, so the read end sees EOF if the daemon exits without a newline
+        if let Some((_, (read, write))) = notify {
+            drop(write);
+            let path = latches.ready(name);
+            let latch_dir = manifest.latch_dir.clone();
+            let unit_name = name.to_string();
+            std::thread::spawn(move || {
+                if proc::read_line(read) && !Latches::exists(&path) {
+                    if let Err(e) = Latches::new(&latch_dir).stamp(&unit_name) {
+                        eprintln!("finix-rc job {unit_name}: stamping latch: {e}");
+                    }
+                }
+            });
+        }
 
         match child {
             Ok(mut child) => {

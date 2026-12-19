@@ -26,8 +26,7 @@ in
       coldplug = "${cfg.package}/bin/gardendevctl trigger -c add -t all";
       settle = "${cfg.package}/bin/gardendevctl settle -t 30";
 
-      # set by the initrd's `gardendevctl@2` run
-      initrdSettled = [ "run/gardendevctl:2/success" ];
+      initrdSettled = [ "gardendevd-settle" ];
     };
   };
 }

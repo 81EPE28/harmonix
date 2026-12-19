@@ -117,11 +117,6 @@ in
 
     # build out the default initramfs image
     boot.initrd = {
-      finit.services.keventd = {
-        command = "${config.finit.package}/libexec/finit/keventd -n -c";
-        notify = "pid";
-      };
-
       # minimal set of rules needed for initramfs
       contents =
         map
@@ -136,6 +131,19 @@ in
             "64-btrfs"
             "80-drivers"
           ];
+    };
+
+    # `-c` coldplugs as it starts; it writes its pidfile once the events are handled
+    providers.services.initrd.units.keventd = {
+      description = "device event daemon (keventd)";
+      requires = [ "kernel-modules" ];
+      type.service = {
+        command = "${config.finit.package}/libexec/finit/keventd -n -c";
+        readiness = [
+          { waitFor.pidfile.file = "/run/keventd.pid"; }
+          { waitFor.path.path = "/run/keventd.pid"; }
+        ];
+      };
     };
   };
 }

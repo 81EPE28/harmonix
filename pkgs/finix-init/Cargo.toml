@@ -2,7 +2,7 @@
 name = "finix-init"
 version = "0.1.0"
 edition = "2021"
-description = "PID 1 preamble: prepare /, activate the configuration, exec the service manager"
+description = "PID 1 on every finix boot: the initrd's (finix-initrd) and the system's preamble (finix-init)"
 license = "MIT"
 
 [dependencies]
@@ -10,6 +10,9 @@ license = "MIT"
 rustix = { version = "0.38", default-features = false, features = ["std", "fs", "mount", "process"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+
+# signals for finix-initrd: rustix 0.38 has no sigprocmask or sigwaitinfo
+libc = "0.2"
 
 [profile.release]
 # unwinding in PID 1 is a kernel panic; abort after main's hook prints the message
