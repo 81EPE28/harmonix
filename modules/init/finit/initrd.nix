@@ -24,7 +24,9 @@ let
           echo "to diagnose:  initctl status; initctl cond dump"
           echo "to continue:  mount the system on /sysroot, then: initctl switch-root /sysroot <init>"
           echo "to reboot:    reboot -f"
-          exec initctl cond set rescue
+          initctl cond set rescue
+          # the unit has failed: what requires it must not start
+          exit 1
         ''
       else
         ''
@@ -127,7 +129,12 @@ in
         };
 
         finit.services = stanzas.services;
-        finit.tasks = stanzas.tasks;
+        # finit gives a task the console as its controlling terminal only when asked
+        finit.tasks =
+          stanzas.tasks
+          // lib.genAttrs (lib.filter (n: stanzas.tasks ? ${n}) cfg.console) (
+            n: stanzas.tasks.${n} // { tty = "@console"; }
+          );
 
         finit.ttys.rescue = {
           runlevel = "1";

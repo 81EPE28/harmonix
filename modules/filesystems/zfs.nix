@@ -98,6 +98,10 @@
       {
         boot.initrd.kernelModules = [ "zfs" ];
 
+        providers.services.initrd.console = map (
+          pool: "zpool-import-${utils.escapePath pool}"
+        ) config.boot.zfs.importPools;
+
         providers.services.initrd.units = lib.genAttrs' config.boot.zfs.importPools (
           pool:
           lib.nameValuePair "zpool-import-${utils.escapePath pool}" {

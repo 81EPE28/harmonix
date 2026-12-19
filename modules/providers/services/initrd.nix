@@ -110,6 +110,16 @@ in
       '';
     };
 
+    console = lib.mkOption {
+      type = with lib.types; listOf str;
+      default = [ ];
+      example = [ "luks" ];
+      description = ''
+        Units that read from the console, such as a passphrase prompt. They get the console as
+        their controlling terminal.
+      '';
+    };
+
     log.command = lib.mkOption {
       type = with lib.types; nullOr (listOf str);
       default = null;

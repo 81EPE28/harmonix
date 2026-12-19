@@ -31,7 +31,8 @@
       machine.start()
 
       with subtest("the failed wait opens the rescue shell"):
-          machine.wait_for_console_text("/dev/vdz did not appear after 90s", timeout=180)
+          # finit sends a task's own output to its log, so wait for the rescue's message
+          machine.wait_for_console_text("wait-dev-missing failed", timeout=180)
           machine.wait_for_console_text("to continue:")
 
       with subtest("leaving it boots the system, without the missing filesystem"):
@@ -39,7 +40,8 @@
               machine.send_console("exit\n")
           else:
               # finit's rescue shell does not switch by itself
-              machine.wait_for_console_text("#", timeout=60)
+              machine.wait_for_console_text("Please press Enter to activate this console")
+              machine.send_console("\n")
               machine.send_console("${initrd.switchCommand}\n")
           machine.succeed("true")
           machine.fail("mountpoint -q /missing")

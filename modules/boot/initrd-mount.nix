@@ -182,6 +182,7 @@ in
     ];
 
     providers.services.initrd.sysroot = names;
+    providers.services.initrd.console = lib.optional (cfg.fileSystemImportCommands != "") "fs-import";
 
     assertions = [
       {

@@ -245,6 +245,12 @@ fn switch_root() -> String {
         return format!("{SYSROOT}{init} does not exist; is init= right?");
     }
 
+    // switch_root moves these into the new root, but detaches any whose directory is missing
+    // there, as on a fresh tmpfs root
+    for dir in ["dev", "proc", "sys", "run"] {
+        let _ = fs::create_dir_all(format!("{SYSROOT}/{dir}"));
+    }
+
     let empty = signal_set(&[]);
     unsafe { libc::sigprocmask(libc::SIG_SETMASK, &empty, std::ptr::null_mut()) };
 
