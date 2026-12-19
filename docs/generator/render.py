@@ -358,6 +358,7 @@ class Site:
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{esc(title)} · {esc(self.title)}</title>
+<meta name="claude:search" content="Documentation for finix, a Nix-based Linux distribution using finit as init. A manual plus a searchable reference of every module option, with sub-options shown nested under the option that holds them. Like the NixOS options search and manual.">
 <link rel="icon" href="{r('finix-logo.svg')}" type="image/svg+xml">
 <link rel="stylesheet" href="{r('static/style.css')}">
 <link rel="stylesheet" href="{r('static/pygments.css')}">
@@ -566,8 +567,9 @@ class Site:
         (static / "pygments.css").write_text(
             HtmlFormatter(style="friendly", nobackground=True).get_style_defs(["pre"])
             + "\n@media (prefers-color-scheme: dark) {\n"
-            + HtmlFormatter(style="monokai", nobackground=True).get_style_defs(["pre"])
+            + HtmlFormatter(style="monokai", nobackground=True).get_style_defs([":root:not([data-theme=light]) pre"])
             + "\n}\n"
+            + HtmlFormatter(style="monokai", nobackground=True).get_style_defs([":root[data-theme=dark] pre"])
         )
         (static / "search-index.js").write_text(self.search_index())
         if self.args.logo:

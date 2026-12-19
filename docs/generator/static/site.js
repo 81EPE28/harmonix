@@ -13,6 +13,13 @@
     el.scrollIntoView();
   }
   window.addEventListener("hashchange", () => reveal(location.hash));
+
+  // On phones the site menu sits above the content: start it folded.
+  document.addEventListener("DOMContentLoaded", () => {
+    if (matchMedia("(max-width: 800px)").matches) {
+      document.querySelectorAll(".sidebar details").forEach((d) => (d.open = false));
+    }
+  });
   document.addEventListener("DOMContentLoaded", () => reveal(location.hash));
 
   // ---- expand / collapse all ---------------------------------------------

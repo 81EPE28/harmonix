@@ -16,8 +16,10 @@
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color-scheme: light dark;
 }
+/* Dark when the system asks for it, unless the host page forces a theme
+   through data-theme (the Claude viewer does). */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme=light]) {
     --bg: #16181b;
     --bg-soft: #1e2125;
     --fg: #e4e4e1;
@@ -28,6 +30,18 @@
     --rail: #34465f;
   }
 }
+:root[data-theme=dark] {
+    --bg: #16181b;
+    --bg-soft: #1e2125;
+    --fg: #e4e4e1;
+    --fg-muted: #9aa0a6;
+    --border: #2e3238;
+    --accent: #7aa7e6;
+    --accent-soft: #1f2a3a;
+    --rail: #34465f;
+  }
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }
 
 * { box-sizing: border-box; }
 html { scroll-padding-top: 4.5rem; }
@@ -82,7 +96,7 @@ main { min-width: 0; padding: 1.25rem 0 4rem; }
 footer { text-align: center; color: var(--fg-muted); font-size: 0.85rem; padding: 2rem; border-top: 1px solid var(--border); }
 
 @media (max-width: 1200px) { .layout { grid-template-columns: 14rem minmax(0, 1fr); } .outline { display: none; } }
-@media (max-width: 800px) { .layout { grid-template-columns: minmax(0, 1fr); } .sidebar { display: none; } .topnav { display: none; } }
+
 
 /* ---- prose ------------------------------------------------------------ */
 .prose h1, main > h1 { font-size: 1.9rem; line-height: 1.25; margin: 0.5rem 0 1rem; }
@@ -126,7 +140,7 @@ footer { text-align: center; color: var(--fg-muted); font-size: 0.85rem; padding
 .option-desc > :last-child { margin-bottom: 0.4rem; }
 .option-meta { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.25rem 1rem; margin: 0.5rem 0 0; font-size: 0.88rem; }
 .option-meta dt { color: var(--fg-muted); }
-.option-meta dd { margin: 0; min-width: 0; }
+.option-meta dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .option-meta pre { margin: 0; padding: 0.35rem 0.6rem; }
 .option-meta .type { background: none; padding: 0; }
 
@@ -140,3 +154,24 @@ footer { text-align: center; color: var(--fg-muted); font-size: 0.85rem; padding
 .variant .variant > .children > .option { background: var(--bg); }
 
 .toggle-all { font: inherit; font-size: 0.8rem; margin-left: 0.5rem; padding: 0.1rem 0.6rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-soft); color: var(--fg); cursor: pointer; }
+
+/* Phones: search on its own row, the site menu folds above the content
+   (site.js closes it), option metadata stacks. */
+@media (max-width: 800px) {
+  html { scroll-padding-top: 7rem; }
+  .topbar { flex-wrap: wrap; gap: 0.5rem 1.25rem; padding: 0.5rem 1rem; }
+  .search { order: 3; width: 100%; margin-left: 0; }
+  .search input { font-size: 16px; padding: 0.55rem 0.7rem; }
+  .topnav a { padding: 0.4rem 0; }
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0 1rem; }
+  .sidebar { position: static; max-height: none; padding: 0.75rem 0 0; border-bottom: 1px solid var(--border); }
+  .sidebar summary { padding: 0.5rem 0; }
+  .sidebar li a { padding: 0.45rem 0.4rem; }
+  .sidebar .namespaces { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); }
+  .option { padding: 0.7rem 0.75rem; }
+  .option-meta { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .option-meta dt { margin-top: 0.4rem; font-size: 0.8rem; }
+  .variant > .children { padding-left: 0.6rem; margin-left: 0.1rem; }
+  .variant > summary { padding: 0.45rem 0; }
+  .subpages { grid-template-columns: minmax(0, 1fr); }
+}
