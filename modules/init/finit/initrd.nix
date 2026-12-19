@@ -10,7 +10,9 @@ let
   emergencyAccess = config.boot.initrd.emergencyAccess;
   grantAccess = emergencyAccess == true || lib.isString emergencyAccess;
 
-  finit = config.finit.package;
+  finit = import ./package.nix { inherit config pkgs lib; };
+
+  render = import ./render.nix { inherit pkgs lib; };
 
   # Says why, then opens a shell on the console in the failed unit itself, or reboots without
   # access. The unit fails once the shell is left, so what requires it does not start.
@@ -83,7 +85,39 @@ let
             command;
       };
 
-  commands = map (s: s.command) (lib.attrValues stanzas.services ++ lib.attrValues stanzas.tasks);
+  # paths under /etc, mapped to their files
+  files = {
+    "finit.conf" = render.conf {
+      runlevel = 1;
+      readiness = "none";
+      environment.PATH = "/bin:/sbin";
+    };
+  }
+  // render.files {
+    inherit (stanzas) services;
+
+    # finit gives a task the console as its controlling terminal only when asked
+    tasks =
+      stanzas.tasks
+      // lib.genAttrs (lib.filter (n: stanzas.tasks ? ${n}) cfg.console) (
+        n: stanzas.tasks.${n} // { tty = "@console"; }
+      );
+
+    run.setup-stdio = {
+      priority = 100;
+      runlevel = "S";
+      command = toString (
+        pkgs.writeScript "setup-stdio" ''
+          #!/bin/sh
+          set -eu
+          ln -sfn /proc/self/fd    /dev/fd
+          ln -sfn /proc/self/fd/0  /dev/stdin
+          ln -sfn /proc/self/fd/1  /dev/stdout
+          ln -sfn /proc/self/fd/2  /dev/stderr
+        ''
+      );
+    };
+  };
 in
 {
   config = lib.mkMerge [
@@ -112,30 +146,6 @@ in
         # finit's own binaries (initctl, reboot) on the initramfs PATH
         path = [ finit ];
 
-        finit.settings = {
-          runlevel = 1;
-          readiness = "none";
-          environment.PATH = "/bin:/sbin";
-        };
-
-        finit.run.setup-stdio = {
-          priority = 100;
-          script = ''
-            ln -sfn /proc/self/fd    /dev/fd
-            ln -sfn /proc/self/fd/0  /dev/stdin
-            ln -sfn /proc/self/fd/1  /dev/stdout
-            ln -sfn /proc/self/fd/2  /dev/stderr
-          '';
-        };
-
-        finit.services = stanzas.services;
-        # finit gives a task the console as its controlling terminal only when asked
-        finit.tasks =
-          stanzas.tasks
-          // lib.genAttrs (lib.filter (n: stanzas.tasks ? ${n}) cfg.console) (
-            n: stanzas.tasks.${n} // { tty = "@console"; }
-          );
-
         contents = [
           {
             target = "/init";
@@ -160,7 +170,16 @@ in
           { source = "${finit}/lib/finit/rescue.conf"; }
           { source = "${finit}/lib/finit/tmpfiles.d"; }
         ]
-        ++ cfg.lib.contentsOf "finit" commands;
+        # keeps plymouth running across the switch to the real system
+        ++ lib.optionals (config.programs.plymouth.enable or false) [
+          { source = "${finit}/lib/finit/plugins/plymouth.so"; }
+        ]
+        ++ lib.mapAttrsToList (name: source: {
+          target = "/etc/${name}";
+          inherit source;
+        }) files
+        # what the stanzas run
+        ++ cfg.lib.contentsOf "finit" (map toString (lib.attrValues files));
       };
     })
   ];

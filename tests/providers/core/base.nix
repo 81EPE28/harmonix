@@ -38,8 +38,7 @@
   # module emits contract units, so this is the same daemon on all four.
   services.mdevd.enable = true;
 
-  # one login prompt, on tty1, said once for every backend. It used to be a `finit.ttys` stanza
-  # under an `mkIf`, because a terminal was only expressible to finit.
+  # one login prompt, on tty1, said once for every backend.
   #
   # Attached to nothing: nothing in these tests is waiting for the system to be up before a
   # prompt is useful, and a test which stalls the boot is one where a prompt is the only way

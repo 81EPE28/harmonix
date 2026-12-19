@@ -7,73 +7,92 @@
 {
   nodes.machine =
     { pkgs, ... }:
+    let
+      script =
+        name: text:
+        pkgs.writeShellScript name ''
+          ${pkgs.coreutils}/bin/mkdir -p /run/remain-test
+          ${text}
+        '';
+    in
     {
       # finit's own `initctl`, whose JSON this test reads, rather than the front-end over every
       # implementation which would otherwise be installed in front of it
       providers.services.ctl.enable = false;
 
-      # test task with remain:yes that runs in runlevels S and 2
-      finit.tasks.test-remain = {
-        runlevel = "S2";
-        command = pkgs.writeShellScript "test-remain-start" ''
-          ${pkgs.coreutils}/bin/mkdir -p /run/remain-test
-          echo "remain task started" > /run/remain-test/started
-          echo "setting up resources"
-        '';
-        exec-stop-post = pkgs.writeShellScript "test-remain-stop" ''
-          ${pkgs.coreutils}/bin/mkdir -p /run/remain-test
-          echo "remain task stopped" > /run/remain-test/stopped
-          echo "cleaning up resources"
-        '';
-        remain-after-exit = true;
-        description = "Test task with remain:yes";
-      };
+      # finit stanzas by hand: what they test is finit itself, not the contract
+      environment.etc = {
+        # runs in runlevels S and 2
+        "finit.d/test-remain.conf" = {
+          mode = "direct-symlink";
+          text = ''
+            task test-remain {
+              command = "${script "test-remain-start" ''
+                echo "remain task started" > /run/remain-test/started
+                echo "setting up resources"
+              ''}"
+              description = "Test task with remain:yes"
+              exec-stop-post = "${script "test-remain-stop" ''
+                echo "remain task stopped" > /run/remain-test/stopped
+                echo "cleaning up resources"
+              ''}"
+              remain-after-exit = true
+              runlevel = "S2"
+            }
+          '';
+        };
 
-      # test task with remain:yes for runlevels 2 and 3
-      finit.tasks.multi-runlevel = {
-        runlevel = "23";
-        command = pkgs.writeShellScript "multi-rl-start" ''
-          ${pkgs.coreutils}/bin/mkdir -p /run/remain-test
-          echo "multi-runlevel started in rl $(cat /run/finit/runlevel 2>/dev/null || echo unknown)" > /run/remain-test/multi-rl
-        '';
-        exec-stop-post = pkgs.writeShellScript "multi-rl-stop" ''
-          ${pkgs.coreutils}/bin/mkdir -p /run/remain-test
-          echo "multi-runlevel cleanup" > /run/remain-test/multi-rl-cleanup
-        '';
-        remain-after-exit = true;
-        description = "Multi-runlevel remain task";
-      };
+        # runs in runlevels 2 and 3
+        "finit.d/multi-runlevel.conf" = {
+          mode = "direct-symlink";
+          text = ''
+            task multi-runlevel {
+              command = "${script "multi-rl-start" ''
+                echo "multi-runlevel started in rl $(cat /run/finit/runlevel 2>/dev/null || echo unknown)" > /run/remain-test/multi-rl
+              ''}"
+              description = "Multi-runlevel remain task"
+              exec-stop-post = "${script "multi-rl-stop" ''
+                echo "multi-runlevel cleanup" > /run/remain-test/multi-rl-cleanup
+              ''}"
+              remain-after-exit = true
+              runlevel = "23"
+            }
+          '';
+        };
 
-      # service that depends on the remain task
-      finit.services.dependent-service = {
-        runlevel = "2";
-        conditions = "task/test-remain/success";
-        command = pkgs.writeShellScript "dependent-service" ''
-          ${pkgs.coreutils}/bin/mkdir -p /run/remain-test
-          echo "dependent service started" > /run/remain-test/dependent
-          exec sleep infinity
-        '';
-        description = "Service depending on remain task";
-      };
+        # depends on the remain task
+        "finit.d/dependent-service.conf" = {
+          mode = "direct-symlink";
+          text = ''
+            service dependent-service {
+              command = "${script "dependent-service" ''
+                echo "dependent service started" > /run/remain-test/dependent
+                exec sleep infinity
+              ''}"
+              conditions = { "task/test-remain/success" }
+              description = "Service depending on remain task"
+              runlevel = "2"
+            }
+          '';
+        };
 
-      # regular task (no remain) for comparison
-      finit.tasks.regular-task = {
-        runlevel = "S2";
-        command = pkgs.writeShellScript "regular-task" ''
-          ${pkgs.coreutils}/bin/mkdir -p /run/remain-test
-          echo "regular task ran" > /run/remain-test/regular
-        '';
-        exec-stop-post = pkgs.writeShellScript "regular-post" ''
-          ${pkgs.coreutils}/bin/mkdir -p /run/remain-test
-          echo "regular post ran" > /run/remain-test/regular-post
-        '';
-        description = "Regular task without remain";
+        # no remain, for comparison
+        "finit.d/regular-task.conf" = {
+          mode = "direct-symlink";
+          text = ''
+            task regular-task {
+              command = "${script "regular-task" ''
+                echo "regular task ran" > /run/remain-test/regular
+              ''}"
+              description = "Regular task without remain"
+              exec-stop-post = "${script "regular-post" ''
+                echo "regular post ran" > /run/remain-test/regular-post
+              ''}"
+              runlevel = "S2"
+            }
+          '';
+        };
       };
-
-      # create test directory at boot
-      finit.tmpfiles.rules = [
-        "d /run/remain-test 0755 root root -"
-      ];
     };
 
   testScript = ''

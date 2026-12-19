@@ -1,72 +1,36 @@
-{
-  config,
-  pkgs,
-  lib,
-  ...
-}:
+{ lib, ... }:
 let
-  cfg = config.finit;
+  removed =
+    path: replacement:
+    lib.mkRemovedOptionModule path "finit is configured through providers.services; use ${replacement}.";
+
+  stanzas = "providers.services.units";
 in
 {
   imports = [
     ./initrd.nix
-    ./options.nix
     ./providers.services.nix
+
+    (lib.mkRemovedOptionModule [ "finit" "enable" ] ''
+      Set providers.services.backend = "finit" instead.
+    '')
+    (lib.mkRemovedOptionModule [ "finit" "package" ] ''
+      Override pkgs.finit with an overlay instead.
+    '')
+    (removed [ "finit" "services" ] stanzas)
+    (removed [ "finit" "tasks" ] stanzas)
+    (removed [ "finit" "run" ] stanzas)
+    (removed [ "finit" "sysv" ] stanzas)
+    (removed [ "finit" "ttys" ] "services.getty")
+    (removed [ "finit" "environment" ] "${stanzas}.<name>.environment")
+    (removed [ "finit" "path" ] "${stanzas}.<name>.path")
+    (removed [ "finit" "tmpfiles" "rules" ] "providers.services.tmpfiles.rules")
+    (removed [ "finit" "tmpfiles" "clean" ] "providers.scheduler.tasks")
+    (removed [ "finit" "readiness" ] "${stanzas}.<name>.type.service.readiness")
+    (removed [ "finit" "runlevel" ] stanzas)
+    (removed [ "finit" "cgroups" ] stanzas)
+    (removed [ "finit" "rlimits" ] stanzas)
+    (removed [ "finit" "settings" ] stanzas)
+    (removed [ "boot" "initrd" "finit" ] "providers.services.initrd.units")
   ];
-
-  config = {
-    assertions = [
-      {
-        assertion = lib.versionAtLeast config.finit.package.version "5.0";
-        message = "finit version must be at least 5.0";
-      }
-    ];
-
-    finit.settings = lib.mkMerge [
-      {
-        inherit (cfg) readiness runlevel;
-      }
-      (lib.mkIf (cfg.environment != { }) { inherit (cfg) environment; })
-      (lib.mkIf (cfg.cgroups != { }) { cgroup = cfg.cgroups; })
-      (lib.mkIf (cfg.rlimits != { }) { rlimit = cfg.rlimits; })
-    ];
-
-    # TODO: decide a reasonable default here... user can override if needed
-    finit.path = [
-      config.programs.coreutils.package
-      pkgs.findutils
-      pkgs.gnugrep
-      pkgs.gnused
-      cfg.package
-
-      # required by finit on shutdown
-      pkgs.util-linux.mount
-
-      # for finit log rotation
-      pkgs.gzip
-    ];
-
-    finit.environment = lib.mkIf (cfg.path != [ ]) {
-      PATH = lib.makeBinPath cfg.path;
-    };
-
-    environment.systemPackages = [
-      cfg.package
-    ];
-
-    finit.tmpfiles.rules = [
-      "d /etc/finit.d/enabled 0755"
-    ];
-
-    # Ctrl-Alt-Del: finit turns SIGINT into the `sys/key/ctrlaltdel` condition. Other backends
-    # do not handle it yet.
-    finit.tasks.ctrl-alt-del = {
-      description = "rebooting system";
-      runlevel = "12345789";
-      conditions = "sys/key/ctrlaltdel";
-      command = "${cfg.package}/bin/initctl reboot";
-    };
-
-    system.switch.inhibitors.finit-format = "libconfuse";
-  };
 }

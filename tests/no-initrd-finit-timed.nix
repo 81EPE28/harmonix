@@ -25,7 +25,7 @@
     {
 
       boot.initrd.enable = false;
-      finit.enable = true;
+      providers.services.backend = "finit";
       services.mdevd.enable = true;
 
       # the scaffolding every other sinit test has: a terminal attached to nothing, so a

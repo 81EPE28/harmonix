@@ -28,8 +28,6 @@ in
         ]
         ++ [ (import ./base.nix { inherit backend; }) ];
 
-      finit.runlevel = 3;
-
       services.keventd.enable = true;
       services.mdevd.enable = lib.mkForce false;
 

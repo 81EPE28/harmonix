@@ -26,8 +26,6 @@ in
   config = {
     environment.variables.TZDIR = "/etc/zoneinfo";
 
-    finit.environment.TZDIR = tzdir;
-
     environment.etc.zoneinfo.source = tzdir;
 
     environment.etc.localtime = lib.mkIf (config.time.timeZone != null) {

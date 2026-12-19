@@ -101,16 +101,6 @@
         lib.setPrio (-1) config.i18n.glibcLocales
       );
 
-    finit.environment = lib.mkIf (config.i18n.supportedLocales != [ ]) (
-      {
-        LANG = config.i18n.defaultLocale;
-      }
-      // lib.optionalAttrs (config.i18n.glibcLocales != null) {
-        LOCALE_ARCHIVE = "${config.i18n.glibcLocales}/lib/locale/locale-archive";
-      }
-      // config.i18n.extraLocaleSettings
-    );
-
     # ‘/etc/locale.conf’ is used by systemd.
     environment.etc."locale.conf".text = ''
       LANG=${config.i18n.defaultLocale}

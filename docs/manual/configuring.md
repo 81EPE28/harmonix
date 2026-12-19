@@ -14,36 +14,13 @@ This page serves as a high level overview for configuring a finix system. It int
 
 ### Init system and service manager
 
-Finix utilises [Finit](https://github.com/finit-project/finit) as its primary init system and service supervisor. Beyond service and one shot task declarations, Finix exposes an extensive amount of customisation options for Finit that can help users fine tune its performance, set environment variables shared among all services, manage kernel cgroups, and much more. These options are derived from upstream configuration and defaults. This section will go over a limited set of these defaults relevant to *most* use cases. If you're looking for more extensive documentation for all available Finit customisations exposed by Finix, consult the [Finit section](https://finix-community.github.io/finix/options.html#option-finit.package) in the options search.
-
-#### Runlevels
-
-Finit supports runlevels numbered 1 through 9, with runlevel S representing a bootstrap runlevel. Finix adheres to the runlevel specification outlined by [upstream documentation](https://finit-project.github.io/5.x/config/runlevels) as follows:
-
-- `S`: bootstrap
-- `1`: single user mode
-- `2-5`: traditional multi-user mode
-- `6`: reboot
-- `7-9`: multi-user mode (extra)
-- `0`: shutdown
-
-Most services operate in runlevels `234`, but services which manage graphical environments reside in runlevels `34`. This is the runlevel that all greeter services reside.
-
-The default runlevel started after bootstrap that Finix configures is `2`. While this default allows most services to run without modification, greeter services will be prevented from executing even if they are enabled. You can change the default runlevel by adding the following line:
+Services are declared once, under `providers.services.units`, and run by the backend chosen with `providers.services.backend`: finit, dinit, runit, s6-rc, finix-rc and others. The modules under `services.*` declare their daemons the same way, so they run on any backend.
 
 ```nix
-finit.runlevel = 3;
-```
-
-#### Cgroups and default CPU weight
-
-Finit supports configuring cgroups both globally and on a per-service basis. Explaining the full breadth of all cgroup options is far beyond the scope of this section - consult [upstream documentation](https://www.kernel.org/doc/html/latest/admin-guide/cgroup-v2.html) for a full explanation - but it will go over one notable default set by Finit that may affect system performance for desktop users.
-
-Finit sets the default CPU weight to 9700, which will cause any compilation actions triggered by system rebuilds to deprive any X11 desktop or Wayland compositor and audio stack of most resources, causing severe performance degradation. To set a different weight, you can add the following line to your configuration:
-
-```nix
-finit.cgroups.cpu.system = {
-  "cpu.weight" = 100;
+providers.services.units.network-manager = {
+  description = "network manager service";
+  requires = [ "dbus" ];
+  type.service.command = "${pkgs.networkmanager}/bin/NetworkManager -n";
 };
 ```
 

@@ -8,6 +8,9 @@
 let
   cfg = config.services.keventd;
 
+  # keventd ships in finit
+  finit = pkgs.finit.override { udevSupport = true; };
+
   # in the `let`, so the unit can name it without reading `environment.etc`
   rules =
     pkgs.runCommand "keventd-rules"
@@ -109,7 +112,7 @@ in
     ];
 
     # finit's bundled rules, first so other packages override them
-    providers.devices.rules.packages = lib.mkBefore [ config.finit.package ];
+    providers.devices.rules.packages = lib.mkBefore [ finit ];
 
     environment.etc."udev/rules.d".source = rules;
 
@@ -122,7 +125,7 @@ in
         map
           (v: {
             target = "/etc/udev/rules.d/${v}.rules";
-            source = "${config.finit.package}/lib/udev/rules.d/${v}.rules";
+            source = "${finit}/lib/udev/rules.d/${v}.rules";
           })
           [
             "60-block"
@@ -138,7 +141,7 @@ in
       description = "device event daemon (keventd)";
       requires = [ "kernel-modules" ];
       type.service = {
-        command = "${config.finit.package}/libexec/finit/keventd -n -c";
+        command = "${finit}/libexec/finit/keventd -n -c";
         readiness = [
           { waitFor.pidfile.file = "/run/keventd.pid"; }
           { waitFor.path.path = "/run/keventd.pid"; }

@@ -14,15 +14,15 @@ Finix utilizes [Finit](https://github.com/finit-project/finit) as its primary in
 
 Finit does not attempt nor want to implement the same level of functionality that systemd offers, but it implements *just enough* systemd-like functionality to allow most modern day Linux software to work with little to no issue without requiring much configuration. A benefit to using Finit for a nix based system is that it eliminates the need for complicated `switch-to-configuration` logic in order to ensure a clean generation switch.
 
-In finix, defining a service with Finit is similar to defining a systemd unit under NixOS.
+In finix, defining a service is similar to defining a systemd unit under NixOS. It runs on any of finix's init systems, finit included.
 
 ```nix
 { config, pkgs, lib, ... }:
 {
-  finit.services.network-manager = {
+  providers.services.units.network-manager = {
     description = "network manager service";
-    conditions = "service/dbus/ready";
-    command = "${cfg.package}/bin/NetworkManager -n";
+    requires = [ "dbus" ];
+    type.service.command = "${cfg.package}/bin/NetworkManager -n";
   };
 }
 ```

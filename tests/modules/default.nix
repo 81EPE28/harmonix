@@ -161,79 +161,38 @@ let
     if attempt.success then attempt.value else [ "evaluation failed" ];
 
   # what a machine looks like with nothing extra turned on, so that what a module adds can be
-  # told from what was already there
-  # measured on dinit, not on finit.
-  #
-  # On finit a contract unit *is* a finit stanza - the backend generates one for every unit -
-  # so "did enabling this add stanzas" is true whether the module was ported or not. On any
-  # other backend the finit module's own config is switched off, so the only stanzas left are
-  # the ones a module wrote by hand, which is exactly the thing being looked for.
+  # told from what was already there. Measured on dinit: on finit the backend writes a finit.d
+  # file for every unit, so a file a module wrote by hand would not stand out.
   baseline = lib.mapAttrs (_: node: (testLib.evalNode "machine" node).config) {
     dinit = nodeFor "services" "getty" "dinit";
   };
 
-  stanzaNames =
-    cfg:
-    lib.concatMap (attr: lib.attrNames (cfg.finit.${attr} or { })) [
-      "services"
-      "tasks"
-      "run"
-    ];
-
-  # the same question for tmpfiles, which are a list and so have no names to subtract.
-  #
-  # `finit.tmpfiles.rules` is finit's own tmpfiles.d(5) reader, and a module writing rules
-  # there gets its directories on finit and on nothing else - the same bug as a stanza, in a
-  # place the name-based check above cannot see.
-  tmpfilesRules = cfg: lib.length (cfg.finit.tmpfiles.rules or [ ]);
-
-  # and for the restart triggers, which hide in /etc rather than in an option.
-  #
-  # `environment.etc."finit.d/<name>.conf".text = lib.mkAfter "# <config path>"` is the trick
-  # for making finit notice that a daemon's configuration changed: the stanza file gains the
-  # path, so the stanza differs, so finit restarts it. It reaches finit alone - on any other
-  # implementation a changed config file leaves the daemon running with the old one, and
-  # nothing says so. The contract's own version of the trick is to name the path inside the
-  # unit's command, where every implementation's fingerprint will see it.
+  # `environment.etc."finit.d/<name>.conf".text = lib.mkAfter "# <config path>"` makes finit
+  # restart a daemon when its configuration changes. It reaches finit alone: on any other
+  # implementation the daemon keeps running with the old configuration. The contract's way is
+  # to name the path inside the unit's command, where every implementation's fingerprint sees
+  # it.
   restartTriggers =
     cfg: lib.filter (lib.hasPrefix "finit.d/") (lib.attrNames (cfg.environment.etc or { }));
 
-  # a module is ported when turning it on adds contract units rather than finit stanzas.
-  #
-  # This is the check the per-backend one cannot make: an unported module is not *broken* on
-  # dinit, it is absent - its stanzas are written into a configuration nothing reads, and the
-  # daemon simply never exists. Nothing asserts, nothing warns, and the only symptom is a
-  # machine missing a service somebody thought they had enabled.
+  # A module that still writes finit stanzas no longer evaluates, so the per-backend checks
+  # catch it. This catches the restart trigger, which still evaluates.
   portedness =
     kind: name:
     let
       attempt = builtins.tryEval (
         let
           cfg = (testLib.evalNode "machine" (nodeFor kind name "dinit")).config;
-
-          # the names and the count, and nothing else. `deepSeq` on `cfg.finit` itself would
-          # force every stanza's command - which is a package, whose own attributes are
-          # packages - and run the evaluator out of stack before it got to the question.
-          result = {
-            stanzas = lib.subtractLists (stanzaNames baseline.dinit) (stanzaNames cfg);
-            rules = tmpfilesRules cfg - tmpfilesRules baseline.dinit;
-            triggers = lib.subtractLists (restartTriggers baseline.dinit) (restartTriggers cfg);
-          };
+          triggers = lib.subtractLists (restartTriggers baseline.dinit) (restartTriggers cfg);
         in
-        lib.deepSeq result result
+        lib.deepSeq triggers triggers
       );
     in
     if !attempt.success then
       [ ] # whatever is wrong with it, the per-backend checks will say so
     else
-      lib.optional (attempt.value.stanzas != [ ])
-        "adds finit stanzas rather than contract units, so it exists on finit and nowhere else: ${lib.concatStringsSep ", " attempt.value.stanzas}"
-      ++
-        lib.optional (attempt.value.rules > 0)
-          "adds ${toString attempt.value.rules} rules to finit.tmpfiles.rules rather than providers.services.tmpfiles.rules, so the paths it needs are created on finit and nowhere else"
-      ++
-        lib.optional (attempt.value.triggers != [ ])
-          "writes a restart trigger into ${lib.concatStringsSep ", " attempt.value.triggers}, so a changed configuration restarts the daemon on finit and is ignored everywhere else - name the config path in the unit's own command instead";
+      lib.optional (attempt.value != [ ])
+        "writes a restart trigger into ${lib.concatStringsSep ", " attempt.value}, so a changed configuration restarts the daemon on finit and is ignored everywhere else - name the config path in the unit's own command instead";
 
   check =
     kind: name: backend:

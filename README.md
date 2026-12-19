@@ -21,16 +21,15 @@ Now that `finix` is running on my laptop I have a working base for experimentati
 
 ---
 
-An example of defining a `finit` service in `nix`:
+An example of defining a service in `nix`, which runs on any of finix's init systems:
 
 ```
 { config, pkgs, lib, ... }:
 {
-  finit.services.network-manager = {
+  providers.services.units.network-manager = {
     description = "network manager service";
-    runlevel = "2345";
-    conditions = "service/syslogd/ready";
-    command = "${pkgs.networkmanager}/bin/NetworkManager -n";
+    requires = [ "dbus" ];
+    type.service.command = "${pkgs.networkmanager}/bin/NetworkManager -n";
   };
 }
 ```
