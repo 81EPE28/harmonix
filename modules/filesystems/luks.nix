@@ -69,20 +69,27 @@
         "aes_generic"
       ];
 
-      boot.initrd.finit.tasks.luks =
+      providers.services.initrd.units.luks =
         let
           devices = lib.filterAttrs (_: fs: fs.fsType == "luks") config.fileSystems;
         in
-        lib.mkIf (devices != { }) {
-          conditions = map (dev: "task/wait-dev-${utils.escapePath dev.device}/success") (
-            lib.attrValues devices
-          );
+        {
+          enable = devices != { };
+          description = "open LUKS devices";
+          requires = map (dev: "wait-dev-${utils.escapePath dev.device}") (lib.attrValues devices);
 
-          tty = "@console";
-          script = lib.concatMapAttrsStringSep "\n" (
-            name: dev:
-            "DM_DISABLE_UDEV=1 cryptsetup open ${lib.concatStringsSep " " dev.options} ${dev.device} ${name}"
-          ) devices;
+          # the passphrase prompt is on the console
+          type.oneshot.command = toString (
+            pkgs.writeScript "luks-open" ''
+              #!/bin/sh
+              exec </dev/console >/dev/console 2>&1
+              ${lib.concatMapAttrsStringSep "\n" (
+                name: dev:
+                # `defaults` is the mount option default, not a cryptsetup flag
+                "DM_DISABLE_UDEV=1 cryptsetup open ${lib.concatStringsSep " " (lib.remove "defaults" dev.options)} ${dev.device} ${name}"
+              ) devices}
+            ''
+          );
         };
     })
   ];

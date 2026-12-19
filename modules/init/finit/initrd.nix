@@ -1,3 +1,4 @@
+# finit in the initrd: PID 1 itself, running providers.services.initrd.units.
 {
   config,
   pkgs,
@@ -5,182 +6,159 @@
   ...
 }:
 let
-  cfg = config.boot.initrd;
+  cfg = config.providers.services.initrd;
+  emergencyAccess = config.boot.initrd.emergencyAccess;
+  grantAccess = emergencyAccess == true || lib.isString emergencyAccess;
 
-  grantAccess = cfg.emergencyAccess == true || lib.isString cfg.emergencyAccess;
+  finit = config.finit.package;
+
+  # Says why, then opens the rescue tty, or reboots without access.
+  rescue = pkgs.writeScript "finit-initrd-rescue" ''
+    #!/bin/sh
+    exec >/dev/console 2>&1
+    echo
+    echo "finit: $*"
+    ${
+      if grantAccess then
+        ''
+          echo "to diagnose:  initctl status; initctl cond dump"
+          echo "to continue:  mount the system on /sysroot, then: initctl switch-root /sysroot <init>"
+          echo "to reboot:    reboot -f"
+          exec initctl cond set rescue
+        ''
+      else
+        ''
+          echo "the rescue shell is disabled (boot.initrd.emergencyAccess)"
+          echo "rebooting in 10s"
+          sleep 10
+          exec reboot -f
+        ''
+    }
+  '';
+
+  switchRoot = pkgs.writeScript "finit-initrd-switch-root" ''
+    #!/bin/sh
+    # init= from the kernel command line
+    init=/init
+    for o in $(cat /proc/cmdline); do
+      case $o in
+        init=*) init=''${o#init=} ;;
+      esac
+    done
+
+    if ! mountpoint -q /sysroot; then
+      exec ${rescue} "nothing is mounted on /sysroot"
+    fi
+    if [ ! -x "/sysroot$init" ]; then
+      exec ${rescue} "/sysroot$init does not exist; is init= right?"
+    fi
+
+    exec initctl switch-root /sysroot "$init"
+  '';
+
+  # the initramfs has no store paths for `path`: its packages are on the initramfs PATH
+  stanzas = import ./stanzas.nix {
+    inherit pkgs lib;
+    true' = "/bin/true";
+  } {
+    units = lib.mapAttrs (_: unit: unit // { path = [ ]; }) cfg.units;
+    logCommands = cfg.log.commands;
+
+    # finit runs a command as an argv, not through a shell
+    commandOf =
+      name: kind: command:
+      if kind == "oneshot" then
+        toString (
+          pkgs.writeScript "${name}-or-rescue" ''
+            #!/bin/sh
+            ${command} || exec ${cfg.failureCommand} ${lib.escapeShellArg "${name} failed"}
+          ''
+        )
+      else
+        command;
+  };
+
+  commands = map (s: s.command) (lib.attrValues stanzas.services ++ lib.attrValues stanzas.tasks);
 in
 {
-  options.boot.initrd = {
-    emergencyAccess = lib.mkOption {
-      type = with lib.types; nullOr (either bool (passwdEntry str));
-      default = false;
-      description = ''
-        Set to `true` for unauthenticated emergency access to the initramfs
-        rescue shell, and `false` or `null` for no access.
+  config = lib.mkMerge [
+    {
+      providers.services.initrd.implementations.finit = {
+        supportedFeatures.readiness = [
+          "fork"
+          "notify"
+          "s6"
+          "waitFor.socket"
+          "waitFor.pidfile"
+          "waitFor.path"
+          "waitFor.check"
+        ];
+        inits = [ "self" ];
+      };
+    }
 
-        Can also be set to a hashed super user password to allow
-        authenticated access to the rescue mode.
+    (lib.mkIf (config.boot.initrd.enable && cfg.backend == "finit") {
+      providers.services.initrd = {
+        switchCommand = toString switchRoot;
+        failureCommand = toString rescue;
+      };
 
-        When access is denied, finix prints the failure reason on console
-        and reboots after 10s instead of opening a shell.
-      '';
-    };
-  };
+      boot.initrd = {
+        # finit's own binaries (initctl, reboot) on the initramfs PATH
+        path = [ finit ];
 
-  # Stage one. With `boot.initrd.enable = false` the kernel mounts the root and runs finix-init.
-  config.boot.initrd = lib.mkIf cfg.enable {
-    # finit's own binary in the initramfs PATH
-    path = [ config.finit.package ];
+        finit.settings = {
+          runlevel = 1;
+          readiness = "none";
+          environment.PATH = "/bin:/sbin";
+        };
 
-    finit.settings = {
-      runlevel = 1;
-      readiness = "none";
-      environment.PATH = "/bin:/sbin:/usr/bin:/usr/local/bin";
-      modules = config.boot.initrd.kernelModules;
-    };
-
-    finit.run.setup-stdio = {
-      priority = 100;
-      script = ''
-        ln -sfn /proc/self/fd    /dev/fd
-        ln -sfn /proc/self/fd/0  /dev/stdin
-        ln -sfn /proc/self/fd/1  /dev/stdout
-        ln -sfn /proc/self/fd/2  /dev/stderr
-      '';
-    };
-
-    finit.run.switch-root = {
-      runlevel = "1";
-      script = ''
-        # process the kernel command line to find init=
-        stage2Init=/init
-        for o in $(cat /proc/cmdline); do
-          case $o in
-            init=*)
-              set -- $(IFS==; echo $o)
-              stage2Init=$2
-              ;;
-          esac
-        done
-
-        # `initctl switch-root` returns a real exit code on failure (finit-project/finit#496)
-        # Keep these checks anyway: they're cheap, catch the common cases before weeven spawn initctl,
-        # and don't depend on finit being patched
-        if [ ! -d /sysroot ] || ! mountpoint -q /sysroot || [ ! -x "/sysroot$stage2Init" ]; then
-          cat > /dev/console <<EOF
-
-        ==========================================
-        ${
-          if !grantAccess then
-            ''
-              rescue shell is disabled
-
-              rebooting in 10s
-            ''
-          else
-            ''
-              to diagnose:   initctl status; initctl cond dump
-              to continue:   initctl switch-root /sysroot $stage2Init
-              to reboot:     reboot -f
-            ''
-        }
-
-        EOF
-          ${
-            if !grantAccess then
-              ''
-                sleep 10
-                exec reboot -f
-              ''
-            else
-              # exit non-zero so finit emits <run/switch-root/failure>,
-              # which triggers the rescue tty in finit.conf
-              ''
-                exit 1
-              ''
-          }
-        fi
-
-        exec initctl switch-root /sysroot "$stage2Init"
-      '';
-    };
-
-    finit.ttys.rescue = {
-      runlevel = "1";
-      device = "@console";
-      conditions = "run/switch-root/failure";
-      rescue = true;
-    };
-
-    contents = [
-      {
-        target = "/init";
-        source = "${config.finit.package}/bin/finit";
-      }
-      {
-        target = "/etc/os-release";
-        source = pkgs.writeText "os-release" ''
-          PRETTY_NAME="finix - stage 1"
-        '';
-      }
-      {
-        target = "/etc/tmpfiles.d/finix.conf";
-        source = pkgs.writeText "finix.conf" ''
-          d /sysroot
-          d /tmp
-        '';
-      }
-      {
-        target = "/etc/fstab";
-        source = pkgs.writeText "fstab" ''
-          # fstab.conf
-          # tmpfs /run/wrappers tmpfs mode=755,nodev,size=50%,X-mount.mkdir 0 0
-
-          tmpfs /run tmpfs mode=0755,nodev,nosuid,X-mount.mkdir 0 0
-        '';
-      }
-      {
-        target = "/etc/passwd";
-        source = pkgs.writeText "passwd" ''
-          root:x:0:0:root:/root:/bin/sh
-        '';
-      }
-      {
-        target = "/etc/group";
-        source = pkgs.writeText "group" (
-          lib.concatStringsSep "\n" (
-            lib.concatMap (g: lib.optionals (g.gid != null) [ "${g.name}:x:${toString g.gid}:" ]) (
-              lib.attrValues config.users.groups
-            )
-          )
-        );
-      }
-      {
-        target = "/etc/shadow";
-        source =
-          let
-            password =
-              if !grantAccess then
-                "*"
-              else if lib.isString cfg.emergencyAccess then
-                cfg.emergencyAccess
-              else
-                "";
-          in
-          pkgs.writeText "shadow" ''
-            root:${password}:1:0:99999:7:::
+        finit.run.setup-stdio = {
+          priority = 100;
+          script = ''
+            ln -sfn /proc/self/fd    /dev/fd
+            ln -sfn /proc/self/fd/0  /dev/stdin
+            ln -sfn /proc/self/fd/1  /dev/stdout
+            ln -sfn /proc/self/fd/2  /dev/stderr
           '';
-      }
-      { source = "${config.finit.package}/libexec"; }
-      { source = "${config.finit.package}/lib/finit/plugins/bootmisc.so"; }
-      { source = "${config.finit.package}/lib/finit/plugins/pidfile.so"; }
-      { source = "${config.finit.package}/lib/finit/rescue.conf"; }
-      { source = "${config.finit.package}/lib/finit/tmpfiles.d"; }
-    ]
-    # modprobe blacklists, so stage 1 honours them too
-    ++ lib.optional config.programs.modprobe.enable {
-      target = "/etc/modprobe.d/00-nixos.conf";
-      source = config.environment.etc."modprobe.d/00-nixos.conf".source;
-    };
-  };
+        };
+
+        finit.services = stanzas.services;
+        finit.tasks = stanzas.tasks;
+
+        finit.ttys.rescue = {
+          runlevel = "1";
+          device = "@console";
+          conditions = "usr/rescue";
+          rescue = true;
+        };
+
+        contents = [
+          {
+            target = "/init";
+            source = "${finit}/bin/finit";
+          }
+          {
+            target = "/etc/tmpfiles.d/finix.conf";
+            source = pkgs.writeText "finix.conf" ''
+              d /sysroot
+              d /tmp
+            '';
+          }
+          {
+            target = "/etc/fstab";
+            source = pkgs.writeText "fstab" ''
+              tmpfs /run tmpfs mode=0755,nodev,nosuid,X-mount.mkdir 0 0
+            '';
+          }
+          { source = "${finit}/libexec"; }
+          { source = "${finit}/lib/finit/plugins/bootmisc.so"; }
+          { source = "${finit}/lib/finit/plugins/pidfile.so"; }
+          { source = "${finit}/lib/finit/rescue.conf"; }
+          { source = "${finit}/lib/finit/tmpfiles.d"; }
+        ]
+        ++ cfg.lib.contentsOf "finit" commands;
+      };
+    })
+  ];
 }

@@ -1,7 +1,7 @@
 # A providers.services implementation backed by finix-rc (pkgs/finix-rc). It is not PID 1: it
 # runs under a minimal init chosen with providers.init.backend, such as sinit or nxinit.
 #
-# No notify/s6 or pidfile readiness, no start/stop timeouts.
+# No notify or pidfile readiness, no start/stop timeouts.
 {
   config,
   pkgs,

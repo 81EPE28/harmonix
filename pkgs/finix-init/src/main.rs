@@ -7,7 +7,6 @@
 
 use std::ffi::OsString;
 use std::fs;
-use std::io::Write;
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -15,16 +14,8 @@ use std::process::Command;
 use rustix::mount::{mount, MountFlags};
 
 mod partuuid;
+use finix_init::{ensure_mount, is_mounted, say};
 use serde::Deserialize;
-
-/// A message on the console. Defined before use, as `macro_rules!` is textual.
-macro_rules! say {
-    ($($arg:tt)*) => {{
-        let mut err = std::io::stderr();
-        let _ = writeln!(err, "finix-init: {}", format_args!($($arg)*));
-        let _ = err.flush();
-    }};
-}
 
 
 
@@ -325,6 +316,8 @@ fn make_writable(path: &Path, from: &fs::Metadata) -> Result<(), String> {
 
 
 fn main() {
+    let _ = finix_init::PROGRAM.set(env!("CARGO_BIN_NAME"));
+
     // a panic here would otherwise be a kernel panic with a worse message attached
     std::panic::set_hook(Box::new(|info| {
         say!("panicked: {info}");
@@ -332,7 +325,7 @@ fn main() {
     }));
 
     // step 1: /proc, to read the command line. Without an initrd nothing has mounted it.
-    ensure_mount("proc", "/proc", "proc", MountFlags::NOSUID | MountFlags::NODEV | MountFlags::NOEXEC);
+    ensure_mount("proc", "/proc", "proc", MountFlags::NOSUID | MountFlags::NODEV | MountFlags::NOEXEC, "");
 
     let Boot { system, here } = match find_system() {
         Some(b) => b,
@@ -353,7 +346,7 @@ fn main() {
         pivot_to_declared_root(root);
 
         // /proc again: the first one went with the old root
-        ensure_mount("proc", "/proc", "proc", MountFlags::NOSUID | MountFlags::NODEV | MountFlags::NOEXEC);
+        ensure_mount("proc", "/proc", "proc", MountFlags::NOSUID | MountFlags::NODEV | MountFlags::NOEXEC, "");
     }
 
     // step 4: the filesystems the configuration mounts first
@@ -370,41 +363,6 @@ fn main() {
 
     // step 7: exec the service manager
     exec_manager(&config, &system)
-}
-
-/// Mount `target` unless something is already mounted there.
-fn ensure_mount(source: &str, target: &str, fstype: &str, flags: MountFlags) {
-    if is_mounted(target) {
-        return;
-    }
-
-    // an initramfs may lack the mount point
-    if let Err(e) = fs::create_dir_all(target) {
-        say!("cannot create {target}: {e}");
-        return;
-    }
-
-    if let Err(e) = mount(source, target, fstype, flags, "") {
-        say!("cannot mount {fstype} on {target}: {e}");
-    }
-}
-
-/// Whether something is mounted at `target`: it and its parent are on different devices.
-/// Works without /proc.
-fn is_mounted(target: &str) -> bool {
-    let path = Path::new(target);
-    let Ok(here) = fs::metadata(path) else {
-        return false;
-    };
-    let Some(parent) = path.parent() else {
-        return false;
-    };
-    let Ok(up) = fs::metadata(parent) else {
-        return false;
-    };
-
-    use std::os::unix::fs::MetadataExt;
-    here.dev() != up.dev()
 }
 
 /// The toplevel, by two paths.

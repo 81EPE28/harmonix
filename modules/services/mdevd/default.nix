@@ -317,17 +317,6 @@ in
         pkgs.util-linux
       ];
 
-      finit.services.mdevd = {
-        command = "mdevd -D %n -O 2";
-        notify = "s6";
-      };
-
-      finit.run.coldplug = {
-        command = "mdevd-coldplug -O 2";
-        conditions = "service/mdevd/ready";
-        priority = 300;
-      };
-
       contents = [
         {
           target = "/etc/mdev.conf";
@@ -338,6 +327,26 @@ in
           target = "/etc/mdevd-disk.sh";
         }
       ];
+    };
+
+    providers.services.initrd.units = {
+      mdevd = {
+        description = "device event daemon (mdevd)";
+        requires = [ "kernel-modules" ];
+        type.service = {
+          command = "mdevd -O 2";
+          readiness = [
+            { s6.flag = "-D"; }
+            "fork"
+          ];
+        };
+      };
+
+      mdevd-coldplug = {
+        description = "coldplug devices (mdevd)";
+        requires = [ "mdevd" ];
+        type.oneshot.command = "mdevd-coldplug -O 2";
+      };
     };
   };
 }

@@ -5,6 +5,7 @@
     ./bootspec.nix
     ./efi.nix
     ./initrd.nix
+    ./initrd-mount.nix
     ./kernel.nix
     ./root.nix
     ./sysctl.nix

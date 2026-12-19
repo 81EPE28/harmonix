@@ -1,0 +1,43 @@
+# The initrd's units mount the system and hand over to it.
+{
+  lib,
+  backend,
+  ...
+}:
+{
+  name = "initrd.basic-${backend}";
+
+  nodes.machine = {
+    imports = [ (import ../modules-vm/base.nix { inherit backend; }) ];
+    boot.initrd.enable = true;
+  };
+
+  testScript =
+    { nodes }:
+    let
+      hosted = nodes.machine.config.providers.init.initrd.backend == "finix-initrd";
+    in
+    ''
+      machine.start()
+      ${lib.optionalString hosted ''
+        machine.wait_for_console_text("finix-initrd: switching to the real system")
+      ''}
+      machine.succeed("true")
+
+      ${
+        if hosted then
+          ''
+            with subtest("finix-rc ran the initrd's units, and their state moved along with /run"):
+                for unit in ["kernel-modules", "mdevd", "mdevd-coldplug", "mount-root"]:
+                    machine.succeed(f"test -e /run/initrd-services/{unit}.ready")
+          ''
+        else
+          ''
+            with subtest("finit ran the initrd: finix-rc did not"):
+                machine.succeed("test ! -e /run/initrd-services")
+          ''
+      }
+
+      machine.shutdown()
+    '';
+}

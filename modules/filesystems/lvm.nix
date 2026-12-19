@@ -52,15 +52,22 @@
     (lib.mkIf config.boot.initrd.supportedFilesystems.lvm.enable {
       boot.initrd.kernelModules = [ "dm_mod" ];
 
-      boot.initrd.finit.tasks.lvm = {
-        conditions = map (fs: "task/wait-dev-${utils.escapePath fs.device}/success") (
+      providers.services.initrd.units.lvm = {
+        description = "activate LVM volume groups";
+        requires = [
+          "kernel-modules"
+        ]
+        ++ map (fs: "wait-dev-${utils.escapePath fs.device}") (
           lib.filter (fs: fs.fsType == "lvm") (lib.attrValues config.fileSystems)
         );
 
-        script = ''
-          lvm vgchange -ay --noudevsync
-          dmsetup mknodes
-        '';
+        type.oneshot.command = toString (
+          pkgs.writeScript "lvm-activate" ''
+            #!/bin/sh
+            lvm vgchange -ay --noudevsync
+            dmsetup mknodes
+          ''
+        );
       };
     })
   ];

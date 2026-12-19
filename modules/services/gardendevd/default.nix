@@ -162,24 +162,6 @@ in
         config.services.gardendevd.package
       ];
 
-      finit.services.gardendevd = {
-        command = "gardendevd -K -D %n";
-        notify = "s6";
-      };
-
-      finit.run = {
-        "gardendevctl@1" = {
-          command = "gardendevctl trigger -c add -t all";
-          conditions = "service/gardendevd/ready";
-          priority = 250;
-        };
-        "gardendevctl@2" = {
-          command = "gardendevctl settle -t 30";
-          conditions = "service/gardendevd/ready";
-          priority = 260;
-        };
-      };
-
       # minimal set of rules needed for initramfs
       contents =
         map
@@ -192,6 +174,32 @@ in
             "60-persistent-storage"
             "80-drivers"
           ];
+    };
+
+    providers.services.initrd.units = {
+      gardendevd = {
+        description = "device event daemon (gardendevd)";
+        requires = [ "kernel-modules" ];
+        type.service = {
+          command = "gardendevd -K";
+          readiness = [
+            { s6.flag = "-D"; }
+            "fork"
+          ];
+        };
+      };
+
+      gardendevd-coldplug = {
+        description = "coldplug devices (gardendevd)";
+        requires = [ "gardendevd" ];
+        type.oneshot.command = "gardendevctl trigger -c add -t all";
+      };
+
+      gardendevd-settle = {
+        description = "wait for gardendevd's events";
+        requires = [ "gardendevd-coldplug" ];
+        type.oneshot.command = "gardendevctl settle -t 30";
+      };
     };
   };
 }

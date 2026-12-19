@@ -96,19 +96,22 @@
         keysFor = pool: lib.filter (k: lib.head (lib.splitString "/" k) == pool) config.boot.zfs.loadKeys;
       in
       {
-        boot.initrd = {
-          kernelModules = [ "zfs" ];
+        boot.initrd.kernelModules = [ "zfs" ];
 
-          finit.tasks = lib.genAttrs' config.boot.zfs.importPools (
-            pool:
-            lib.nameValuePair "zpool-import-${utils.escapePath pool}" {
-              conditions = config.providers.devices.initrdSettled;
-              tty = "@console";
-              script = ''
-                # 90s total timeout, polled every 0.1s (busybox sleep supports fractional)
-                tries=900
+        providers.services.initrd.units = lib.genAttrs' config.boot.zfs.importPools (
+          pool:
+          lib.nameValuePair "zpool-import-${utils.escapePath pool}" {
+            description = "import the ZFS pool ${pool}";
+            requires = [ "kernel-modules" ] ++ config.providers.devices.initrdSettled;
+
+            # key prompts are on the console
+            type.oneshot.command = toString (
+              pkgs.writeScript "zpool-import-${utils.escapePath pool}" ''
+                #!/bin/sh
+                exec </dev/console >/dev/console 2>&1
+                # 90s, polled every 0.1s (busybox sleep takes fractions)
                 i=0
-                while [ "$i" -lt "$tries" ]; do
+                while [ "$i" -lt 900 ]; do
                   if zpool list "${pool}" >/dev/null 2>&1 || zpool import -N -f "${pool}"; then
                     ${lib.concatMapStringsSep "\n" (k: ''zfs load-key "${k}"'') (keysFor pool)}
                     exit 0
@@ -117,12 +120,12 @@
                   sleep 0.1
                 done
 
-                printf 'zpool-import-${pool}: failed to import "${pool}" after 90s\n' >&2
+                echo "failed to import ${pool} after 90s" >&2
                 exit 1
-              '';
-            }
-          );
-        };
+              ''
+            );
+          }
+        );
       }
     ))
   ];

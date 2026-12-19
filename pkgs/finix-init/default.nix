@@ -2,7 +2,8 @@
   lib,
   pkgsStatic,
 }:
-# PID 1's preamble on every boot path; see src/main.rs.
+# PID 1 on every boot path: finix-initrd in the initrd (src/bin/finix-initrd.rs), finix-init
+# after it or without one (src/main.rs).
 #
 # Static: without an initrd it runs before anything is set up, and it needs no closure. musl,
 # since nixpkgs has no static glibc.

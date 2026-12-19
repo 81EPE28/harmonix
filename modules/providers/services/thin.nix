@@ -19,12 +19,68 @@ rec {
   # Runtime state. Its layout is read by switch and `ctl status`; see pkgs/finix-rc/src/latch.rs.
   latchDir = "/run/providers-services";
 
-  # The manifest. The graph is resolved here, so nothing is ordered at boot.
+  # The initrd's, apart from the system's: /run moves to the system with switch_root.
+  initrdLatchDir = "/run/initrd-services";
+
+  # The system's manifest. The graph is resolved here, so nothing is ordered at boot.
   manifestFor =
     cfg:
+    manifestWith {
+      inherit latchDir;
+      units = cfg.units;
+      fingerprintOf = name: cfg.switch.fingerprints.${name};
+      logCommands = cfg.log.commands;
+
+      # runs unit commands, which are command lines
+      shell = lib.getExe pkgs.bash;
+
+      # drops privileges for `user`/`group`, including supplementary groups
+      chpst = lib.getExe' pkgs.runit "chpst";
+
+      pathOf = unit: lib.filter (s: s != "") (lib.splitString ":" (lib.makeBinPath unit.path));
+      shutdownCommand = shutdownLib.scriptFor cfg;
+      commandOf = _: _: command: command;
+    };
+
+  # The initrd's manifest: busybox's shell, packages on the initramfs PATH, and a oneshot that
+  # fails runs `failureCommand`.
+  initrdManifestFor =
+    cfg:
+    manifestWith {
+      latchDir = initrdLatchDir;
+      units = cfg.units;
+      fingerprintOf = name: name;
+      logCommands = cfg.log.commands;
+      shell = "/bin/sh";
+      chpst = "/bin/chpst";
+
+      # boot.initrd.path has them
+      pathOf = _: [ ];
+      shutdownCommand = null;
+
+      commandOf =
+        name: kind: command:
+        if kind == "oneshot" then
+          "(\n${command}\n) || ${cfg.failureCommand} ${lib.escapeShellArg "${name} failed"}"
+        else
+          command;
+    };
+
+  manifestWith =
+    {
+      latchDir,
+      units,
+      fingerprintOf,
+      logCommands,
+      shell,
+      chpst,
+      pathOf,
+      shutdownCommand,
+      commandOf,
+    }:
     let
       # shutdown units run from `shutdown_command` instead
-      enabled = shutdownLib.bootSideOf cfg.units;
+      enabled = shutdownLib.bootSideOf units;
 
       unitJson =
         name: unit:
@@ -33,38 +89,49 @@ rec {
           v = variantOf unit;
         in
         {
-          fingerprint = cfg.switch.fingerprints.${name};
+          fingerprint = fingerprintOf name;
           inherit (unit) requires;
           inherit kind;
-          inherit (v) command;
+          command = commandOf name kind v.command;
           inherit (unit) user group;
 
           # makeBinPath split into a list, so it matches the other backends
-          path = lib.filter (s: s != "") (lib.splitString ":" (lib.makeBinPath unit.path));
+          path = pathOf unit;
 
           inherit (unit) environment;
 
-          # null means `fork`. `notify` and `s6` are refused for these backends.
+          # null means `fork` or `s6`. `notify` is refused for these backends.
           readiness_command = if kind == "service" then readinessLib.scriptFor name v.readiness else null;
 
-          log_command = cfg.log.commands.${name};
+          # the flag naming the descriptor, "" for none
+          readiness_s6 =
+            if kind == "service" && v.readiness ? s6 then
+              (if v.readiness.s6.flag == null then "" else v.readiness.s6.flag)
+            else
+              null;
+
+          log_command = logCommands.${name};
         };
     in
     pkgs.writeText "finix-rc-manifest.json" (
       builtins.toJSON {
         latch_dir = latchDir;
-
-        # runs unit commands, which are command lines
-        shell = lib.getExe pkgs.bash;
-
-        # drops privileges for `user`/`group`, including supplementary groups
-        chpst = lib.getExe' pkgs.runit "chpst";
-
-        shutdown_command = shutdownLib.scriptFor cfg;
-
+        inherit shell chpst;
+        shutdown_command = shutdownCommand;
         units = lib.mapAttrs unitJson enabled;
       }
     );
+
+  # How PID 1 runs the initrd's finix-rc
+  initrdHostedFor =
+    cfg:
+    let
+      manifest = initrdManifestFor cfg;
+    in
+    {
+      child = "${finixRc} init ${manifest}";
+      stop = "${finixRc} stop ${manifest}";
+    };
 
   # How PID 1 runs finix-rc: `child` never returns; `stop` stops every unit and returns.
   hostedFor =
@@ -107,6 +174,7 @@ rec {
     # no pidfile: the respawn loop would restart a forking daemon forever
     readiness = [
       "fork"
+      "s6"
       "waitFor.socket"
       "waitFor.path"
       "waitFor.check"

@@ -245,39 +245,6 @@ in
     boot.initrd = {
       path = [ config.services.udev.package ];
 
-      finit.services.udevd = {
-        command = "/bin/udevd --ready-notify=%n";
-        notify = "s6";
-      };
-
-      finit.run = {
-        "udevadm@1" = {
-          command = "udevadm settle -t 0";
-          conditions = "service/udevd/ready";
-          priority = 200;
-        };
-        "udevadm@2" = {
-          command = "udevadm control --reload";
-          conditions = "service/udevd/ready";
-          priority = 210;
-        };
-        "udevadm@3" = {
-          command = "udevadm trigger -c add -t devices";
-          conditions = "service/udevd/ready";
-          priority = 220;
-        };
-        "udevadm@4" = {
-          command = "udevadm trigger -c add -t subsystems";
-          conditions = "service/udevd/ready";
-          priority = 230;
-        };
-        "udevadm@5" = {
-          command = "udevadm settle -t 30";
-          conditions = "service/udevd/ready";
-          priority = 240;
-        };
-      };
-
       contents = [
         {
           target = "/etc/udev/rules.d";
@@ -285,6 +252,35 @@ in
         }
         { source = "${pkgs.eudev}/lib/udev"; }
       ];
+    };
+
+    providers.services.initrd.units = {
+      udevd = {
+        description = "device event daemon (udevd)";
+        requires = [ "kernel-modules" ];
+        # udevd's flag takes the descriptor joined by `=`, which the contract cannot express
+        type.service.command = "udevd";
+      };
+
+      udev-coldplug = {
+        description = "coldplug devices (udev)";
+        requires = [ "udevd" ];
+        type.oneshot.command = toString (
+          pkgs.writeScript "udev-coldplug" ''
+            #!/bin/sh
+            # udevd forks before its control socket exists; wait for it
+            until udevadm control --reload 2>/dev/null; do sleep 0.1; done
+            udevadm trigger -c add -t devices
+            udevadm trigger -c add -t subsystems
+          ''
+        );
+      };
+
+      udev-settle = {
+        description = "wait for udev's events";
+        requires = [ "udev-coldplug" ];
+        type.oneshot.command = "udevadm settle -t 30";
+      };
     };
   };
 }

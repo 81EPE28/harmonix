@@ -133,6 +133,409 @@ let
     cycle = null;
     visited = { };
   } (lib.attrNames cfg.units);
+
+  # The unit type. Readiness lists resolve to the first kind in `readinessKinds`, which the
+  # implementation running these units supports.
+  unitsTypeFor =
+    readinessKinds:
+    lib.types.attrsOf (
+      lib.types.submodule (
+        { name, config, ... }:
+        {
+          # HOME, USER and LOGNAME for units run as a user. Most backends' privilege-dropping
+          # tools (chpst, setuidgid, run-as) set none of them.
+          config.environment = lib.mkIf (config.user != null) (
+            lib.mapAttrs (_: lib.mkDefault) {
+              HOME = homeOf config.user;
+              USER = config.user;
+              LOGNAME = config.user;
+            }
+          );
+          options = {
+            enable = lib.mkOption {
+              type = lib.types.bool;
+              default = true;
+              description = ''
+                Whether this unit is part of the system.
+
+                Units that require a disabled unit never start.
+              '';
+            };
+
+            type = lib.mkOption {
+              default = {
+                service = { };
+              };
+              defaultText = lib.literalExpression "{ service = { }; }";
+              example = lib.literalExpression ''{ service.readiness.pidfile.file = "/run/x.pid"; }'';
+              description = ''
+                The kind of unit, and its settings.
+
+                - `service`: a long-running process.
+                - `oneshot`: a command that is ready once it exits successfully.
+                - `shutdown`: a command run once at shutdown, after everything else stopped.
+              '';
+              type =
+                let
+                  command = lib.mkOption {
+                    type = program;
+                    description = ''
+                      The command this unit runs.
+                    '';
+                  };
+
+                  # ---- lifecycle: options for the kinds that run a process ----
+
+                  terminal = lib.mkOption {
+                    type = lib.types.bool;
+                    default = false;
+                    description = ''
+                      Whether this unit's command opens a terminal itself and makes it its
+                      standard input, output and error - a getty, or a greeter run through one.
+                      The implementation then does not capture its output.
+                    '';
+                  };
+
+                  restartIfChanged = lib.mkOption {
+                    type = lib.types.bool;
+                    default = true;
+                    description = ''
+                      Whether a switch may stop and start this unit when its definition has
+                      changed.
+
+                      Set to `false` for units whose restart would end user sessions, such as a
+                      display manager. The change then applies the next time the unit starts.
+                      New units are still started and removed ones still stopped.
+                    '';
+                  };
+
+                  reloadTriggers = lib.mkOption {
+                    type = with lib.types; listOf (either path str);
+                    default = [ ];
+                    example = lib.literalExpression "[ config.services.foo.configFile ]";
+                    description = ''
+                      Files the unit reads but does not name in its command, such as a
+                      configuration file at a fixed path. A change to one counts as a change to
+                      the unit.
+
+                      A changed unit is reloaded if it sets {option}`type.service.reload`, and
+                      restarted otherwise.
+                    '';
+                  };
+
+                  startTimeout = lib.mkOption {
+                    type = with lib.types; nullOr ints.unsigned;
+                    default = null;
+                    description = ''
+                      Seconds this unit may take to become ready before it is considered
+                      failed. `null` means no limit, on every implementation.
+
+                      For a service, subject to
+                      {option}`providers.services.supportedFeatures.startTimeout`. A oneshot's
+                      command is run under `timeout`, so it holds on every implementation.
+                    '';
+                  };
+
+                  stopTimeout = lib.mkOption {
+                    type = with lib.types; nullOr ints.unsigned;
+                    default = null;
+                    description = ''
+                      Seconds this unit is given to exit after being asked to stop, before it
+                      is killed. Subject to
+                      {option}`providers.services.supportedFeatures.stopTimeout`.
+
+                      Implementation defaults are a few seconds. Set this for units that flush
+                      state on exit, such as databases.
+                    '';
+                  };
+
+                  # bounds a oneshot with `timeout`, which works on every implementation
+                  oneshotCommand =
+                    oneshot:
+                    if oneshot.startTimeout == null then
+                      oneshot.command
+                    else
+                      "${lib.getExe' pkgs.coreutils "timeout"} ${toString oneshot.startTimeout} ${oneshot.command}";
+
+                  waitFor = lib.mkOption {
+                    description = ''
+                      Ready once something appears, for a daemon with no readiness protocol.
+                      Implementations use a native mechanism where they have one and poll
+                      otherwise.
+                    '';
+
+                    type = lib.types.attrTag {
+                      socket = lib.mkOption {
+                        description = ''
+                          Ready once connecting to the socket succeeds, not merely once the
+                          path exists.
+                        '';
+                        type = lib.types.submodule {
+                          options.path = lib.mkOption {
+                            type = lib.types.str;
+                            example = "/run/dbus/system_bus_socket";
+                            description = "The socket this unit binds.";
+                          };
+                        };
+                      };
+
+                      pidfile = lib.mkOption {
+                        description = ''
+                          Ready once the file exists and the process it names is alive.
+
+                          Only for daemons that fork into the background. A program that
+                          stays in the foreground and writes a pid file wants `path`.
+                        '';
+                        type = lib.types.submodule {
+                          options.file = lib.mkOption {
+                            type = lib.types.str;
+                            example = "/run/nginx.pid";
+                            description = "The file the daemon writes its process ID to.";
+                          };
+                        };
+                      };
+
+                      path = lib.mkOption {
+                        description = ''
+                          Ready once the path exists.
+                        '';
+                        type = lib.types.submodule {
+                          options.path = lib.mkOption {
+                            type = lib.types.str;
+                            example = "/run/something.ready";
+                            description = "The path to wait for.";
+                          };
+                        };
+                      };
+
+                      check = lib.mkOption {
+                        description = ''
+                          Ready once this command exits successfully. It runs once and does
+                          its own waiting, e.g. until a database accepts queries.
+
+                          A command that never returns blocks dependants until
+                          {option}`startTimeout`, where supported.
+                        '';
+                        type = lib.types.submodule {
+                          options.command = lib.mkOption {
+                            type = program;
+                            example = lib.literalExpression ''
+                              pkgs.writeShellScript "pg-ready" '''
+                                until pg_isready -q; do sleep 0.1; done
+                              '''
+                            '';
+                            description = "The command whose successful exit means ready.";
+                          };
+                        };
+                      };
+                    };
+                  };
+
+                  reload = lib.mkOption {
+                    type = with lib.types; nullOr program;
+                    default = null;
+                    example = lib.literalExpression ''"''${pkgs.keyd}/bin/keyd reload"'';
+                    description = ''
+                      Command that makes this daemon re-read its configuration. Run directly,
+                      not through the supervisor.
+
+                      When set, a switch reloads a changed unit instead of restarting it.
+                      `null` means the unit is restarted.
+                    '';
+                  };
+
+                  readiness = lib.mkOption {
+                    default = [ { fork = { }; } ];
+                    defaultText = lib.literalExpression ''[ "fork" ]'';
+
+                    # picks the first kind the implementation supports
+                    apply =
+                      value:
+                      let
+                        list = if lib.isList value then value else [ value ];
+                        supported = variant: lib.elem (readinessKindName variant) readinessKinds;
+                      in
+                      # no match: return the last, so the assertion can name it
+                      if lib.any supported list then lib.findFirst supported null list else lib.last list;
+                    description = ''
+                      How this unit signals it is ready. A list is tried in order, and the
+                      first kind the implementation supports is used. End it with `fork` to
+                      always resolve.
+
+                      - `notify`, `s6`: the daemon reports readiness itself.
+                      - `waitFor`: the supervisor waits for a socket, pid file, path or check.
+                      - `fork`: ready as soon as the process starts.
+                    '';
+                    type =
+                      let
+                        kind = lib.types.coercedTo lib.types.str (k: { ${k} = { }; }) (
+                          lib.types.attrTag {
+                            fork = lib.mkOption {
+                              type = lib.types.submodule { };
+                              description = "Ready as soon as it has been forked.";
+                            };
+                            notify = lib.mkOption {
+                              type = lib.types.submodule { };
+                              description = "Ready on an sd_notify-style READY=1.";
+                            };
+                            s6 = lib.mkOption {
+                              description = ''
+                                Ready on an s6-style notification: a newline written to a
+                                descriptor the supervisor provides.
+                              '';
+                              type = lib.types.submodule {
+                                options.flag = lib.mkOption {
+                                  type = with lib.types; nullOr str;
+                                  default = null;
+                                  example = "-D";
+                                  description = ''
+                                    The daemon's option for the notification descriptor. The
+                                    implementation appends it with the descriptor it chose.
+
+                                    `null` if the daemon takes the descriptor another way.
+                                  '';
+                                };
+                              };
+                            };
+
+                            inherit waitFor;
+                          }
+                        );
+                      in
+                      # `either`, not coercedTo, which cannot take submodule types
+                      lib.types.either kind (lib.types.listOf kind);
+                  };
+                in
+                lib.types.coercedTo lib.types.str (kind: { ${kind} = { }; }) (
+                  lib.types.attrTag {
+                    service = lib.mkOption {
+                      description = "A long-running process.";
+                      type = lib.types.submodule {
+                        options = {
+                          inherit
+                            command
+                            readiness
+                            reload
+                            terminal
+                            restartIfChanged
+                            reloadTriggers
+                            startTimeout
+                            stopTimeout
+                            ;
+                        };
+                      };
+                    };
+
+                    oneshot = lib.mkOption {
+                      description = ''
+                        A command that is ready once it exits successfully.
+
+                        To wait for something to appear, use a command from
+                        {option}`providers.services.lib.waitFor`.
+                      '';
+                      apply = oneshot: oneshot // { command = oneshotCommand oneshot; };
+                      type = lib.types.submodule {
+                        options = {
+                          inherit
+                            command
+                            terminal
+                            restartIfChanged
+                            reloadTriggers
+                            startTimeout
+                            ;
+                        };
+                      };
+                    };
+
+                    shutdown = lib.mkOption {
+                      description = ''
+                        A command run once at shutdown, after every other unit has stopped.
+
+                        Shutdown units run as one script, ordered by {option}`requires`, which
+                        may name only other shutdown units.
+                      '';
+                      type = lib.types.submodule {
+                        options = { inherit command; };
+                      };
+                    };
+                  }
+                );
+            };
+
+            description = lib.mkOption {
+              type = lib.types.str;
+              description = ''
+                A short human-readable description of this unit.
+              '';
+            };
+
+            log = lib.mkOption {
+              type = lib.types.bool;
+              default = !(config.type.service.terminal or false) && name != "syslogd";
+              defaultText = lib.literalMD "`true`, except for terminal units and `syslogd`";
+              description = ''
+                Whether this unit's output goes to {option}`providers.services.log.command`.
+                Otherwise it goes wherever the service manager sends it, usually the console.
+              '';
+            };
+
+            requires = lib.mkOption {
+              type = with lib.types; listOf str;
+              default = [ ];
+              description = ''
+                Units that must be ready before this one starts. Nothing is implied.
+
+                Common choices: `tmpfiles-setup` for state directories, `syslogd` for logging,
+                {option}`providers.devices.lib` for devices. Wrap units only some machines have
+                in {option}`providers.services.lib.present`.
+
+                For a `shutdown` unit, only other shutdown units.
+              '';
+            };
+
+            user = lib.mkOption {
+              type = with lib.types; nullOr str;
+              default = null;
+              description = ''
+                The user this unit runs as.
+              '';
+            };
+
+            group = lib.mkOption {
+              type = with lib.types; nullOr str;
+              default = null;
+              description = ''
+                The group this unit runs as.
+              '';
+            };
+
+            environment = lib.mkOption {
+              type = with lib.types; attrsOf str;
+              default = { };
+              example = {
+                TZ = "CET";
+              };
+              description = ''
+                Environment variables passed to this unit's process.
+              '';
+            };
+
+            path = lib.mkOption {
+              type = with lib.types; listOf (either package str);
+              default = [ ];
+              description = ''
+                Packages and directories placed on this unit's `PATH`. Units start with a bare
+                environment.
+              '';
+            };
+          };
+
+          config = {
+            description = lib.mkDefault name;
+          };
+        }
+      )
+    );
 in
 {
   imports = [
@@ -142,6 +545,8 @@ in
     ./switch.nix
     ./tmpfiles.nix
     ./users.nix
+    (import ./initrd.nix { inherit unitsTypeFor; })
+    ./initrd-finix-rc.nix
   ];
 
   options.providers.services = {
@@ -489,404 +894,7 @@ in
         or restarts, except on s6-rc, which restarts it too. Units are stopped only by shutdown or
         reconfiguration.
       '';
-      type = lib.types.attrsOf (
-        lib.types.submodule (
-          { name, config, ... }:
-          {
-            # HOME, USER and LOGNAME for units run as a user. Most backends' privilege-dropping
-            # tools (chpst, setuidgid, run-as) set none of them.
-            config.environment = lib.mkIf (config.user != null) (
-              lib.mapAttrs (_: lib.mkDefault) {
-                HOME = homeOf config.user;
-                USER = config.user;
-                LOGNAME = config.user;
-              }
-            );
-            options = {
-              enable = lib.mkOption {
-                type = lib.types.bool;
-                default = true;
-                description = ''
-                  Whether this unit is part of the system.
-
-                  Units that require a disabled unit never start.
-                '';
-              };
-
-              type = lib.mkOption {
-                default = {
-                  service = { };
-                };
-                defaultText = lib.literalExpression "{ service = { }; }";
-                example = lib.literalExpression ''{ service.readiness.pidfile.file = "/run/x.pid"; }'';
-                description = ''
-                  The kind of unit, and its settings.
-
-                  - `service`: a long-running process.
-                  - `oneshot`: a command that is ready once it exits successfully.
-                  - `shutdown`: a command run once at shutdown, after everything else stopped.
-                '';
-                type =
-                  let
-                    command = lib.mkOption {
-                      type = program;
-                      description = ''
-                        The command this unit runs.
-                      '';
-                    };
-
-                    # ---- lifecycle: options for the kinds that run a process ----
-
-                    terminal = lib.mkOption {
-                      type = lib.types.bool;
-                      default = false;
-                      description = ''
-                        Whether this unit's command opens a terminal itself and makes it its
-                        standard input, output and error - a getty, or a greeter run through one.
-                        The implementation then does not capture its output.
-                      '';
-                    };
-
-                    restartIfChanged = lib.mkOption {
-                      type = lib.types.bool;
-                      default = true;
-                      description = ''
-                        Whether a switch may stop and start this unit when its definition has
-                        changed.
-
-                        Set to `false` for units whose restart would end user sessions, such as a
-                        display manager. The change then applies the next time the unit starts.
-                        New units are still started and removed ones still stopped.
-                      '';
-                    };
-
-                    reloadTriggers = lib.mkOption {
-                      type = with lib.types; listOf (either path str);
-                      default = [ ];
-                      example = lib.literalExpression "[ config.services.foo.configFile ]";
-                      description = ''
-                        Files the unit reads but does not name in its command, such as a
-                        configuration file at a fixed path. A change to one counts as a change to
-                        the unit.
-
-                        A changed unit is reloaded if it sets {option}`type.service.reload`, and
-                        restarted otherwise.
-                      '';
-                    };
-
-                    startTimeout = lib.mkOption {
-                      type = with lib.types; nullOr ints.unsigned;
-                      default = null;
-                      description = ''
-                        Seconds this unit may take to become ready before it is considered
-                        failed. `null` means no limit, on every implementation.
-
-                        For a service, subject to
-                        {option}`providers.services.supportedFeatures.startTimeout`. A oneshot's
-                        command is run under `timeout`, so it holds on every implementation.
-                      '';
-                    };
-
-                    stopTimeout = lib.mkOption {
-                      type = with lib.types; nullOr ints.unsigned;
-                      default = null;
-                      description = ''
-                        Seconds this unit is given to exit after being asked to stop, before it
-                        is killed. Subject to
-                        {option}`providers.services.supportedFeatures.stopTimeout`.
-
-                        Implementation defaults are a few seconds. Set this for units that flush
-                        state on exit, such as databases.
-                      '';
-                    };
-
-                    # bounds a oneshot with `timeout`, which works on every implementation
-                    oneshotCommand =
-                      oneshot:
-                      if oneshot.startTimeout == null then
-                        oneshot.command
-                      else
-                        "${lib.getExe' pkgs.coreutils "timeout"} ${toString oneshot.startTimeout} ${oneshot.command}";
-
-                    waitFor = lib.mkOption {
-                      description = ''
-                        Ready once something appears, for a daemon with no readiness protocol.
-                        Implementations use a native mechanism where they have one and poll
-                        otherwise.
-                      '';
-
-                      type = lib.types.attrTag {
-                        socket = lib.mkOption {
-                          description = ''
-                            Ready once connecting to the socket succeeds, not merely once the
-                            path exists.
-                          '';
-                          type = lib.types.submodule {
-                            options.path = lib.mkOption {
-                              type = lib.types.str;
-                              example = "/run/dbus/system_bus_socket";
-                              description = "The socket this unit binds.";
-                            };
-                          };
-                        };
-
-                        pidfile = lib.mkOption {
-                          description = ''
-                            Ready once the file exists and the process it names is alive.
-
-                            Only for daemons that fork into the background. A program that
-                            stays in the foreground and writes a pid file wants `path`.
-                          '';
-                          type = lib.types.submodule {
-                            options.file = lib.mkOption {
-                              type = lib.types.str;
-                              example = "/run/nginx.pid";
-                              description = "The file the daemon writes its process ID to.";
-                            };
-                          };
-                        };
-
-                        path = lib.mkOption {
-                          description = ''
-                            Ready once the path exists.
-                          '';
-                          type = lib.types.submodule {
-                            options.path = lib.mkOption {
-                              type = lib.types.str;
-                              example = "/run/something.ready";
-                              description = "The path to wait for.";
-                            };
-                          };
-                        };
-
-                        check = lib.mkOption {
-                          description = ''
-                            Ready once this command exits successfully. It runs once and does
-                            its own waiting, e.g. until a database accepts queries.
-
-                            A command that never returns blocks dependants until
-                            {option}`startTimeout`, where supported.
-                          '';
-                          type = lib.types.submodule {
-                            options.command = lib.mkOption {
-                              type = program;
-                              example = lib.literalExpression ''
-                                pkgs.writeShellScript "pg-ready" '''
-                                  until pg_isready -q; do sleep 0.1; done
-                                '''
-                              '';
-                              description = "The command whose successful exit means ready.";
-                            };
-                          };
-                        };
-                      };
-                    };
-
-                    reload = lib.mkOption {
-                      type = with lib.types; nullOr program;
-                      default = null;
-                      example = lib.literalExpression ''"''${pkgs.keyd}/bin/keyd reload"'';
-                      description = ''
-                        Command that makes this daemon re-read its configuration. Run directly,
-                        not through the supervisor.
-
-                        When set, a switch reloads a changed unit instead of restarting it.
-                        `null` means the unit is restarted.
-                      '';
-                    };
-
-                    readiness = lib.mkOption {
-                      default = [ { fork = { }; } ];
-                      defaultText = lib.literalExpression ''[ "fork" ]'';
-
-                      # picks the first kind the implementation supports
-                      apply =
-                        value:
-                        let
-                          list = if lib.isList value then value else [ value ];
-                          supported = variant: lib.elem (readinessKindName variant) cfg.supportedFeatures.readiness;
-                        in
-                        # no match: return the last, so the assertion can name it
-                        if lib.any supported list then lib.findFirst supported null list else lib.last list;
-                      description = ''
-                        How this unit signals it is ready. A list is tried in order, and the
-                        first kind the implementation supports is used. End it with `fork` to
-                        always resolve.
-
-                        - `notify`, `s6`: the daemon reports readiness itself.
-                        - `waitFor`: the supervisor waits for a socket, pid file, path or check.
-                        - `fork`: ready as soon as the process starts.
-                      '';
-                      type =
-                        let
-                          kind = lib.types.coercedTo lib.types.str (k: { ${k} = { }; }) (
-                            lib.types.attrTag {
-                              fork = lib.mkOption {
-                                type = lib.types.submodule { };
-                                description = "Ready as soon as it has been forked.";
-                              };
-                              notify = lib.mkOption {
-                                type = lib.types.submodule { };
-                                description = "Ready on an sd_notify-style READY=1.";
-                              };
-                              s6 = lib.mkOption {
-                                description = ''
-                                  Ready on an s6-style notification: a newline written to a
-                                  descriptor the supervisor provides.
-                                '';
-                                type = lib.types.submodule {
-                                  options.flag = lib.mkOption {
-                                    type = with lib.types; nullOr str;
-                                    default = null;
-                                    example = "-D";
-                                    description = ''
-                                      The daemon's option for the notification descriptor. The
-                                      implementation appends it with the descriptor it chose.
-
-                                      `null` if the daemon takes the descriptor another way.
-                                    '';
-                                  };
-                                };
-                              };
-
-                              inherit waitFor;
-                            }
-                          );
-                        in
-                        # `either`, not coercedTo, which cannot take submodule types
-                        lib.types.either kind (lib.types.listOf kind);
-                    };
-                  in
-                  lib.types.coercedTo lib.types.str (kind: { ${kind} = { }; }) (
-                    lib.types.attrTag {
-                      service = lib.mkOption {
-                        description = "A long-running process.";
-                        type = lib.types.submodule {
-                          options = {
-                            inherit
-                              command
-                              readiness
-                              reload
-                              terminal
-                              restartIfChanged
-                              reloadTriggers
-                              startTimeout
-                              stopTimeout
-                              ;
-                          };
-                        };
-                      };
-
-                      oneshot = lib.mkOption {
-                        description = ''
-                          A command that is ready once it exits successfully.
-
-                          To wait for something to appear, use a command from
-                          {option}`providers.services.lib.waitFor`.
-                        '';
-                        apply = oneshot: oneshot // { command = oneshotCommand oneshot; };
-                        type = lib.types.submodule {
-                          options = {
-                            inherit
-                              command
-                              terminal
-                              restartIfChanged
-                              reloadTriggers
-                              startTimeout
-                              ;
-                          };
-                        };
-                      };
-
-                      shutdown = lib.mkOption {
-                        description = ''
-                          A command run once at shutdown, after every other unit has stopped.
-
-                          Shutdown units run as one script, ordered by {option}`requires`, which
-                          may name only other shutdown units.
-                        '';
-                        type = lib.types.submodule {
-                          options = { inherit command; };
-                        };
-                      };
-                    }
-                  );
-              };
-
-              description = lib.mkOption {
-                type = lib.types.str;
-                description = ''
-                  A short human-readable description of this unit.
-                '';
-              };
-
-              log = lib.mkOption {
-                type = lib.types.bool;
-                default = !(config.type.service.terminal or false) && name != "syslogd";
-                defaultText = lib.literalMD "`true`, except for terminal units and `syslogd`";
-                description = ''
-                  Whether this unit's output goes to {option}`providers.services.log.command`.
-                  Otherwise it goes wherever the service manager sends it, usually the console.
-                '';
-              };
-
-              requires = lib.mkOption {
-                type = with lib.types; listOf str;
-                default = [ ];
-                description = ''
-                  Units that must be ready before this one starts. Nothing is implied.
-
-                  Common choices: `tmpfiles-setup` for state directories, `syslogd` for logging,
-                  {option}`providers.devices.lib` for devices. Wrap units only some machines have
-                  in {option}`providers.services.lib.present`.
-
-                  For a `shutdown` unit, only other shutdown units.
-                '';
-              };
-
-              user = lib.mkOption {
-                type = with lib.types; nullOr str;
-                default = null;
-                description = ''
-                  The user this unit runs as.
-                '';
-              };
-
-              group = lib.mkOption {
-                type = with lib.types; nullOr str;
-                default = null;
-                description = ''
-                  The group this unit runs as.
-                '';
-              };
-
-              environment = lib.mkOption {
-                type = with lib.types; attrsOf str;
-                default = { };
-                example = {
-                  TZ = "CET";
-                };
-                description = ''
-                  Environment variables passed to this unit's process.
-                '';
-              };
-
-              path = lib.mkOption {
-                type = with lib.types; listOf (either package str);
-                default = [ ];
-                description = ''
-                  Packages and directories placed on this unit's `PATH`. Units start with a bare
-                  environment.
-                '';
-              };
-            };
-
-            config = {
-              description = lib.mkDefault name;
-            };
-          }
-        )
-      );
+      type = unitsTypeFor cfg.supportedFeatures.readiness;
     };
 
   };

@@ -32,8 +32,7 @@ in
       '';
       settle = "${cfg.package}/bin/udevadm settle -t 30";
 
-      # set by the initrd's `udevadm@5` run
-      initrdSettled = [ "run/udevadm:5/success" ];
+      initrdSettled = [ "udev-settle" ];
     };
   };
 }

@@ -54,6 +54,11 @@ pub struct Unit {
     #[serde(default)]
     pub readiness_command: Option<String>,
 
+    /// s6 readiness: the daemon writes a newline to a descriptor it is given. `Some` holds the
+    /// flag that names the descriptor, which may be empty when the daemon needs none.
+    #[serde(default)]
+    pub readiness_s6: Option<String>,
+
     /// the logger its output is piped to, as an argv, or none
     #[serde(default)]
     pub log_command: Option<Vec<String>>,

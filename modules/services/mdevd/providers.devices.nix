@@ -24,8 +24,7 @@ in
       coldplug = "${cfg.package}/bin/mdevd-coldplug" + lib.optionalString cfg.debug " -v 3";
       settle = null;
 
-      # set by the initrd's `coldplug` run
-      initrdSettled = [ "run/coldplug/success" ];
+      initrdSettled = [ "mdevd-coldplug" ];
     };
   };
 }
