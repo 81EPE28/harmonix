@@ -36,10 +36,10 @@ let
   readyConditionOf =
     name: if kindOf units.${name} == "service" then "service/${name}/ready" else "task/${name}/success";
 
-  # finit drops a condition list longer than 192 bytes (MAX_COND_LEN), and the unit then
-  # starts immediately. Longer lists become a chain of `true` tasks, each waiting for some
-  # conditions and the previous link; the unit waits for the last link.
-  condLimit = 192;
+  # finit drops a condition list of 192 bytes or more (MAX_COND_LEN, with its terminator), and
+  # the unit then starts immediately. Longer lists become a chain of `true` tasks, each waiting
+  # for some conditions and the previous link; the unit waits for the last link.
+  condLimit = 191;
 
   taskCondition = name: "task/${name}/success";
 

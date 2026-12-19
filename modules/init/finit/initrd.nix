@@ -25,6 +25,8 @@ let
           echo "to continue:  mount the system on /sysroot, then: initctl switch-root /sysroot <init>"
           echo "to reboot:    reboot -f"
           initctl cond set rescue
+          # finit starts the rescue tty only when it next steps its services; reload makes it step
+          initctl reload
           # the unit has failed: what requires it must not start
           exit 1
         ''
