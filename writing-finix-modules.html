@@ -1,139 +1,42 @@
-<!doctype html>
-<html lang="en" class="no-js">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Writing modules for finix</title>
-    <meta name="description" content="finix - a nix-based operating system" />
-    <meta name="keywords" content="documentation,nix,finix" /> <meta property="og:description" content="finix - a nix-based operating system" />
-    <meta property="og:title" content="finix" />
-    <link rel="icon" href="finix-logo.svg" type="image/svg+xml" />
-    <script>
-      document.documentElement.classList.remove("no-js");
-      document.documentElement.classList.add("js");
-      // Apply sidebar state immediately to prevent flash
-      (function () {
-        try {
-          if (localStorage.getItem("sidebar-collapsed") === "true") {
-            document.documentElement.classList.add("sidebar-collapsed");
-          }
-        } catch (e) {
-          // localStorage unavailable
-        }
-      })();
-    </script>
-    <link rel="stylesheet" href="assets/style.css" />
-    <script defer src="assets/main.js"></script>
-    
-    <script>
-      window.searchNamespace = window.searchNamespace || {};
-      window.searchNamespace.rootPath = "";
-    </script>
-    <script defer src="assets/search-core.js"></script>
-    <script defer src="assets/search.js"></script>
-    
-  </head>
-  <body>
-    <div class="container">
-      <header>
-        <div class="header-left">
-          <h1 class="site-title">
-            <a href="index.html">finix</a>
-          </h1>
-
-          <nav class="header-nav" aria-label="Primary">
-  <ul>
-    <li >
-      <a href="options.html">Options</a>
-    </li>
-    
-    <li><a href="search.html">Site Search</a></li>
-    
-  </ul>
-</nav>
-
-        </div>
-        
-        <div class="search-container js-only">
-          <input type="text" id="search-input" placeholder="Search..." aria-label="Search" autocomplete="off" />
-          <div id="search-results" class="search-results"></div>
-        </div>
-        
-      </header>
-
-      <div class="layout">
-        <button
-          type="button"
-          class="sidebar-toggle js-only"
-          aria-label="Collapse sidebar"
-          aria-expanded="true"
-          aria-controls="sidebar"
-        >
-          <svg
-            aria-hidden="true"
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            width="24"
-            height="24"
-          >
-            <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"></path>
-          </svg>
-        </button>
-        <nav id="sidebar" class="sidebar" aria-label="Sidebar">
-          <details class="sidebar-section" data-section="docs" open>
-            <summary>Documents</summary>
-            <div class="sidebar-section-content">
-              <ul>
-                <li><a href="index.html">1. Introduction</a></li>
-<li><a href="finix-vs-nixos.html">2. Comparing finix and NixOS</a></li>
-<li><a href="FAQ.html">3. Frequenty Asked Questions</a></li>
-<li><a href="installation.html">4. Installation</a></li>
-<li><a href="configuring.html">5. Configuration</a></li>
-<li><a href="how-tos.html">6. How do I ...?</a></li>
-<li><a href="writing-finix-modules.html">7. Writing modules for finix</a></li>
-<li><a href="search.html">Search</a></li>
-
-              </ul>
-            </div>
-          </details>
-
-          <details class="sidebar-section" data-section="toc" open>
-            <summary>Contents</summary>
-            <div class="sidebar-section-content">
-              <ul class="toc-list">
-                <li><a href="#writing-modules-for-finix">Writing modules for finix</a>
-<ul><li><a href="#providers">providers</a>
-</li></ul></li>
-              </ul>
-            </div>
-          </details>
-        </nav>
-
-        <main class="content"><html><head></head><body><h1 id="writing-modules-for-finix">Writing modules for <code>finix</code></h1>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Writing modules for `finix` · finix</title>
+<meta name="claude:search" content="Documentation for finix, a Nix-based Linux distribution using finit as init. A manual plus a searchable reference of every module option, with sub-options shown nested under the option that holds them. Like the NixOS options search and manual.">
+<link rel="icon" href="finix-logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="static/style.css">
+<link rel="stylesheet" href="static/pygments.css">
+<script>document.documentElement.dataset.root = "";</script>
+<script defer src="static/search-index.js"></script>
+<script defer src="static/site.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html"><img src="finix-logo.svg" alt="" width="24" height="24">finix</a>
+  <nav class="topnav">
+    <a href="index.html" class="active">Manual</a>
+    <a href="options/index.html">Options</a>
+  </nav>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search options  ( / )" autocomplete="off" aria-label="Search options">
+    <ol id="search-results" hidden></ol>
+  </div>
+</header>
+<div class="layout">
+  <nav class="sidebar" aria-label="Site">
+    <details open><summary>Manual</summary><ul><li><a href="index.html">Introduction</a></li><li><a href="finix-vs-nixos.html">Comparing finix and NixOS</a></li><li><a href="FAQ.html">Frequently Asked Questions</a></li><li><a href="installation.html">Installation</a></li><li><a href="configuring.html">Configuration</a></li><li><a href="how-tos.html">How do I ...?</a></li><li><a href="writing-finix-modules.html" aria-current=page>Writing modules for `finix`</a></li></ul></details>
+    <details open><summary>Options</summary><ul class="namespaces"><li><a href="options/boot.html"><code>boot</code></a></li><li><a href="options/dinit.html"><code>dinit</code></a></li><li><a href="options/environment.html"><code>environment</code></a></li><li><a href="options/fileSystems.html"><code>fileSystems</code></a></li><li><a href="options/finit.html"><code>finit</code></a></li><li><a href="options/finix-rc.html"><code>finix-rc</code></a></li><li><a href="options/fonts.html"><code>fonts</code></a></li><li><a href="options/hardware.html"><code>hardware</code></a></li><li><a href="options/i18n.html"><code>i18n</code></a></li><li><a href="options/image.html"><code>image</code></a></li><li><a href="options/meta.html"><code>meta</code></a></li><li><a href="options/networking.html"><code>networking</code></a></li><li><a href="options/nixpkgs.html"><code>nixpkgs</code></a></li><li><a href="options/nxinit.html"><code>nxinit</code></a></li><li><a href="options/openrc.html"><code>openrc</code></a></li><li><a href="options/perp.html"><code>perp</code></a></li><li><a href="options/powerManagement.html"><code>powerManagement</code></a></li><li><a href="options/programs.html"><code>programs</code></a></li><li><a href="options/providers.html"><code>providers</code></a></li><li><a href="options/runit.html"><code>runit</code></a></li><li><a href="options/s6-rc.html"><code>s6-rc</code></a></li><li><a href="options/security.html"><code>security</code></a></li><li><a href="options/services.html"><code>services</code></a></li><li><a href="options/sinit.html"><code>sinit</code></a></li><li><a href="options/specialisation.html"><code>specialisation</code></a></li><li><a href="options/swapDevices.html"><code>swapDevices</code></a></li><li><a href="options/system.html"><code>system</code></a></li><li><a href="options/systemd.html"><code>systemd</code></a></li><li><a href="options/time.html"><code>time</code></a></li><li><a href="options/users.html"><code>users</code></a></li><li><a href="options/virtualisation.html"><code>virtualisation</code></a></li><li><a href="options/xdg.html"><code>xdg</code></a></li></ul></details>
+  </nav>
+  <main><article class="prose"><h1 id="writing-modules-for-finix">Writing modules for <code>finix</code> <a class="header-anchor" href="#writing-modules-for-finix">#</a></h1>
 <p>TODO</p>
 <p>This page goes over useful tools you can use when writing modules for <code>finix</code>.</p>
-<h2 id="providers"><code>providers</code></h2>
+<h2 id="providers"><code>providers</code> <a class="header-anchor" href="#providers">#</a></h2>
 <p>TODO</p>
-</body></html></main>
-      </div>
-
-      <aside class="page-toc">
-        <nav class="page-toc-nav">
-          <h3>On this page</h3>
-          <ul class="page-toc-list">
-            <li><a href="#writing-modules-for-finix">Writing modules for finix</a>
-<ul><li><a href="#providers">providers</a>
-</li></ul></li>
-          </ul>
-        </nav>
-      </aside>
-
-      <footer>
-  <p>Generated with <a href="https://ndg.feel-co.org">ndg</a> &middot; <a href="https://github.com/finix-community/finix">finix repository</a> &middot; <a href="https://github.com/finix-community/community-modules">community modules</a></p>
-</footer>
-
-    </div>
-
-    
-  </body>
+</article></main>
+  <aside class="outline" aria-label="On this page"><h2>On this page</h2><ul><li class="h2"><a href="#providers">`providers`</a></li></ul></aside>
+</div>
+<footer>Generated from the finix module tree &middot; <a href="https://github.com/finix-community/finix">finix repository</a></footer>
+</body>
 </html>
