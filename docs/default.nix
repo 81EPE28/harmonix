@@ -1,10 +1,11 @@
-# https://github.com/snugnug/hjem-rum/blob/main/docs/package.nix
 let
   inherit (pkgs) lib;
 
   sources = import ../lon.nix;
   pkgs = import sources.nixpkgs { };
   modules = import ../modules;
+
+  repoUrl = "https://github.com/finix-community/finix";
 
   eval = lib.evalModules {
     class = "nixos";
@@ -14,49 +15,56 @@ let
         imports = builtins.attrValues modules;
         nixpkgs.pkgs = pkgs;
       }
-      {
-        options = {
-          _module.args = lib.mkOption {
-            internal = true;
-          };
-        };
-      }
     ];
   };
 
-  doc = pkgs.nixosOptionsDoc {
-    inherit (eval) options;
-    warningsAreErrors = false;
-
-    transformOptions =
-      opt:
-      opt
-      // {
-        declarations = map (
-          decl:
-          decl
-          |> toString
-          |> lib.removePrefix (toString ../modules)
-          |> (x: {
-            url = "https://github.com/finix-community/finix/blob/main/modules${x}";
-            name = "<finix/modules${x}>";
-          })
-        ) opt.declarations;
+  # A declaration is a path, or { file, line, column } when the module
+  # system knows the position.
+  declarationToLink =
+    decl:
+    let
+      file = toString (decl.file or decl);
+      line = decl.line or null;
+      rel = lib.removePrefix (toString ../modules) file;
+    in
+    if lib.hasPrefix (toString ../modules) file then
+      {
+        name = "<finix/modules${rel}>";
+        url = "${repoUrl}/blob/main/modules${rel}" + lib.optionalString (line != null) "#L${toString line}";
+        inherit line;
+      }
+    else
+      {
+        name = file;
+        url = null;
+        inherit line;
       };
+
+  optionsTree = import ./generator/options-tree.nix {
+    inherit lib declarationToLink;
+    inherit (eval) options;
   };
 
-  ndgConfig = pkgs.replaceVars ./ndg.toml { logo = "${../assets/finix-logo.svg}"; };
-in
-pkgs.runCommandLocal "finix-documentation" { nativeBuildInputs = [ pkgs.ndg ]; } ''
-  mkdir -p $out
+  optionsTreeJSON = pkgs.writeText "finix-options-tree.json" (builtins.toJSON optionsTree);
 
-  ndg --config-file ${ndgConfig} \
-    html \
-    --jobs $NIX_BUILD_CORES \
-    --title finix \
-    --module-options ${doc.optionsJSON}/share/doc/nixos/options.json \
-    --manpage-urls ${./manpage-urls.json} \
-    --input-dir ${./manual} \
-    --template-dir ${./templates} \
-    --output-dir "$out"
-''
+  python = pkgs.python3.withPackages (ps: [
+    ps.markdown-it-py
+    ps.mdit-py-plugins
+    ps.pygments
+  ]);
+in
+pkgs.runCommandLocal "finix-documentation"
+  {
+    nativeBuildInputs = [ python ];
+    passthru = { inherit optionsTreeJSON; };
+  }
+  ''
+    python ${./generator/render.py} \
+      --tree ${optionsTreeJSON} \
+      --manual-dir ${./manual} \
+      --manpage-urls ${./manpage-urls.json} \
+      --static-dir ${./generator/static} \
+      --logo ${../assets/finix-logo.svg} \
+      --repo-url ${repoUrl} \
+      --out "$out"
+  ''
