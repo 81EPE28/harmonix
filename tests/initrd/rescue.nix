@@ -40,8 +40,6 @@
               machine.send_console("exit\n")
           else:
               # finit's rescue shell does not switch by itself
-              machine.wait_for_console_text("Please press Enter to activate this console")
-              machine.send_console("\n")
               machine.send_console("${initrd.switchCommand}\n")
           machine.succeed("true")
           machine.fail("mountpoint -q /missing")

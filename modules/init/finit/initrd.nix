@@ -12,20 +12,20 @@ let
 
   finit = config.finit.package;
 
-  # Says why, then opens the rescue tty, or reboots without access.
+  # Says why, then opens a shell on the console in the failed unit itself, or reboots without
+  # access. The unit fails once the shell is left, so what requires it does not start.
   rescue = pkgs.writeScript "finit-initrd-rescue" ''
     #!/bin/sh
-    exec >/dev/console 2>&1
+    exec </dev/console >/dev/console 2>&1
     echo
     echo "finit: $*"
     ${
       if grantAccess then
         ''
-          echo "to diagnose:  initctl status; initctl cond dump"
+          echo "to diagnose:  initctl status"
           echo "to continue:  mount the system on /sysroot, then: initctl switch-root /sysroot <init>"
           echo "to reboot:    reboot -f"
-          initctl cond set rescue
-          # the unit has failed: what requires it must not start
+          ${if lib.isString emergencyAccess then "sulogin /dev/console" else "sh -i"}
           exit 1
         ''
       else
@@ -136,13 +136,6 @@ in
             n: stanzas.tasks.${n} // { tty = "@console"; }
           );
 
-        finit.ttys.rescue = {
-          runlevel = "1";
-          device = "@console";
-          conditions = "usr/rescue";
-          rescue = true;
-        };
-
         contents = [
           {
             target = "/init";
@@ -164,8 +157,6 @@ in
           { source = "${finit}/libexec"; }
           { source = "${finit}/lib/finit/plugins/bootmisc.so"; }
           { source = "${finit}/lib/finit/plugins/pidfile.so"; }
-          # watches usr/ conditions, such as `usr/rescue`
-          { source = "${finit}/lib/finit/plugins/usr.so"; }
           { source = "${finit}/lib/finit/rescue.conf"; }
           { source = "${finit}/lib/finit/tmpfiles.d"; }
         ]
