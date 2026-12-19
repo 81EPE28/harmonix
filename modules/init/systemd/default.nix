@@ -16,6 +16,9 @@ let
   cfg = config.providers.services;
   scfg = config.systemd;
 
+  # the users whose trees systemd supervises
+  systemdUsers = cfg.user.usersOf "systemd";
+
   kindOf = unit: lib.head (lib.attrNames unit.type);
   variantOf = unit: unit.type.${kindOf unit};
   readinessOf = unit: lib.head (lib.attrNames (variantOf unit).readiness);
@@ -341,7 +344,7 @@ let
     ln -s ${rootTarget} $out/default.target
 
     # the per-user manager template; sessions start and stop instances (see managerText)
-    ${lib.optionalString (cfg.user.backend == "systemd") ''
+    ${lib.optionalString (systemdUsers != { }) ''
       ln -s ${pkgs.writeText "finix-user-manager.service" managerText} \
         "$out/${managerUnit}.service"
     ''}
@@ -617,6 +620,19 @@ in
         Requires {option}`systemd.enable` and {option}`services.polkit.enable`.
       '';
     };
+
+    userSupervisor.users = lib.mkOption {
+      type = with lib.types; listOf str;
+      default = [ ];
+      example = [ "alice" ];
+      description = ''
+        Users whose units a `systemd --user` started by their session supervises, whatever
+        {option}`providers.services.user.backend` is. Sets their
+        {option}`providers.services.users.<name>.backend`, which gives each a tree.
+
+        Requires {option}`systemd.enable` and {option}`services.polkit.enable`.
+      '';
+    };
   };
 
   options.providers.services = {
@@ -783,17 +799,17 @@ in
 
     # systemd supervising users' trees. Only with systemd as pid 1: `systemd --user` needs the
     # /run/systemd/system marker and a cgroup delegated by pid 1.
-    (lib.mkIf (cfg.user.backend == "systemd") {
+    (lib.mkIf (systemdUsers != { }) {
       assertions = [
         {
           assertion = cfg.backend == "systemd";
           message = ''
-            providers.services.user.backend is "systemd", but providers.services.backend is
-            "${cfg.backend}".
+            systemd supervises the trees of ${lib.concatStringsSep ", " (lib.attrNames systemdUsers)}, but
+            providers.services.backend is "${cfg.backend}".
 
             `systemd --user` needs systemd as pid 1 here. Set providers.services.backend =
-            "systemd" as well, or use another user backend such as dinit, which works with any
-            pid 1.
+            "systemd" as well, or give those users another backend such as dinit, which works
+            with any pid 1.
           '';
         }
 
@@ -801,7 +817,8 @@ in
         {
           assertion = config.services.polkit.enable;
           message = ''
-            providers.services.user.backend is "systemd", which needs services.polkit.enable.
+            systemd supervises the trees of ${lib.concatStringsSep ", " (lib.attrNames systemdUsers)}, which
+            needs services.polkit.enable.
 
             Each user's manager is a system unit their session asks pid 1 to start. polkit
             authorises that, with a rule allowing each user only their own manager.
@@ -828,14 +845,14 @@ in
               && subject.user === ${builtins.toJSON user}) {
             return polkit.Result.YES;
           }
-        '') (lib.attrNames cfg.users)}
+        '') (lib.attrNames systemdUsers)}
           return polkit.Result.NOT_HANDLED;
         });
       '';
 
       environment.etc = lib.concatMapAttrs (user: u: {
         "${userDir user}".source = userUnitDir user u;
-      }) cfg.users;
+      }) systemdUsers;
 
       environment.systemPackages = [
         systemdTools
@@ -856,32 +873,40 @@ in
             ${lib.getExe' pkgs.coreutils "chmod"} 0700 /run/user/"$uid"
           '';
         }
-      ) cfg.users;
-
-      # see managerStart
-      providers.services.user.manager.supervisor.command = managerStart;
-      providers.services.user.manager.supervisor.stop = managerStop;
-
-      # maps the configuration's unit name to systemd's
-      providers.services.user.ctl =
-        user:
-        toString (
-          userScript "systemd-user-ctl" user ''
-            ${loaded "--user"}
-
-            unit=$(loaded_file "$2")
-            [ -n "$unit" ] || unit="${prefix}$2.service"
-            exec ${systemctl} --user "$1" "$unit"
-          ''
-        );
-
-      providers.services.user.status =
-        user:
-        toString (
-          userScript "systemd-user-status" user ''
-            exec ${stateScript "systemd-user-state" "--user"}
-          ''
-        );
+      ) systemdUsers;
     })
+
+    {
+      providers.services.user.implementations.systemd = {
+        # see managerStart
+        supervisor.command = managerStart;
+        supervisor.stop = managerStop;
+
+        # maps the configuration's unit name to systemd's
+        ctl =
+          user:
+          toString (
+            userScript "systemd-user-ctl" user ''
+              ${loaded "--user"}
+
+              unit=$(loaded_file "$2")
+              [ -n "$unit" ] || unit="${prefix}$2.service"
+              exec ${systemctl} --user "$1" "$unit"
+            ''
+          );
+
+        status =
+          user:
+          toString (
+            userScript "systemd-user-status" user ''
+              exec ${stateScript "systemd-user-state" "--user"}
+            ''
+          );
+      };
+
+      providers.services.users = lib.genAttrs scfg.userSupervisor.users (_: {
+        backend = lib.mkDefault "systemd";
+      });
+    }
   ];
 }

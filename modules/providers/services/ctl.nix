@@ -16,11 +16,21 @@ let
   enabled = (import ./shutdown.nix { inherit pkgs lib; }).bootSideOf cfg.units;
   userTrees = lib.filterAttrs (_: t: t.units != { }) cfg.users;
 
+  # a user's command from their implementation's `ctl` or `status`, or null
+  implField =
+    user: field:
+    let
+      f = (cfg.user.implementationOf user).${field} or null;
+    in
+    if f == null then null else f user;
+
   # the system tree needs the switch operations and a status command; user trees need ctl/status
   supported =
     sw.supported
     && cfg.ctl.status != null
-    && (userTrees != { } -> (cfg.user.ctl != null && cfg.user.status != null));
+    && lib.all (user: cfg.user.ctl user != null && cfg.user.status user != null) (
+      lib.attrNames userTrees
+    );
 
   # Which tree owns each unit name, known at build time. A name in two trees is reported as
   # ambiguous.
@@ -52,12 +62,10 @@ let
         deactivate = toString sw.deactivate;
       };
 
-      users = lib.optionalAttrs (cfg.user.ctl != null && cfg.user.status != null) (
-        lib.mapAttrs (user: _: {
-          ctl = cfg.user.ctl user;
-          status = cfg.user.status user;
-        }) userTrees
-      );
+      users = lib.mapAttrs (user: _: {
+        ctl = cfg.user.ctl user;
+        status = cfg.user.status user;
+      }) userTrees;
 
       shutdown = {
         reboot = config.providers.init.shutdownCommands.reboot or null;
@@ -104,22 +112,24 @@ in
     };
 
     user.status = lib.mkOption {
-      type = with lib.types; nullOr (functionTo str);
-      default = null;
+      type = with lib.types; functionTo (nullOr str);
+      readOnly = true;
       internal = true;
+      default = user: implField user "status";
       description = ''
         Given a user, a command printing that user's units in the format of
-        {option}`providers.services.ctl.status`.
+        {option}`providers.services.ctl.status`, or null. From the user's implementation.
       '';
     };
 
     user.ctl = lib.mkOption {
-      type = with lib.types; nullOr (functionTo str);
-      default = null;
+      type = with lib.types; functionTo (nullOr str);
+      readOnly = true;
       internal = true;
+      default = user: implField user "ctl";
       description = ''
-        Given a user, the command that controls that user's tree. It takes a subcommand and a
-        unit name, as `dinitctl` does.
+        Given a user, the command that controls that user's tree, or null. It takes a subcommand
+        and a unit name, as `dinitctl` does. From the user's implementation.
       '';
     };
   };
