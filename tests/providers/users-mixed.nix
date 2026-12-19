@@ -102,7 +102,7 @@
               # `list`, not `status`: a user unit's `status` is the user's own tool's output, while
               # `list` gives every tree's units in the contract's states
               machine.wait_until_succeeds(
-                  f"initctl list | grep -Eq '^{user} +{user}-agent +running$'", timeout=60
+                  f"initctl list | grep -E '^{user} +{user}-agent +running$'", timeout=60
               )
 
       with subtest("ending bob's runit session stops his units; alice's are untouched"):
