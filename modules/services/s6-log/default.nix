@@ -37,8 +37,9 @@ in
       type = lib.types.bool;
       default = false;
       description = ''
-        Whether to log each unit's output with [s6-log](https://skarnet.org/software/s6/s6-log.html),
-        to its own directory under {option}`services.s6-log.directory`.
+        Whether system units log with [s6-log](https://skarnet.org/software/s6/s6-log.html),
+        each to its own directory under {option}`services.s6-log.directory`. Sets
+        {option}`providers.logging.units.backend`, which users follow by default.
       '';
     };
 
@@ -86,6 +87,8 @@ in
       description = ''
         Users whose units and sessions log with `s6-log`, as themselves, to
         `<home>/<userDirectory>/<name>`: a unit's name, or the session launcher's `--log` name.
+        Sets their {option}`providers.logging.users.<name>.units.backend`. Not needed for users
+        who follow the system's backend.
       '';
     };
 
@@ -93,31 +96,46 @@ in
       type = lib.types.str;
       default = ".local/state/log";
       description = ''
-        Where the {option}`services.s6-log.users` log, relative to their home.
+        Where users whose backend is `s6-log` log, relative to their home.
       '';
     };
   };
 
-  config = lib.mkIf cfg.enable {
-    providers.services.log.command = lib.mkDefault [
-      "${systemLogger}"
-      "%n"
-    ];
-
-    providers.services.users = lib.genAttrs cfg.users (name: {
-      log.command = lib.mkDefault [
-        "${userLogger name}"
-        "%n"
-      ];
-    });
-
-    users.users.log = {
-      description = "s6-log";
-      group = "log";
-      home = "/var/empty";
-      isSystemUser = true;
-    };
-
-    users.groups.log = { };
+  options.providers.logging.units.backend = lib.mkOption {
+    type = lib.types.enum [ "s6-log" ];
   };
+
+  config = lib.mkMerge [
+    {
+      providers.logging.units.implementations.s6-log = {
+        system = [
+          "${systemLogger}"
+          "%n"
+        ];
+        user = name: [
+          "${userLogger name}"
+          "%n"
+        ];
+      };
+
+      providers.logging.users = lib.genAttrs cfg.users (_: {
+        units.backend = lib.mkDefault "s6-log";
+      });
+    }
+
+    (lib.mkIf cfg.enable {
+      providers.logging.units.backend = lib.mkDefault "s6-log";
+    })
+
+    (lib.mkIf (config.providers.logging.units.backend == "s6-log") {
+      users.users.log = {
+        description = "logging";
+        group = "log";
+        home = "/var/empty";
+        isSystemUser = true;
+      };
+
+      users.groups.log = { };
+    })
+  ];
 }
