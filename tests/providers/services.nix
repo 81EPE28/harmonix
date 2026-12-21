@@ -99,12 +99,18 @@
       };
 
       # control: conditioned directly on alpha's live readiness rather than on the
-      # companion latch, so the two can be compared when alpha is stopped
-      finit.services.control = {
-        description = "conditioned on live readiness";
-        runlevel = "S12345789";
-        conditions = "service/alpha/ready";
-        command = daemon "control";
+      # companion latch, so the two can be compared when alpha is stopped. A finit stanza by
+      # hand, since the contract cannot say it.
+      environment.etc."finit.d/control.conf" = {
+        mode = "direct-symlink";
+        text = ''
+          service control {
+            command = "${daemon "control"}"
+            conditions = { "service/alpha/ready" }
+            description = "conditioned on live readiness"
+            runlevel = "S12345789"
+          }
+        '';
       };
     };
 

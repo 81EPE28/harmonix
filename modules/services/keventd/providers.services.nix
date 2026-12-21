@@ -7,6 +7,9 @@
 }:
 let
   cfg = config.services.keventd;
+
+  # keventd ships in finit
+  finit = pkgs.finit.override { udevSupport = true; };
 in
 {
   config = lib.mkIf cfg.enable {
@@ -20,7 +23,7 @@ in
       type.service.reloadTriggers = [ cfg.rules ];
 
       type.service = {
-        command = "${config.finit.package}/libexec/finit/keventd ${lib.escapeShellArgs cfg.extraArgs}";
+        command = "${finit}/libexec/finit/keventd ${lib.escapeShellArgs cfg.extraArgs}";
 
         # up once running
         readiness = "fork";

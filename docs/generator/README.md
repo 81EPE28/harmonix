@@ -5,7 +5,7 @@ Builds the finix site (manual and options) with `nix-build ./docs`.
 - `options-tree.nix` walks the evaluated modules and returns the options as a
   **tree**, not the flat list `nixosOptionsDoc` gives. It also finds
   sub-options behind `either`/`oneOf`/`coercedTo`/`functionTo`, which
-  `nixosOptionsDoc` skips (e.g. `finit.rlimits.<name>.soft`), and records
+  `nixosOptionsDoc` skips, and records
   which branch each block came from (`via`).
 - `render.py` turns that tree and `../manual/*.md` into static HTML.
   Sub-options are drawn nested under the option that holds them, deep levels

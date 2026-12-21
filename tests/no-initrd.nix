@@ -19,7 +19,7 @@
     {
       boot.initrd.enable = false;
 
-      finit.enable = true;
+      providers.services.backend = "finit";
       services.mdevd.enable = true;
       services.getty.enable = true;
 

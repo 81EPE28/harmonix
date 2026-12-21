@@ -7,6 +7,9 @@
 }:
 let
   cfg = config.services.keventd;
+
+  # keventd ships in finit
+  finit = pkgs.finit.override { udevSupport = true; };
 in
 {
   options.providers.devices.backend = lib.mkOption {
@@ -23,7 +26,7 @@ in
 
       # keventd -c coldplugs on start
       coldplug = null;
-      settle = "${config.finit.package}/libexec/finit/keventd -S -t 30";
+      settle = "${finit}/libexec/finit/keventd -S -t 30";
 
       initrdSettled = [ "keventd" ];
     };

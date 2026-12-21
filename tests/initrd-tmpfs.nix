@@ -25,7 +25,7 @@
       # the initrd is the point: on, and so stage 1 builds the root before finix-init runs
       boot.initrd.enable = true;
 
-      finit.enable = true;
+      providers.services.backend = "finit";
       services.mdevd.enable = true;
       services.getty.enable = true;
 

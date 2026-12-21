@@ -30,7 +30,7 @@
   testScript =
     { nodes }:
     let
-      tmpfiles = "${nodes.machine.config.finit.package}/libexec/finit/tmpfiles";
+      tmpfiles = "${nodes.machine._module.args.pkgs.finit}/libexec/finit/tmpfiles";
     in
     ''
       # boot-time tmpfiles verification

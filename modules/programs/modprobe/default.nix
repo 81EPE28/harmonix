@@ -81,7 +81,6 @@ in
     ];
 
     # a contract unit, so it runs on any init
-    # TODO: can this be converted to a `finit.run` stanza to run in runlevel S? is that early enough?
     system.activation.scripts.modprobe = ''
       # Allow the kernel to find our wrapped modprobe (which searches
       # in the right location in the Nix store for kernel modules).

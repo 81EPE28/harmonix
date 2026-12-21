@@ -84,16 +84,20 @@ in
       pkgs.coreutils
     ];
 
-    # finit has its own stanza vocabulary and this one predates the contract; more to the
-    # point, `restart = 0` has no contract equivalent, and under finit that is what stops the
-    # driver's shell being respawned after the test closes it.
-    finit.services.backdoor = lib.mkIf (config.providers.services.backend == "finit") {
-      description = "test driver backdoor shell";
-      command = backdoorScript;
-      runlevel = "234";
-
-      # the backdoor runs bash which executes commands from hvc0 until EOF, then exits
-      restart-max = 0;
+    # A finit stanza by hand: `restart-max = 0` has no contract equivalent, and under finit it
+    # stops the driver's shell being respawned after the test closes it. The shell runs
+    # commands from hvc0 until EOF, then exits.
+    environment.etc."finit.d/backdoor.conf" = lib.mkIf (config.providers.services.backend == "finit") {
+      # as the backend writes its own: a direct symlink, so activation does not reload it
+      mode = "direct-symlink";
+      text = ''
+        service backdoor {
+          command = "${backdoorScript}"
+          description = "test driver backdoor shell"
+          restart-max = 0
+          runlevel = "234"
+        }
+      '';
     };
 
     # every other backend is PID 1 in its own right, so there is no finit to start this and
