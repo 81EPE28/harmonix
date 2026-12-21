@@ -3,7 +3,7 @@
 use std::fs;
 use std::path::Path;
 
-use rustix::mount::{mount, MountFlags};
+use nix::mount::{mount, MsFlags};
 
 /// The program's name for messages, set by each binary as it starts.
 pub static PROGRAM: std::sync::OnceLock<&'static str> = std::sync::OnceLock::new();
@@ -26,7 +26,7 @@ macro_rules! say {
 }
 
 /// Mount `target` unless something is already mounted there.
-pub fn ensure_mount(source: &str, target: &str, fstype: &str, flags: MountFlags, data: &str) {
+pub fn ensure_mount(source: &str, target: &str, fstype: &str, flags: MsFlags, data: &str) {
     if is_mounted(target) {
         return;
     }
@@ -37,7 +37,7 @@ pub fn ensure_mount(source: &str, target: &str, fstype: &str, flags: MountFlags,
         return;
     }
 
-    if let Err(e) = mount(source, target, fstype, flags, data) {
+    if let Err(e) = mount(Some(source), target, Some(fstype), flags, Some(data)) {
         say!("cannot mount {fstype} on {target}: {e}");
     }
 }

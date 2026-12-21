@@ -57,7 +57,7 @@ let
   # mounts the store's filesystem, where the store may not be at /nix/store: `subvol=@nix`
   # mounted at /nix puts it at /store.
   #
-  # Only `init=` uses this; `finix_system=` keeps the real store path.
+  # Only `init=` uses this; finix-init reads the real path from finix-init.json.
   storeOnDevice =
     if virtualRoot && kernelRoot != null then
       lib.removePrefix (lib.removeSuffix "/" kernelRoot.mountPoint) builtins.storeDir

@@ -91,7 +91,6 @@
         machine.succeed("grep -qE 'rootflags=subvol=@nix( |$)' /proc/cmdline")
         machine.succeed("grep -q 'rootfstype=btrfs' /proc/cmdline")
         machine.succeed("grep -qE 'init=/store/[^ ]*-finix-system/init' /proc/cmdline")
-        machine.succeed("grep -qE 'finix_system=/nix/store/[^ ]*-finix-system' /proc/cmdline")
 
     with subtest("the bootspec says the same as the command line"):
         machine.succeed("grep -qE '\"init\": *\"/store/[^\"]*-finix-system/init\"' /run/current-system/boot.json")

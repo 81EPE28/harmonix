@@ -6,8 +6,7 @@ description = "the supervision a thin init does not have: jobs, the trunk, shutd
 license = "MIT"
 
 [dependencies]
-# syscalls, not commands. `libc` rather than rustix: rustix 0.38 lacks reboot(2), and its Pid
-# cannot express kill(-pgid).
+# syscalls, not commands
 libc = "0.2"
 
 serde = { version = "1", features = ["derive"] }

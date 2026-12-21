@@ -38,20 +38,18 @@ let
           # NOTE: Be careful to not introduce excess newlines at the end of the
           # injectors, as that may affect the pipes and redirects.
 
-          # Inject toplevel, init, and finix_system= into the bootspec.
+          # Inject toplevel and init into the bootspec.
           # This can only be done here because we *cannot* depend on $out
           # referring to the toplevel, except by living in the toplevel itself.
           #
-          # finix_system= tells finix-init which closure this is (it falls back to the directory of
-          # `init=`). `init` uses `boot.kernelStorePath`, since with a tmpfs root the store need
+          # `init` uses `boot.kernelStorePath`, since with a tmpfs root the store need
           # not be at /nix/store on the device the kernel mounts.
           toplevelInjector =
             lib.escapeShellArgs [
               "${pkgs.buildPackages.jq}/bin/jq"
               ''
                 ."org.nixos.bootspec.v1".toplevel = $toplevel |
-                ."org.nixos.bootspec.v1".init = $storePath + ($toplevel | ltrimstr($storeDir)) + "/init" |
-                ."org.nixos.bootspec.v1".kernelParams += [ "finix_system=" + $toplevel ]
+                ."org.nixos.bootspec.v1".init = $storePath + ($toplevel | ltrimstr($storeDir)) + "/init"
               ''
               "--sort-keys"
               "--arg"

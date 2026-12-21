@@ -11,7 +11,10 @@ use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use rustix::mount::{mount, MountFlags};
+use nix::mount::{mount, umount2, MntFlags, MsFlags};
+use nix::sys::stat::Mode;
+use nix::sys::statfs::{statfs, TMPFS_MAGIC};
+use nix::unistd::{chdir, mkfifo, pivot_root};
 
 mod partuuid;
 use finix_init::{ensure_mount, is_mounted, say};
@@ -25,6 +28,9 @@ use serde::Deserialize;
 struct Config {
     #[allow(dead_code)]
     version: u32,
+    /// The toplevel's path once the store is mounted. It may differ from the one this was started
+    /// by; see `toplevel`.
+    system: PathBuf,
     /// The service manager and its arguments. The last thing this process does.
     exec: Vec<String>,
 
@@ -51,23 +57,16 @@ struct Root {
     options: Vec<String>,
 }
 
-const TMPFS_MAGIC: i64 = 0x0102_1994;
-
 /// Make every mount below `/` private, which pivot_root requires.
 fn make_root_private() {
-    // propagation is set with `mount_change`, not a mount flag
-    if let Err(e) = rustix::mount::mount_change(
-        "/",
-        rustix::mount::MountPropagationFlags::REC | rustix::mount::MountPropagationFlags::PRIVATE,
-    ) {
+    let private = MsFlags::MS_REC | MsFlags::MS_PRIVATE;
+    if let Err(e) = mount(None::<&str>, "/", None::<&str>, private, None::<&str>) {
         say!("cannot make / private: {e} - pivot_root may refuse");
     }
 }
 
 fn is_tmpfs(path: &str) -> bool {
-    rustix::fs::statfs(path)
-        .map(|s| s.f_type as i64 == TMPFS_MAGIC)
-        .unwrap_or(false)
+    statfs(path).is_ok_and(|s| s.filesystem_type() == TMPFS_MAGIC)
 }
 
 /// Put the declared root in place.
@@ -95,7 +94,7 @@ fn pivot_to_declared_root(root: &Root) {
 
     // split into flags and data, as for any mount
     let (flags, data) = split_options(&root.options);
-    if let Err(e) = mount("tmpfs", new_root, "tmpfs", flags, data.as_str()) {
+    if let Err(e) = mount(Some("tmpfs"), new_root, Some("tmpfs"), flags, Some(data.as_str())) {
         rescue(&format!("cannot mount the declared tmpfs on {new_root}: {e}"));
     }
 
@@ -103,17 +102,17 @@ fn pivot_to_declared_root(root: &Root) {
         rescue(&format!("cannot create {old_root}: {e}"));
     }
 
-    if let Err(e) = rustix::process::pivot_root(new_root, &old_root) {
+    if let Err(e) = pivot_root(new_root, old_root.as_str()) {
         rescue(&format!(
             "pivot_root({new_root}, {old_root}) failed: {e} - / may still be shared"
         ));
     }
 
-    if let Err(e) = rustix::process::chdir("/") {
+    if let Err(e) = chdir("/") {
         say!("cannot chdir to the new root: {e}");
     }
 
-    if let Err(e) = rustix::mount::unmount("/.old-root", rustix::mount::UnmountFlags::DETACH) {
+    if let Err(e) = umount2("/.old-root", MntFlags::MNT_DETACH) {
         // not fatal: what it costs is a mount nothing can see rather than a boot
         say!("cannot detach the old root: {e}");
     } else if let Err(e) = fs::remove_dir("/.old-root") {
@@ -134,8 +133,8 @@ struct Mount {
 }
 
 /// Split fstab-style options into mount(2) flags and filesystem data. `defaults` is dropped.
-fn split_options(options: &[String]) -> (MountFlags, String) {
-    let mut flags = MountFlags::empty();
+fn split_options(options: &[String]) -> (MsFlags, String) {
+    let mut flags = MsFlags::empty();
     let mut data: Vec<&str> = Vec::new();
 
     for opt in options {
@@ -143,17 +142,17 @@ fn split_options(options: &[String]) -> (MountFlags, String) {
             // fstab's word for "no options", which is not an option
             "defaults" => {}
 
-            "nosuid" => flags |= MountFlags::NOSUID,
-            "nodev" => flags |= MountFlags::NODEV,
-            "noexec" => flags |= MountFlags::NOEXEC,
-            "ro" => flags |= MountFlags::RDONLY,
-            "sync" => flags |= MountFlags::SYNCHRONOUS,
-            "dirsync" => flags |= MountFlags::DIRSYNC,
-            "noatime" => flags |= MountFlags::NOATIME,
-            "nodiratime" => flags |= MountFlags::NODIRATIME,
-            "relatime" => flags |= MountFlags::RELATIME,
-            "strictatime" => flags |= MountFlags::STRICTATIME,
-            "silent" => flags |= MountFlags::SILENT,
+            "nosuid" => flags |= MsFlags::MS_NOSUID,
+            "nodev" => flags |= MsFlags::MS_NODEV,
+            "noexec" => flags |= MsFlags::MS_NOEXEC,
+            "ro" => flags |= MsFlags::MS_RDONLY,
+            "sync" => flags |= MsFlags::MS_SYNCHRONOUS,
+            "dirsync" => flags |= MsFlags::MS_DIRSYNC,
+            "noatime" => flags |= MsFlags::MS_NOATIME,
+            "nodiratime" => flags |= MsFlags::MS_NODIRATIME,
+            "relatime" => flags |= MsFlags::MS_RELATIME,
+            "strictatime" => flags |= MsFlags::MS_STRICTATIME,
+            "silent" => flags |= MsFlags::MS_SILENT,
 
             // `rw` and `atime` are the absence of their opposites rather than bits of their own
             "rw" | "atime" | "suid" | "dev" | "exec" | "async" => {}
@@ -190,11 +189,11 @@ fn mount_all(mounts: &[Mount]) {
         };
 
         if let Err(e) = mount(
-            device.as_str(),
+            Some(device.as_str()),
             &m.mount_point,
-            m.fs_type.as_str(),
+            Some(m.fs_type.as_str()),
             flags,
-            data.as_str(),
+            Some(data.as_str()),
         ) {
             // not fatal; a missing store is caught when the configuration is read
             say!(
@@ -234,11 +233,11 @@ enum PreOp {
     Mkfifo {
         path: PathBuf,
         #[serde(default = "fifo_mode")]
-        mode: u32,
+        mode: libc::mode_t,
     },
 }
 
-fn fifo_mode() -> u32 {
+fn fifo_mode() -> libc::mode_t {
     0o600
 }
 
@@ -253,14 +252,7 @@ fn run_pre(ops: &[PreOp]) {
             }
             PreOp::Mkfifo { path, mode } => {
                 let _ = fs::remove_file(path);
-                rustix::fs::mknodat(
-                    rustix::fs::CWD,
-                    path,
-                    rustix::fs::FileType::Fifo,
-                    rustix::fs::Mode::from_bits_truncate(*mode),
-                    0,
-                )
-                .map_err(|e| e.to_string())
+                mkfifo(path, Mode::from_bits_truncate(*mode)).map_err(|e| e.to_string())
             }
         };
 
@@ -324,18 +316,10 @@ fn main() {
         say!("this is PID 1, so there is nowhere to return to");
     }));
 
-    // step 1: /proc, to read the command line. Without an initrd nothing has mounted it.
-    ensure_mount("proc", "/proc", "proc", MountFlags::NOSUID | MountFlags::NODEV | MountFlags::NOEXEC, "");
-
-    let Boot { system, here } = match find_system() {
-        Some(b) => b,
-        None => rescue("cannot tell which system to activate: no finix_system= or init= on the kernel command line"),
-    };
-
-    // through `here`: `system` may not be reachable until the store is mounted
-    let config = match read_config(&here) {
+    // step 1: the configuration, from the toplevel this was started in
+    let config = match toplevel().and_then(|dir| read_config(&dir)) {
         Ok(c) => c,
-        Err(e) => rescue(&format!("{e}")),
+        Err(e) => rescue(&e),
     };
 
     // step 2: propagation, before anything tries to pivot on it
@@ -344,62 +328,44 @@ fn main() {
     // step 3: the declared root, where the kernel could not mount it itself
     if let Some(root) = &config.root {
         pivot_to_declared_root(root);
-
-        // /proc again: the first one went with the old root
-        ensure_mount("proc", "/proc", "proc", MountFlags::NOSUID | MountFlags::NODEV | MountFlags::NOEXEC, "");
     }
+
+    // for activation and the service manager; after the pivot, which would detach it
+    ensure_mount("proc", "/proc", "proc", MsFlags::MS_NOSUID | MsFlags::MS_NODEV | MsFlags::MS_NOEXEC, "");
 
     // step 4: the filesystems the configuration mounts first
     mount_all(&config.mounts);
 
     // the store is now at `system`
-    say!("system is {}", system.display());
+    say!("system is {}", config.system.display());
 
     // step 5: activation, which writes the service manager's /etc
-    activate(&system);
+    activate(&config.system);
 
     // step 6: whatever the backend needs in place first
     run_pre(&config.pre);
 
     // step 7: exec the service manager
-    exec_manager(&config, &system)
+    exec_manager(&config)
 }
 
-/// The toplevel, by two paths.
+/// The directory of argv[0], which is `init=` as written: `<toplevel>/init`. That is a symlink to
+/// this binary, so it must not be resolved.
 ///
-/// `system` is its real path, from `finix_system=` or else the directory of `init=`. `here` is
-/// where it is reachable now: the directory of `init=`. They differ with a tmpfs root until
-/// `mount_all` mounts the store.
-struct Boot {
-    system: PathBuf,
-    here: PathBuf,
-}
-
-fn find_system() -> Option<Boot> {
-    let cmdline = fs::read_to_string("/proc/cmdline").ok()?;
-
-    let mut named = None;
-    let mut from_init: Option<PathBuf> = None;
-    for param in cmdline.split_whitespace() {
-        if let Some(v) = param.strip_prefix("finix_system=") {
-            named.get_or_insert_with(|| PathBuf::from(v));
-        }
-        if let Some(v) = param.strip_prefix("init=") {
-            from_init = Path::new(v).parent().map(Path::to_path_buf);
-        }
+/// With a tmpfs root this is the toplevel's path on the device the kernel mounted. Its real path
+/// is `Config::system`.
+fn toplevel() -> Result<PathBuf, String> {
+    let argv0 = PathBuf::from(std::env::args_os().next().unwrap_or_default());
+    match argv0.parent() {
+        Some(dir) if argv0.is_absolute() => Ok(dir.to_path_buf()),
+        _ => Err(format!("started as {argv0:?}, not <toplevel>/init; is init= right?")),
     }
-
-    let system = named.or_else(|| from_init.clone())?;
-    let here = from_init
-        .filter(|d| d.join("finix-init.json").exists())
-        .unwrap_or_else(|| system.clone());
-    Some(Boot { system, here })
 }
 
-fn read_config(system: &Path) -> Result<Config, String> {
-    let path = system.join("finix-init.json");
+fn read_config(toplevel: &Path) -> Result<Config, String> {
+    let path = toplevel.join("finix-init.json");
     let text = fs::read_to_string(&path)
-        .map_err(|e| format!("cannot read {}: {e} - is the store mounted?", path.display()))?;
+        .map_err(|e| format!("cannot read {}: {e} - is init= right?", path.display()))?;
     serde_json::from_str(&text).map_err(|e| format!("cannot parse {}: {e}", path.display()))
 }
 
@@ -433,7 +399,7 @@ fn link_atomically(target: &Path, link: &str) {
     }
 }
 
-fn exec_manager(config: &Config, system: &Path) -> ! {
+fn exec_manager(config: &Config) -> ! {
     let Some((program, args)) = config.exec.split_first() else {
         rescue("finix-init.json names no exec, so there is no service manager to hand over to")
     };
@@ -446,7 +412,7 @@ fn exec_manager(config: &Config, system: &Path) -> ! {
 
     // exec only returns on failure
     say!("cannot exec {program}: {err}");
-    rescue(&format!("the service manager named by {}/finix-init.json did not start", system.display()))
+    rescue(&format!("the service manager named by {}/finix-init.json did not start", config.system.display()))
 }
 
 /// The end of every path that cannot continue: a shell from the store if reachable, otherwise
