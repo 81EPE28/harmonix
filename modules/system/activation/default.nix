@@ -188,8 +188,9 @@ in
             ${coreutils}/bin/ln -s ${config.boot.initrd.package}/initrd $out/initrd
           ''
           + lib.optionalString (config.providers.services.initConfig != null) ''
-            # read by finix-init to find the service manager
-            cp ${config.providers.services.initConfig} $out/finix-init.json
+            # read by finix-init, which needs the toplevel's own path
+            ${pkgs.buildPackages.jq}/bin/jq --arg system "$out" '. + { $system }' \
+              ${config.providers.services.initConfig} > $out/finix-init.json
           ''
           + ''
             cp ${../../init/finit/switch-to-configuration.sh} $out/bin/switch-to-configuration

@@ -25,6 +25,9 @@ use serde::Deserialize;
 struct Config {
     #[allow(dead_code)]
     version: u32,
+    /// The toplevel's path once the store is mounted. It may differ from the one this was started
+    /// by; see `toplevel`.
+    system: PathBuf,
     /// The service manager and its arguments. The last thing this process does.
     exec: Vec<String>,
 
@@ -324,18 +327,10 @@ fn main() {
         say!("this is PID 1, so there is nowhere to return to");
     }));
 
-    // step 1: /proc, to read the command line. Without an initrd nothing has mounted it.
-    ensure_mount("proc", "/proc", "proc", MountFlags::NOSUID | MountFlags::NODEV | MountFlags::NOEXEC, "");
-
-    let Boot { system, here } = match find_system() {
-        Some(b) => b,
-        None => rescue("cannot tell which system to activate: no finix_system= or init= on the kernel command line"),
-    };
-
-    // through `here`: `system` may not be reachable until the store is mounted
-    let config = match read_config(&here) {
+    // step 1: the configuration, from the toplevel this was started in
+    let config = match toplevel().and_then(|dir| read_config(&dir)) {
         Ok(c) => c,
-        Err(e) => rescue(&format!("{e}")),
+        Err(e) => rescue(&e),
     };
 
     // step 2: propagation, before anything tries to pivot on it
@@ -344,62 +339,44 @@ fn main() {
     // step 3: the declared root, where the kernel could not mount it itself
     if let Some(root) = &config.root {
         pivot_to_declared_root(root);
-
-        // /proc again: the first one went with the old root
-        ensure_mount("proc", "/proc", "proc", MountFlags::NOSUID | MountFlags::NODEV | MountFlags::NOEXEC, "");
     }
+
+    // for activation and the service manager; after the pivot, which would detach it
+    ensure_mount("proc", "/proc", "proc", MountFlags::NOSUID | MountFlags::NODEV | MountFlags::NOEXEC, "");
 
     // step 4: the filesystems the configuration mounts first
     mount_all(&config.mounts);
 
     // the store is now at `system`
-    say!("system is {}", system.display());
+    say!("system is {}", config.system.display());
 
     // step 5: activation, which writes the service manager's /etc
-    activate(&system);
+    activate(&config.system);
 
     // step 6: whatever the backend needs in place first
     run_pre(&config.pre);
 
     // step 7: exec the service manager
-    exec_manager(&config, &system)
+    exec_manager(&config)
 }
 
-/// The toplevel, by two paths.
+/// The directory of argv[0], which is `init=` as written: `<toplevel>/init`. That is a symlink to
+/// this binary, so it must not be resolved.
 ///
-/// `system` is its real path, from `finix_system=` or else the directory of `init=`. `here` is
-/// where it is reachable now: the directory of `init=`. They differ with a tmpfs root until
-/// `mount_all` mounts the store.
-struct Boot {
-    system: PathBuf,
-    here: PathBuf,
-}
-
-fn find_system() -> Option<Boot> {
-    let cmdline = fs::read_to_string("/proc/cmdline").ok()?;
-
-    let mut named = None;
-    let mut from_init: Option<PathBuf> = None;
-    for param in cmdline.split_whitespace() {
-        if let Some(v) = param.strip_prefix("finix_system=") {
-            named.get_or_insert_with(|| PathBuf::from(v));
-        }
-        if let Some(v) = param.strip_prefix("init=") {
-            from_init = Path::new(v).parent().map(Path::to_path_buf);
-        }
+/// With a tmpfs root this is the toplevel's path on the device the kernel mounted. Its real path
+/// is `Config::system`.
+fn toplevel() -> Result<PathBuf, String> {
+    let argv0 = PathBuf::from(std::env::args_os().next().unwrap_or_default());
+    match argv0.parent() {
+        Some(dir) if argv0.is_absolute() => Ok(dir.to_path_buf()),
+        _ => Err(format!("started as {argv0:?}, not <toplevel>/init; is init= right?")),
     }
-
-    let system = named.or_else(|| from_init.clone())?;
-    let here = from_init
-        .filter(|d| d.join("finix-init.json").exists())
-        .unwrap_or_else(|| system.clone());
-    Some(Boot { system, here })
 }
 
-fn read_config(system: &Path) -> Result<Config, String> {
-    let path = system.join("finix-init.json");
+fn read_config(toplevel: &Path) -> Result<Config, String> {
+    let path = toplevel.join("finix-init.json");
     let text = fs::read_to_string(&path)
-        .map_err(|e| format!("cannot read {}: {e} - is the store mounted?", path.display()))?;
+        .map_err(|e| format!("cannot read {}: {e} - is init= right?", path.display()))?;
     serde_json::from_str(&text).map_err(|e| format!("cannot parse {}: {e}", path.display()))
 }
 
@@ -433,7 +410,7 @@ fn link_atomically(target: &Path, link: &str) {
     }
 }
 
-fn exec_manager(config: &Config, system: &Path) -> ! {
+fn exec_manager(config: &Config) -> ! {
     let Some((program, args)) = config.exec.split_first() else {
         rescue("finix-init.json names no exec, so there is no service manager to hand over to")
     };
@@ -446,7 +423,7 @@ fn exec_manager(config: &Config, system: &Path) -> ! {
 
     // exec only returns on failure
     say!("cannot exec {program}: {err}");
-    rescue(&format!("the service manager named by {}/finix-init.json did not start", system.display()))
+    rescue(&format!("the service manager named by {}/finix-init.json did not start", config.system.display()))
 }
 
 /// The end of every path that cannot continue: a shell from the store if reachable, otherwise
