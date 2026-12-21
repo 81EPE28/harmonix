@@ -11,7 +11,7 @@ let
 
 in
 {
-  config = lib.mkIfKernel config "services.chrony" [ "linux" ] {
+  config = lib.mkIfKernel config "services.chrony" [ "linux" "freebsd" ] {
     providers.services.units.chronyd = {
       description = "chrony ntp daemon";
 

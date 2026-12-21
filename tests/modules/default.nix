@@ -312,6 +312,9 @@ in
   services = lib.recurseIntoAttrs (checksFor "services");
   programs = lib.recurseIntoAttrs (checksFor "programs");
 
+  # the modules that list freebsd, evaluated for it
+  freebsd = import ./freebsd.nix { inherit lib pkgs; };
+
   supportedKernels = pkgs.runCommand "check-supported-kernels" { } (
     if unmarked == [ ] then
       "touch $out"

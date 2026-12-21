@@ -27,7 +27,8 @@ in
   options.programs.shadow = {
     enable = lib.mkOption {
       type = lib.types.bool;
-      default = true;
+      default = pkgs.stdenv.hostPlatform.isLinux;
+      defaultText = lib.literalExpression "pkgs.stdenv.hostPlatform.isLinux";
       description = ''
         Whether to enable [shadow](${pkgs.shadow.meta.homepage}).
 

@@ -3,7 +3,7 @@
 Linux-specific code to change before harmonix runs on another kernel, FreeBSD first.
 
 A minimal FreeBSD system (runit, with `boot.kernel`, `boot.initrd` and `boot.bootspec` disabled)
-evaluates once the modules on by default allow FreeBSD (`mkIfKernel`). It does not build: its
+stops evaluating at the setuid wrappers (F4). It does not build either: its
 default packages and units are Linux only.
 
 ## A. Decide first
@@ -11,21 +11,22 @@ default packages and units are Linux only.
 - [ ] **A1** Commands that differ between kernels: `system.commands`, in a PR of its own. The
       module that owns a job lists the command for each kernel.
 - [x] **A2** `lib.mkIfKernel` names the kernels each service, program and backend supports.
-      Enabling one on another kernel is an error. All start as Linux only; add `"freebsd"` once
-      a module has been checked there.
-- [ ] **A3** A test that evaluates the minimal FreeBSD system, then one that boots it.
+      Enabling one on another kernel is an error. Add `"freebsd"` once
+      a module evaluates there and has no Linux-only part.
+- [ ] **A3** A test that boots a FreeBSD system. `tests/modules/freebsd.nix` evaluates every module
+      that lists freebsd.
 
 ## B. On every system by default
 
 - [ ] **B1** `environment/path/default.nix`: `acl`, `attr`, `libcap`, `procps`, `util-linux`, and
-      `su` from shadow.
+      `su` from shadow. Left out where nixpkgs lacks them; nothing replaces them on FreeBSD yet.
 - [ ] **B2** `hardware/console*.nix`: `kbd`, busybox `loadkmap`, `setvesablank`. FreeBSD:
       `kbdcontrol`, `vidcontrol`.
 - [ ] **B3** `programs/modprobe`: `kmod`, its blacklists, the `modprobe` unit, and a write to
       `/proc/sys/kernel/modprobe` in activation. FreeBSD: `kldload`.
 - [ ] **B4** `programs/shadow`: the package, `login.defs`, and wrappers for `newuidmap`,
       `newgidmap`, `newgrp` and `sg`.
-- [ ] **B5** `users/options.nix:159`: `pkgs.shadow` as the default shell package.
+- [x] **B5** `users/options.nix:159`: `pkgs.shadow` as the default shell package.
 - [ ] **B6** `system/activation/default.nix`: `shadow`, `nettools` and `util-linux` on the
       activation `PATH`; `ln -sfn /run /var/run`, which is a real directory on FreeBSD.
 - [ ] **B7** `environment/etc/default.nix`: `/etc/mtab` links to `/proc/mounts`.
@@ -34,7 +35,7 @@ default packages and units are Linux only.
       `net.ipv6.conf.*`).
 - [ ] **B9** `security/wrappers/default.nix`: `mount` and `umount` from util-linux;
       `fusermount3`.
-- [ ] **B10** `services/dbus/default.nix:33`: dbus is built with systemd support.
+- [x] **B10** `services/dbus/default.nix:33`: dbus is built with systemd support.
 
 ## C. Units every system runs
 
@@ -84,7 +85,7 @@ default packages and units are Linux only.
       `services/{atd,autologin,fcron,greetd,lemurs,ly,openssh,polkit,sddm}`. One shared
       definition per kernel would replace them.
 - [ ] **F4** `security/wrappers/wrapper.c`: capabilities, `prctl` and `/proc`, in every setuid
-      wrapper.
+      wrapper. It stops the bare FreeBSD system from evaluating, and dbus and avahi with it.
 - [ ] **F5** `security.wrappers.*.capabilities`, used by gamemode, gnome-keyring, wireshark and
       shadow. FreeBSD has none.
 - [ ] **F6** Files and wrappers with group `root`. FreeBSD's gid 0 is `wheel`: dma, doas, fcron,
@@ -96,20 +97,20 @@ default packages and units are Linux only.
 
 - [x] **G1** finix-init: `src/sys/` holds one module per kernel. Type-checked for FreeBSD, never
       run there.
-- [ ] **G2** finix-rc and finix-power do not compile: `RB_AUTOBOOT` and `RB_POWER_OFF`.
+- [ ] **G2** finix-rc does not compile: `RB_AUTOBOOT` and `RB_POWER_OFF`.
 - [ ] **G3** finix-rc `latch.rs:51`: `/proc/uptime`. Use a monotonic clock.
 - [ ] **G4** finix-rc `switch.rs:132`: the boot environment from `/proc/1/environ`.
 - [ ] **G5** finix-rc and runit run units as a user with runit's `chpst`. Dropping privileges in
       finix-rc itself would remove the dependency.
-- [ ] **G6** finix-wait `main.rs:53`: `/proc/<pid>`. Use `kill(pid, 0)`.
-- [ ] **G7** finix-session-launch `main.rs:166`: `/proc/self/status`. Use `getuid`.
+- [x] **G6** finix-wait `main.rs:53`: `/proc/<pid>`. Use `kill(pid, 0)`.
+- [x] **G7** finix-session-launch `main.rs:166`: `/proc/self/status`. Use `getuid`.
 - [ ] **G8** `providers/init/hosted.nix:42`: loops over `/proc/[0-9]*`.
 - [ ] **G9** `init/runit/default.nix:37`: util-linux `setsid`.
 - [ ] **G10** Each package but finix-init is static through `pkgsStatic` and lists
       `platforms.linux`. Copy `pkgs/finix-init/default.nix`.
 - [ ] **G11** `pkgs/openrc`: needs `libcap`.
 
-G3, G6 and G7 compile on FreeBSD but fail when run.
+G3 compiles on FreeBSD but fails when run.
 
 ## H. Services with a Linux part
 

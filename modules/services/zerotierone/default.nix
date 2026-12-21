@@ -43,10 +43,8 @@ in
     };
   };
 
-  config = lib.mkIfKernel config "services.zerotierone" [ "linux" ] {
-    boot.kernelModules = [
-      "tun"
-    ];
+  config = lib.mkIfKernel config "services.zerotierone" [ "linux" "freebsd" ] {
+    boot.kernelModules = lib.mkIf pkgs.stdenv.hostPlatform.isLinux [ "tun" ];
 
     environment.systemPackages = [
       cfg.package

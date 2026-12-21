@@ -153,7 +153,7 @@ in
     };
   };
 
-  config = lib.mkIfKernel config "services.forgejo-runner" [ "linux" ] {
+  config = lib.mkIfKernel config "services.forgejo-runner" [ "linux" "freebsd" ] {
     assertions = [
       {
         assertion = cfg.docker.enable -> config.services.docker.enable or false;

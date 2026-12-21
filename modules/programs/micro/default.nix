@@ -36,7 +36,7 @@ in
     };
   };
 
-  config = lib.mkIfKernel config "programs.micro" [ "linux" ] {
+  config = lib.mkIfKernel config "programs.micro" [ "linux" "freebsd" ] {
     environment.systemPackages = [ cfg.package ];
 
     security.pam.environment = lib.optionalAttrs cfg.defaultEditor {

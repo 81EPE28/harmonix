@@ -430,7 +430,7 @@ in
   };
 
   config = lib.mkMerge [
-    (lib.mkIfKernel config "s6-rc" [ "linux" ] {
+    (lib.mkIfKernel config "s6-rc" [ "linux" "freebsd" ] {
       providers.services.backend = lib.mkDefault "s6-rc";
     })
 

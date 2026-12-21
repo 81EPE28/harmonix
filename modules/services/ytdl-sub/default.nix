@@ -169,7 +169,7 @@ in
     };
   };
 
-  config = lib.mkIfKernel config "services.ytdl-sub" [ "linux" ] {
+  config = lib.mkIfKernel config "services.ytdl-sub" [ "linux" "freebsd" ] {
     services.ytdl-sub.extraArgs = [
       "--config=${configFile}"
     ]

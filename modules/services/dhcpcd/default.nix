@@ -164,7 +164,7 @@ in
     };
   };
 
-  config = lib.mkIfKernel config "services.dhcpcd" [ "linux" ] {
+  config = lib.mkIfKernel config "services.dhcpcd" [ "linux" "freebsd" ] {
     services.dhcpcd.extraArgs = [
       "-B"
 

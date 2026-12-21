@@ -123,7 +123,7 @@ in
       });
     }
 
-    (lib.mkIfKernel config "services.s6-log" [ "linux" ] {
+    (lib.mkIfKernel config "services.s6-log" [ "linux" "freebsd" ] {
       providers.logging.units.backend = lib.mkDefault "s6-log";
     })
 

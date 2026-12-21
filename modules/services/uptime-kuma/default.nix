@@ -95,7 +95,7 @@ in
     };
   };
 
-  config = lib.mkIfKernel config "services.uptime-kuma" [ "linux" ] {
+  config = lib.mkIfKernel config "services.uptime-kuma" [ "linux" "freebsd" ] {
     services.uptime-kuma.settings = {
       NODE_ENV = "production";
     };

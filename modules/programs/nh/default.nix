@@ -211,7 +211,7 @@ in
       };
     };
   };
-  config = lib.mkIfKernel config "programs.nh" [ "linux" ] {
+  config = lib.mkIfKernel config "programs.nh" [ "linux" "freebsd" ] {
     assertions = [
       {
         assertion =

@@ -9,7 +9,7 @@ let
   cfg = config.services.zerotierone;
 in
 {
-  config = lib.mkIfKernel config "services.zerotierone" [ "linux" ] {
+  config = lib.mkIfKernel config "services.zerotierone" [ "linux" "freebsd" ] {
     providers.services.units.zerotierone = {
       description = "zerotier one";
 

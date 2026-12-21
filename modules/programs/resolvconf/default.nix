@@ -78,7 +78,7 @@ in
     };
   };
 
-  config = lib.mkIfKernel config "programs.resolvconf" [ "linux" ] {
+  config = lib.mkIfKernel config "programs.resolvconf" [ "linux" "freebsd" ] {
     programs.resolvconf.settings = {
       interface_order = [
         "lo"

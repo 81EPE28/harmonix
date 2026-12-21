@@ -27,7 +27,7 @@ in
     };
   };
 
-  config = lib.mkIfKernel config "programs.bash" [ "linux" ] {
+  config = lib.mkIfKernel config "programs.bash" [ "linux" "freebsd" ] {
     environment.systemPackages = [ cfg.package ];
     environment.shells = [
       "/run/current-system/sw${cfg.package.shellPath}"

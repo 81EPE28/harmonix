@@ -21,7 +21,8 @@ in
   options.programs.modprobe = {
     enable = lib.mkOption {
       type = lib.types.bool;
-      default = true;
+      default = pkgs.stdenv.hostPlatform.isLinux;
+      defaultText = lib.literalExpression "pkgs.stdenv.hostPlatform.isLinux";
       description = ''
         Whether to enable [modprobe](${pkgs.kmod.meta.homepage}).
 
