@@ -78,8 +78,8 @@ in
         wait_booted()
 
         with subtest("the first generation's services are up"):
-            machine.wait_until_succeeds("pgrep -f '[f]inix-daemon-keeper'", timeout=60)
-            machine.wait_until_succeeds("pgrep -f '[f]inix-daemon-goner'", timeout=60)
+            machine.wait_until_succeeds("pgrep -f '[h]armonix-daemon-keeper'", timeout=60)
+            machine.wait_until_succeeds("pgrep -f '[h]armonix-daemon-goner'", timeout=60)
 
             keeper_before = pid_of("keeper")
             assert pid_of("newcomer") is None, "newcomer is running before the switch"
@@ -99,10 +99,10 @@ in
             assert "newcomer" in out, f"the engine did not mention newcomer: {out}"
 
         with subtest("the one that went away is down"):
-            machine.wait_until_fails("pgrep -f '[f]inix-daemon-goner'", timeout=60)
+            machine.wait_until_fails("pgrep -f '[h]armonix-daemon-goner'", timeout=60)
 
         with subtest("the one that arrived is up"):
-            machine.wait_until_succeeds("pgrep -f '[f]inix-daemon-newcomer'", timeout=60)
+            machine.wait_until_succeeds("pgrep -f '[h]armonix-daemon-newcomer'", timeout=60)
 
         with subtest("and the one that did not change was left alone"):
             # the whole point: the same process, not a restarted one. An engine which cannot tell
@@ -128,8 +128,8 @@ in
         wait_booted()
 
         with subtest("the first generation's services are up"):
-            machine.wait_until_succeeds("pgrep -f '[f]inix-daemon-keeper'", timeout=60)
-            machine.wait_until_succeeds("pgrep -f '[f]inix-daemon-goner'", timeout=60)
+            machine.wait_until_succeeds("pgrep -f '[h]armonix-daemon-keeper'", timeout=60)
+            machine.wait_until_succeeds("pgrep -f '[h]armonix-daemon-goner'", timeout=60)
             keeper_before = pid_of("keeper")
 
         with subtest("switching still succeeds, but says it could not reconcile"):

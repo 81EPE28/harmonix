@@ -83,7 +83,7 @@ in
     wait_booted()
 
     with subtest("the machine is up, with its boot-side daemon running"):
-        machine.wait_until_succeeds("pgrep -f '[f]inix-daemon-running-daemon'", timeout=60)
+        machine.wait_until_succeeds("pgrep -f '[h]armonix-daemon-running-daemon'", timeout=60)
 
     with subtest("the shutdown units have not run while the system is up"):
         # if these had run already, a shutdown unit would be an ordinary oneshot

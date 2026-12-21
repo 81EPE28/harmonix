@@ -117,7 +117,7 @@ rec {
 
     def pid_of(name):
         # the bracket keeps pgrep's own command line from matching itself
-        code, out = machine.execute(f"pgrep -f '[f]inix-daemon-{name}'")
+        code, out = machine.execute(f"pgrep -f '[h]armonix-daemon-{name}'")
         return out.strip() if code == 0 else None
 
 

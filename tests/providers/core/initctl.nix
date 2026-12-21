@@ -53,7 +53,7 @@ in
 
     machine.start()
     wait_booted()
-    machine.wait_until_succeeds("pgrep -f '[f]inix-daemon-subject'", timeout=60)
+    machine.wait_until_succeeds("pgrep -f '[h]armonix-daemon-subject'", timeout=60)
 
     with subtest("list is one table covering every tree"):
         out = machine.succeed("initctl list")

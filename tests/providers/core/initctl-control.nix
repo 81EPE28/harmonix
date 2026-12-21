@@ -47,15 +47,15 @@ in
 
     machine.start()
     wait_booted()
-    machine.wait_until_succeeds("pgrep -f '[f]inix-daemon-subject'", timeout=60)
+    machine.wait_until_succeeds("pgrep -f '[h]armonix-daemon-subject'", timeout=60)
 
     with subtest("stop reaches the backend's own deactivate"):
         machine.succeed("initctl stop subject")
-        machine.wait_until_fails("pgrep -f '[f]inix-daemon-subject'", timeout=60)
+        machine.wait_until_fails("pgrep -f '[h]armonix-daemon-subject'", timeout=60)
 
     with subtest("and start reaches its activate"):
         machine.succeed("initctl start subject")
-        machine.wait_until_succeeds("pgrep -f '[f]inix-daemon-subject'", timeout=60)
+        machine.wait_until_succeeds("pgrep -f '[h]armonix-daemon-subject'", timeout=60)
         assert machine.succeed("initctl status subject").strip() == "running"
 
     with subtest("restart replaces the process rather than leaving it"):
@@ -67,7 +67,7 @@ in
         # by pid, not by absence: a restart which did nothing at all would pass a check that only
         # looked for something running afterwards.
         machine.wait_until_succeeds(
-            f"pgrep -f '[f]inix-daemon-subject' | grep -qv '^{was}$'", timeout=60
+            f"pgrep -f '[h]armonix-daemon-subject' | grep -qv '^{was}$'", timeout=60
         )
   '';
 }

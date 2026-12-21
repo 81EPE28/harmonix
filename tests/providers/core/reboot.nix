@@ -62,7 +62,7 @@ in
     wait_booted()
 
     with subtest("the machine is up, with its boot-side daemon running"):
-        machine.wait_until_succeeds("pgrep -f '[f]inix-daemon-running-daemon'", timeout=60)
+        machine.wait_until_succeeds("pgrep -f '[h]armonix-daemon-running-daemon'", timeout=60)
 
     # backgrounded and unchecked, for `core/shutdown.nix`'s reason: this takes the driver's own
     # shell down with the machine, so there is nothing left to report an exit status to. A bare
