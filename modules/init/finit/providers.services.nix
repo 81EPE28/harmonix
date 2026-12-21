@@ -65,131 +65,149 @@ let
   };
 in
 {
+  options.finit.enable = lib.mkOption {
+    type = lib.types.bool;
+    default = false;
+    example = true;
+    description = ''
+      Whether to boot finit as PID 1. Sets {option}`providers.services.backend` to `finit` by
+      default.
+    '';
+  };
+
   options.providers.services = {
     backend = lib.mkOption {
       type = lib.types.enum [ "finit" ];
     };
   };
 
-  config = lib.mkIf (cfg.backend == "finit") {
-    # Activation also runs in finit's finix-setup plugin, so it runs twice here. It is
-    # idempotent; the plugin is to be removed.
-    providers.services.pid1.exec = [ "${finit}/bin/finit" ];
+  config = lib.mkMerge [
+    (lib.mkIf config.finit.enable {
+      providers.services.backend = lib.mkDefault "finit";
+    })
 
-    # finit mounts /sys/fs/cgroup (it manages cgroups), /dev/pts and /dev/shm itself. Its
-    # /dev/mqueue is a tmpfs, not mqueue, so finix-init mounts the real one first.
-    providers.services.initPaths = {
-      "/sys/fs/cgroup" = null;
-      "/dev/pts" = null;
-      "/dev/shm" = null;
-    }
-    // lib.getAttrs [ "/dev/mqueue" ] (
-      import ../../providers/services/init-paths.nix { inherit config; }
-    );
+    (lib.mkIf (cfg.backend == "finit") {
+      # Activation also runs in finit's finix-setup plugin, so it runs twice here. It is
+      # idempotent; the plugin is to be removed.
+      providers.services.pid1.exec = [ "${finit}/bin/finit" ];
 
-    providers.services.pid1.shutdownCommands = {
-      poweroff = "${finit}/bin/poweroff";
-      reboot = "${finit}/bin/reboot";
-      halt = "${finit}/bin/halt";
-    };
+      system.switch.inhibitors.finit-format = "libconfuse";
 
-    providers.services.supportedFeatures = {
-      # finit can bound stopping (`kill`) but not starting
-      startTimeout = false;
-      stopTimeout = true;
-
-      # all of them: notify and s6 natively, pidfile through `pidfile`, the rest through the
-      # companion task
-      readiness = [
-        "fork"
-        "notify"
-        "s6"
-        "waitFor.socket"
-        "waitFor.pidfile"
-        "waitFor.path"
-        "waitFor.check"
-      ];
-
-      user = true;
-      group = true;
-      path = true;
-    };
-
-    # No user scope: finit has no per-user mode yet (as non-root, non-PID-1 it exits
-    # EX_NOPERM).
-
-    environment.systemPackages = [ finit ];
-
-    # `initctl enable` links stanzas here
-    providers.services.tmpfiles.rules = [
-      {
-        path = "/etc/finit.d/enabled";
-        type.directory.mode = "0755";
+      # finit mounts /sys/fs/cgroup (it manages cgroups), /dev/pts and /dev/shm itself. Its
+      # /dev/mqueue is a tmpfs, not mqueue, so finix-init mounts the real one first.
+      providers.services.initPaths = {
+        "/sys/fs/cgroup" = null;
+        "/dev/pts" = null;
+        "/dev/shm" = null;
       }
-    ];
+      // lib.getAttrs [ "/dev/mqueue" ] (
+        import ../../providers/services/init-paths.nix { inherit config; }
+      );
 
-    environment.etc =
-      lib.mapAttrs
-        (_: source: {
-          inherit source;
-          # a direct symlink, so activation does not make finit reload every stanza
-          mode = "direct-symlink";
-        })
-        (
-          {
-            "finit.conf" = render.conf settings;
-          }
-          // render.files {
-            inherit (stanzas) services;
-            tasks = stanzas.tasks // {
-              ctrl-alt-del = ctrlAltDel;
-            };
-          }
-        )
-      // lib.optionalAttrs (shutdownScript != null) {
-        # The shutdown script as a HOOK_SHUTDOWN hook, which finit waits for. A `run` stanza
-        # is not ordered against the power-off and can be skipped.
-        "finit/hook/sys/shutdown/providers-services-shutdown".source = shutdownScript;
+      providers.services.pid1.shutdownCommands = {
+        poweroff = "${finit}/bin/poweroff";
+        reboot = "${finit}/bin/reboot";
+        halt = "${finit}/bin/halt";
       };
 
-    # A unit is up if its companion's condition file exists in /run/finit/cond. Oneshots that
-    # are up report `done`.
-    providers.services.ctl.status = toString (
-      pkgs.writeShellScript "finit-status" (
-        lib.concatStrings (
-          lib.mapAttrsToList (name: unit: ''
-            if [ -e /run/finit/cond/${conditionOf name} ]; then
-              printf '%s\t%s\n' ${lib.escapeShellArg name} ${
-                if kindOf unit == "oneshot" then "done" else "running"
-              }
-            else
-              printf '%s\tstopped\n' ${lib.escapeShellArg name}
-            fi
-          '') bootSide
+      providers.services.supportedFeatures = {
+        # finit can bound stopping (`kill`) but not starting
+        startTimeout = false;
+        stopTimeout = true;
+
+        # all of them: notify and s6 natively, pidfile through `pidfile`, the rest through the
+        # companion task
+        readiness = [
+          "fork"
+          "notify"
+          "s6"
+          "waitFor.socket"
+          "waitFor.pidfile"
+          "waitFor.path"
+          "waitFor.check"
+        ];
+
+        user = true;
+        group = true;
+        path = true;
+      };
+
+      # No user scope: finit has no per-user mode yet (as non-root, non-PID-1 it exits
+      # EX_NOPERM).
+
+      environment.systemPackages = [ finit ];
+
+      # `initctl enable` links stanzas here
+      providers.services.tmpfiles.rules = [
+        {
+          path = "/etc/finit.d/enabled";
+          type.directory.mode = "0755";
+        }
+      ];
+
+      environment.etc =
+        lib.mapAttrs
+          (_: source: {
+            inherit source;
+            # a direct symlink, so activation does not make finit reload every stanza
+            mode = "direct-symlink";
+          })
+          (
+            {
+              "finit.conf" = render.conf settings;
+            }
+            // render.files {
+              inherit (stanzas) services;
+              tasks = stanzas.tasks // {
+                ctrl-alt-del = ctrlAltDel;
+              };
+            }
+          )
+        // lib.optionalAttrs (shutdownScript != null) {
+          # The shutdown script as a HOOK_SHUTDOWN hook, which finit waits for. A `run` stanza
+          # is not ordered against the power-off and can be skipped.
+          "finit/hook/sys/shutdown/providers-services-shutdown".source = shutdownScript;
+        };
+
+      # A unit is up if its companion's condition file exists in /run/finit/cond. Oneshots that
+      # are up report `done`.
+      providers.services.ctl.status = toString (
+        pkgs.writeShellScript "finit-status" (
+          lib.concatStrings (
+            lib.mapAttrsToList (name: unit: ''
+              if [ -e /run/finit/cond/${conditionOf name} ]; then
+                printf '%s\t%s\n' ${lib.escapeShellArg name} ${
+                  if kindOf unit == "oneshot" then "done" else "running"
+                }
+              else
+                printf '%s\tstopped\n' ${lib.escapeShellArg name}
+              fi
+            '') bootSide
+          )
         )
-      )
-    );
+      );
 
-    # `initctl reload` reconciles finit with /etc/finit.d by itself
-    # (tests/finit/remain-after-exit.nix). So `list` reports nothing and both operations reload.
-    providers.services.switch = {
-      list = pkgs.writeShellScript "finit-list" ":";
+      # `initctl reload` reconciles finit with /etc/finit.d by itself
+      # (tests/finit/remain-after-exit.nix). So `list` reports nothing and both operations reload.
+      providers.services.switch = {
+        list = pkgs.writeShellScript "finit-list" ":";
 
-      activate = pkgs.writeShellScript "finit-reload" ''
-        ${lib.getExe' finit "initctl"} reload
-      '';
+        activate = pkgs.writeShellScript "finit-reload" ''
+          ${lib.getExe' finit "initctl"} reload
+        '';
 
-      deactivate = pkgs.writeShellScript "finit-reload" ''
-        ${lib.getExe' finit "initctl"} reload
-      '';
-    };
+        deactivate = pkgs.writeShellScript "finit-reload" ''
+          ${lib.getExe' finit "initctl"} reload
+        '';
+      };
 
-    assertions = lib.mapAttrsToList (name: _: {
-      assertion = !(cfg.units ? ${companionOf name});
-      message = ''
-        providers.services.units.${companionOf name} collides with the companion task the finit
-        backend emits for providers.services.units.${name}. Rename one of them.
-      '';
-    }) bootSide;
-  };
+      assertions = lib.mapAttrsToList (name: _: {
+        assertion = !(cfg.units ? ${companionOf name});
+        message = ''
+          providers.services.units.${companionOf name} collides with the companion task the finit
+          backend emits for providers.services.units.${name}. Rename one of them.
+        '';
+      }) bootSide;
+    })
+  ];
 }

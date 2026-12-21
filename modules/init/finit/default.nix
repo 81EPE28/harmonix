@@ -11,9 +11,6 @@ in
     ./initrd.nix
     ./providers.services.nix
 
-    (lib.mkRemovedOptionModule [ "finit" "enable" ] ''
-      Set providers.services.backend = "finit" instead.
-    '')
     (lib.mkRemovedOptionModule [ "finit" "package" ] ''
       Override pkgs.finit with an overlay instead.
     '')
