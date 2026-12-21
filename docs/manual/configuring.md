@@ -14,7 +14,7 @@ This page serves as a high level overview for configuring a finix system. It int
 
 ### Init system and service manager
 
-Services are declared once, under `providers.services.units`, and run by the backend chosen with `providers.services.backend`: finit, dinit, runit, s6-rc, finix-rc and others. The modules under `services.*` declare their daemons the same way, so they run on any backend.
+Services are declared once, under `providers.services.units`, and run by the backend you enable, such as `finit.enable`, `dinit.enable`, `runit.enable` or `s6-rc.enable`. The modules under `services.*` declare their daemons the same way, so they run on any backend.
 
 ```nix
 providers.services.units.network-manager = {
