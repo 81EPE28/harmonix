@@ -7,8 +7,8 @@
 let
   plymouth = config.programs.plymouth.enable or false;
 
-  # finix's early boot plugin
-  finix-setup = pkgs.callPackage ../../../pkgs/finix-setup {
+  # harmonix's early boot plugin
+  harmonix-setup = pkgs.callPackage ../../../pkgs/harmonix-setup {
     extraPackages = lib.unique (
       lib.flatten (
         lib.concatMap (v: lib.optional v.enable (v.packages or [ ])) (
@@ -28,7 +28,7 @@ in
 )).overrideAttrs
   (o: {
     configureFlags = o.configureFlags or [ ] ++ [
-      "--with-plugin-path=${finix-setup}/lib/finit/plugins"
+      "--with-plugin-path=${harmonix-setup}/lib/finit/plugins"
 
       # synchronous shutdown hooks, for the shutdown script
       "--enable-hook-scripts-plugin=yes"

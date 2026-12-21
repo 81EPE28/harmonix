@@ -137,7 +137,7 @@ in
       lib.mapAttrsToList (_: fs: {
         assertion = fs.fsType == "auto" || options.boot.supportedFilesystems ? ${fs.fsType};
         message = ''
-          fileSystems."${fs.mountPoint}" uses fsType "${fs.fsType}", which finix has no
+          fileSystems."${fs.mountPoint}" uses fsType "${fs.fsType}", which harmonix has no
           filesystem module for. Supported types: ${lib.concatStringsSep ", " (lib.attrNames options.boot.supportedFilesystems)}
         '';
       }) config.fileSystems

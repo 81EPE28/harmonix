@@ -5,7 +5,7 @@ let
   pkgs = import sources.nixpkgs { };
   modules = import ../modules;
 
-  repoUrl = "https://github.com/finix-community/finix";
+  repoUrl = "https://github.com/harmonix-community/harmonix";
 
   eval = lib.evalModules {
     class = "nixos";
@@ -29,7 +29,7 @@ let
     in
     if lib.hasPrefix (toString ../modules) file then
       {
-        name = "<finix/modules${rel}>";
+        name = "<harmonix/modules${rel}>";
         url = "${repoUrl}/blob/main/modules${rel}" + lib.optionalString (line != null) "#L${toString line}";
         inherit line;
       }
@@ -45,7 +45,7 @@ let
     inherit (eval) options;
   };
 
-  optionsTreeJSON = pkgs.writeText "finix-options-tree.json" (builtins.toJSON optionsTree);
+  optionsTreeJSON = pkgs.writeText "harmonix-options-tree.json" (builtins.toJSON optionsTree);
 
   python = pkgs.python3.withPackages (ps: [
     ps.markdown-it-py
@@ -53,7 +53,7 @@ let
     ps.pygments
   ]);
 in
-pkgs.runCommandLocal "finix-documentation"
+pkgs.runCommandLocal "harmonix-documentation"
   {
     nativeBuildInputs = [ python ];
     passthru = { inherit optionsTreeJSON; };
@@ -64,7 +64,7 @@ pkgs.runCommandLocal "finix-documentation"
       --manual-dir ${./manual} \
       --manpage-urls ${./manpage-urls.json} \
       --static-dir ${./generator/static} \
-      --logo ${../assets/finix-logo.svg} \
+      --logo ${../assets/harmonix-logo.svg} \
       --repo-url ${repoUrl} \
       --out "$out"
   ''

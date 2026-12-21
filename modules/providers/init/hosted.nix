@@ -22,7 +22,7 @@ let
     else
       throw message;
 
-  finixPower = lib.getExe (pkgs.callPackage ../../../pkgs/finix-power { });
+  harmonixPower = lib.getExe (pkgs.callPackage ../../../pkgs/harmonix-power { });
 in
 {
   rcinit = pkgs.writeShellScript "rc.init" ''
@@ -49,7 +49,7 @@ in
     done
     kill -s KILL -1 2>/dev/null
 
-    exec ${finixPower} "$1"
+    exec ${harmonixPower} "$1"
   '';
 
   # every hosting init asserts this

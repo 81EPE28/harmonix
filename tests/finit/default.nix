@@ -18,7 +18,7 @@ in
       imports = map (part: part.nodes.machine) parts;
 
       # finit is PID 1 here: the contract needs a backend named before it can point boot.init
-      # at one. getty supplies the terminal finix asserts exists.
+      # at one. getty supplies the terminal harmonix asserts exists.
       providers.services.backend = "finit";
       services.getty.enable = true;
 
@@ -34,8 +34,8 @@ in
       machine.start()
 
       # wait for full boot sequence
-      machine.wait_for_console_text("finix - stage 1")
-      machine.wait_for_console_text("finix - stage 2")
+      machine.wait_for_console_text("harmonix - stage 1")
+      machine.wait_for_console_text("harmonix - stage 2")
       machine.wait_for_console_text("entering runlevel S")
       machine.wait_for_console_text("entering runlevel 2")
 

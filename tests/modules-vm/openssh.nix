@@ -32,7 +32,7 @@ let
       }
       ''
         mkdir -p $out
-        ssh-keygen -t ed25519 -N "" -C finix-test -f $out/id_ed25519
+        ssh-keygen -t ed25519 -N "" -C harmonix-test -f $out/id_ed25519
         cp $out/id_ed25519.pub $out/authorized_keys
       '';
 in

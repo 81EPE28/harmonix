@@ -6,7 +6,7 @@
 }:
 let
   qcow2Image =
-    pkgs.runCommand "finix-${config.image.fileName}"
+    pkgs.runCommand "harmonix-${config.image.fileName}"
       {
         nativeBuildInputs = [ pkgs.qemu-utils ];
       }

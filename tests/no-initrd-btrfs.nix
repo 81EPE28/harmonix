@@ -25,13 +25,13 @@
       };
 
       virtualisation.qemu.rootImage = import ./lib/gpt-image.nix { inherit pkgs; } {
-        name = "finix-root-btrfs.img";
+        name = "harmonix-root-btrfs.img";
         partuuid = "8c4b35a2-6f3e-4e6b-9d1a-2b7f0c5e9a11";
         filesystem =
           let
             closure = pkgs.closureInfo { rootPaths = [ config.system.topLevel ]; };
           in
-          pkgs.runCommand "finix-root-btrfs-fs.img"
+          pkgs.runCommand "harmonix-root-btrfs-fs.img"
             {
               nativeBuildInputs = [
                 pkgs.btrfs-progs
@@ -45,7 +45,7 @@
               cp ${closure}/registration root/nix-path-registration
 
               truncate -s 3G $out
-              mkfs.btrfs -L finix-root --rootdir root $out
+              mkfs.btrfs -L harmonix-root --rootdir root $out
             '';
       };
     };

@@ -2,7 +2,7 @@
 #
 # nxinit is the thinnest backend here: it blocks three signals, execs one compiled-in child,
 # reaps what lands on pid 1, and answers a signal each for reboot and poweroff. Everything the
-# contract offers above that is finix's, in shell, exactly as it is for sinit - so this test is
+# contract offers above that is harmonix's, in shell, exactly as it is for sinit - so this test is
 # sinit's questions asked of a different init.
 #
 # Two things are specific to this backend and are the reason the test exists at all:

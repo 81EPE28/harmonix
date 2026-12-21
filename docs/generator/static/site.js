@@ -35,7 +35,7 @@
   document.addEventListener("DOMContentLoaded", () => {
     const input = document.getElementById("search");
     const list = document.getElementById("search-results");
-    const index = window.FINIX_SEARCH || [];
+    const index = window.HARMONIX_SEARCH || [];
     let selected = 0;
 
     function score(name, desc, terms) {

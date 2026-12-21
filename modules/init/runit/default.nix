@@ -353,7 +353,7 @@ in
       };
 
       # runit runs /etc/runit/1, 2 and 3 (setup, supervise, teardown). Activation, which creates
-      # them, runs in finix-init first.
+      # them, runs in harmonix-init first.
       providers.services.pid1.exec = [ "${pkgs.runit}/bin/runit-init" ];
 
       # runit mounts nothing itself

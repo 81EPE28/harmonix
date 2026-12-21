@@ -1,5 +1,5 @@
-# Stage 1, once per initrd PID 1: finit as `self`, and finix-initrd hosting finix-rc (dinit
-# has no initrd mode, so its initrd falls back to finix-rc).
+# Stage 1, once per initrd PID 1: finit as `self`, and harmonix-initrd hosting harmonix-rc (dinit
+# has no initrd mode, so its initrd falls back to harmonix-rc).
 #
 #   nix-build tests -A initrd.luks.dinit
 {

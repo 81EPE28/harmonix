@@ -1,8 +1,8 @@
 # Installation
 
-This guide contains instructions for installing finix from the standard NixOS installation environment and tools, as well as from the experimental graphical installer based on Calamares.
+This guide contains instructions for installing harmonix from the standard NixOS installation environment and tools, as well as from the experimental graphical installer based on Calamares (upstream finix's installer, which still offers "Finix" naming — see below).
 
-finix can be installed and configured using any of channels, pinned inputs, or flakes.
+harmonix can be installed and configured using any of channels, pinned inputs, or flakes.
 
 ## Acknowledgements
 
@@ -22,7 +22,7 @@ An internet connection is required to complete this installation.
 
 2GB of RAM and 32GB of available storage are recommended at minimum.
 
-If you are looking to convert a pre-existing NixOS installation, it is highly recommended that you create a separate root partition for finix to work under.
+If you are looking to convert a pre-existing NixOS installation, it is highly recommended that you create a separate root partition for harmonix to work under.
 
 ## Graphical (Calamares) Installation
 
@@ -148,7 +148,7 @@ parted /dev/sda -- mkpart primary linux-swap -8GB 100%
 To initialize an `ext4` root partition without encryption, execute the following command. 
 
 ```bash
-mkfs.ext4 -L finix /dev/sda1
+mkfs.ext4 -L harmonix /dev/sda1
 ```
 
 To initialise a swap partition, execute the following.
@@ -165,7 +165,7 @@ mkfs.fat -F 32 -n boot /dev/sda3
 
 #### LUKS volumes
 
-Finix supports encrypting partitions using LUKS. To create an encrypted volume and initialise an ext4 filesystem in it, run the following commands: 
+Harmonix supports encrypting partitions using LUKS. To create an encrypted volume and initialise an ext4 filesystem in it, run the following commands: 
 
 ```
 cryptsetup luksFormat /dev/disk/by-uuid/... crypted
@@ -182,7 +182,7 @@ Verify passphrase: ***
 cryptsetup luksOpen /dev/disk/by-uuid/... crypted
 
 # format the decrypted drive under mapper to ext4 
-mkfs.ext4 -L finix /dev/mapper/crypted
+mkfs.ext4 -L harmonix /dev/mapper/crypted
 ```
 
 ### Mounting disks
@@ -190,7 +190,7 @@ mkfs.ext4 -L finix /dev/mapper/crypted
 To mount your root partition, run the following.
 
 ```bash
-mount /dev/disk/by-label/finix /mnt
+mount /dev/disk/by-label/harmonix /mnt
 ```
 
 UEFI systems: To mount your EFI system partition, run the following.
@@ -279,7 +279,7 @@ hardware.firmware = [ pkgs.linux-firmware ];
 
 **VirtualBox**
 
-If you are installing finix into a VirtualBox machine, you will only need to remove this option at the bottom of `hardware-configuration.nix`.
+If you are installing harmonix into a VirtualBox machine, you will only need to remove this option at the bottom of `hardware-configuration.nix`.
 
 ```nix
 virtualisation.virtualbox.guest.enable = true;
@@ -287,7 +287,7 @@ virtualisation.virtualbox.guest.enable = true;
 
 **QEMU**
 
-If you are installing finix into a QEMU-based virtual machine, you will need to keep or re-add the following statement in your hardware configuration:
+If you are installing harmonix into a QEMU-based virtual machine, you will need to keep or re-add the following statement in your hardware configuration:
 
 ```nix
 {
@@ -306,10 +306,10 @@ If you are installing finix into a QEMU-based virtual machine, you will need to 
 }
 ```
 
-Since modulesPath does not exist by default in finix, you will need to add the following to your flake.nix inside finix.lib.finixSystem to expose it (or system.nix if you are using channels):
+Since modulesPath does not exist by default in harmonix, you will need to add the following to your flake.nix inside harmonix.lib.harmonixSystem to expose it (or system.nix if you are using channels):
 
 ```nix
-finix.lib.finixSystem {
+harmonix.lib.harmonixSystem {
   inherit (pkgs) lib;
   specialArgs = {
     modulesPath = toString nixpkgs + "/nixos/modules";
@@ -336,7 +336,7 @@ The specified device must be a whole disk name.
 
 #### LUKS devices
 
-Finix does not ship the `boot.initrd.luks.devices` option set, so you will need to manually add entries for the encrypted volume and its respective mapped name in `/dev/mapper`. Here is an example configuration:
+Harmonix does not ship the `boot.initrd.luks.devices` option set, so you will need to manually add entries for the encrypted volume and its respective mapped name in `/dev/mapper`. Here is an example configuration:
 
 ```nix
 fileSystems."/" = {
@@ -354,7 +354,7 @@ fileSystems."crypted" = {
 
 ### Configuring Flakes or Channels
 
-Run `mkdir -p /mnt/etc/finix` to create a finix directory under `/mnt/etc`, and `cd` into it. The next few steps will differ if you plan to configure finix with a flake-based or channel-based workflow, so go ahead and skip to the appropriate section. You cannot configure both flakes and channels at the same time -- you can only configure one or the other. Flakes are the generally recommended method for pinning nix dependencies.
+Run `mkdir -p /mnt/etc/harmonix` to create a harmonix directory under `/mnt/etc`, and `cd` into it. The next few steps will differ if you plan to configure harmonix with a flake-based or channel-based workflow, so go ahead and skip to the appropriate section. You cannot configure both flakes and channels at the same time -- you can only configure one or the other. Flakes are the generally recommended method for pinning nix dependencies.
 
 #### Flakes
 
@@ -393,7 +393,7 @@ Run these three commands to add the channels you will need:
 
 ```bash
 nix-channel --add https://channels.nixos.org/nixos-unstable nixos
-nix-channel --add https://github.com/finix-community/finix/archive/refs/heads/main.tar.gz finix
+nix-channel --add https://github.com/harmonix-community/harmonix/archive/refs/heads/main.tar.gz harmonix
 nix-channel --update
 ```
 
@@ -401,7 +401,7 @@ nix-channel --update
 
 Copy the contents of your edited `/mnt/etc/nixos/hardware-configuration.nix` into the hardware configuration file you cloned from the examples repository.
 
-You can now edit `configuration.nix` to your liking. The default configuration comes preset with options for network setup, preferred editors, and sudo/doas. Refer to our [options search](https://finix-community.github.io/finix/options.html) for a comprehensive list of configuration modules, or our [configuration guide](https://finix-community.github.io/finix/configuring.html) for a more simplified overview of common options. You will need to add any wanted modules into the top level `imports` statement in order for them to be included at evaluation time.
+You can now edit `configuration.nix` to your liking. The default configuration comes preset with options for network setup, preferred editors, and sudo/doas. Refer to our [options search](https://harmonix-community.github.io/harmonix/options.html) for a comprehensive list of configuration modules, or our [configuration guide](https://harmonix-community.github.io/harmonix/configuring.html) for a more simplified overview of common options. You will need to add any wanted modules into the top level `imports` statement in order for them to be included at evaluation time.
 
 It is generally recommended to add the `shadow` package into your packages list, if it is not there already. Some users have reported an issue where the root user password prompt does not appear at install time without this package. You may remove it after installation as it is enabled by default.
 
@@ -429,24 +429,24 @@ nixos-install --root /mnt --flake /path/to/flake/directory#<desired profile name
 **Channel-based install command**
 
 ```bash
-nixos-install --root /mnt --file /mnt/etc/finix/system.nix --channel /nix/var/nix/profiles/per-user/root/channels
+nixos-install --root /mnt --file /mnt/etc/harmonix/system.nix --channel /nix/var/nix/profiles/per-user/root/channels
 ```
 
 ### Wrapping up
 
 If you added `pkgs.shadow` to your list of system packages, you will be prompted to set the password for the root user account. Once the install command completes, you can run `nixos-enter --root /mnt -c 'passwd user'` to set a password for your user account.
 
-Once installation has completed, reboot your system and remove the flash drive with the NixOS live environment. Welcome to finix!
+Once installation has completed, reboot your system and remove the flash drive with the NixOS live environment. Welcome to harmonix!
 
 ## Post installation notes
 
 It is recommended to copy your configuration files into your home folder so you do not need root privileges to edit them. An example set of commands to use might be: 
 
 ```bash
-cp /etc/finix ~/.config/finix
+cp /etc/harmonix ~/.config/harmonix
 
 # root is the owner of those files, so we need to chown them
-sudo chown username:users ~/.config/finix -r
+sudo chown username:users ~/.config/harmonix -r
 ```
 
 For more information on configuring your system, see [Configuring](./configuring.md).

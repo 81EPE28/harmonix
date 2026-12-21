@@ -150,7 +150,7 @@ in
 
     system.topLevel = checkAssertWarn (
       pkgs.stdenvNoCC.mkDerivation {
-        name = "finix-system";
+        name = "harmonix-system";
         preferLocalBuild = true;
         allowSubstitutes = false;
         checks = config.system.checks;
@@ -161,7 +161,7 @@ in
           ''
             mkdir -p $out $out/bin
 
-            echo -n "finix" > $out/nixos-version
+            echo -n "harmonix" > $out/nixos-version
 
             cp ${config.system.activation.out} $out/activate
 
@@ -188,16 +188,16 @@ in
             ${coreutils}/bin/ln -s ${config.boot.initrd.package}/initrd $out/initrd
           ''
           + lib.optionalString (config.providers.services.initConfig != null) ''
-            # read by finix-init, which needs the toplevel's own path
+            # read by harmonix-init, which needs the toplevel's own path
             ${pkgs.buildPackages.jq}/bin/jq --arg system "$out" '. + { $system }' \
-              ${config.providers.services.initConfig} > $out/finix-init.json
+              ${config.providers.services.initConfig} > $out/harmonix-init.json
           ''
           + ''
             cp ${../../init/finit/switch-to-configuration.sh} $out/bin/switch-to-configuration
             substituteInPlace $out/bin/switch-to-configuration \
               --subst-var out \
               --subst-var-by bash ${pkgs.bash} \
-              --subst-var-by distroId finix \
+              --subst-var-by distroId harmonix \
               --subst-var-by logger ${pkgs.util-linuxMinimal} \
               --subst-var-by coreutils ${config.programs.coreutils.package} \
               --subst-var-by installHook ${config.providers.bootloader.installHook} \

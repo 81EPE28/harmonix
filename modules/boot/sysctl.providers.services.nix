@@ -7,7 +7,7 @@
 }:
 let
   # generated here, not read back from `environment.etc` (see below)
-  sysctlConf = pkgs.writeText "60-finix.conf" (
+  sysctlConf = pkgs.writeText "60-harmonix.conf" (
     lib.concatStrings (
       lib.mapAttrsToList (
         n: v: lib.optionalString (v != null) "${n}=${if v == false then "0" else toString v}\n"
@@ -17,7 +17,7 @@ let
 in
 {
   config = {
-    environment.etc."sysctl.d/60-finix.conf".source = sysctlConf;
+    environment.etc."sysctl.d/60-harmonix.conf".source = sysctlConf;
 
     providers.services.units.sysctl = {
       description = "apply kernel variables";

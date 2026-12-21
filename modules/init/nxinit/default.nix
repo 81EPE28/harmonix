@@ -1,7 +1,7 @@
 # A providers.init implementation backed by nxinit (github.com/bunless/nxinit), which only runs
 # one child, reaps, and answers reboot and poweroff signals.
 #
-# It runs any service manager that offers providers.services.pid1.hosted. finix-rc is imported
+# It runs any service manager that offers providers.services.pid1.hosted. harmonix-rc is imported
 # with it and is the default.
 #
 # pkgs/nxinit patches two things in: a configurable rc.init, and running rc.shutdown on a
@@ -22,7 +22,7 @@ let
   };
 in
 {
-  imports = [ ../finix-rc ];
+  imports = [ ../harmonix-rc ];
 
   options.nxinit.enable = lib.mkOption {
     type = lib.types.bool;
@@ -30,7 +30,7 @@ in
     example = true;
     description = ''
       Whether to boot nxinit as PID 1. Sets {option}`providers.init.backend` to `nxinit`, and
-      {option}`providers.services.backend` to `finix-rc`, by default.
+      {option}`providers.services.backend` to `harmonix-rc`, by default.
     '';
   };
 
@@ -42,7 +42,7 @@ in
     (lib.mkIf config.nxinit.enable {
       providers.init.backend = lib.mkDefault "nxinit";
       # below mkDefault, so another service manager's `enable` wins
-      providers.services.backend = lib.mkOverride 1100 "finix-rc";
+      providers.services.backend = lib.mkOverride 1100 "harmonix-rc";
     })
 
     (lib.mkIf (config.providers.init.backend == "nxinit") {
@@ -51,10 +51,10 @@ in
       providers.init.exec = [ (lib.getExe' nxinit' "nxinit") ];
 
       # /dev/fd: nxinit execs through a file descriptor, so a script interpreter is handed
-      # /dev/fd/N. udev creates /dev/fd only later, so finix-init links it before the exec. Not
+      # /dev/fd/N. udev creates /dev/fd only later, so harmonix-init links it before the exec. Not
       # needed once rc.init is an ELF.
       #
-      # nxinit mounts nothing, so finix-init mounts these.
+      # nxinit mounts nothing, so harmonix-init mounts these.
       providers.services.initPaths = {
         "/dev/fd".symlink.target = "/proc/self/fd";
       }

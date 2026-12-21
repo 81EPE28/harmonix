@@ -87,14 +87,14 @@ in
     })
 
     (lib.mkIf (cfg.backend == "finit") {
-      # Activation also runs in finit's finix-setup plugin, so it runs twice here. It is
+      # Activation also runs in finit's harmonix-setup plugin, so it runs twice here. It is
       # idempotent; the plugin is to be removed.
       providers.services.pid1.exec = [ "${finit}/bin/finit" ];
 
       system.switch.inhibitors.finit-format = "libconfuse";
 
       # finit mounts /sys/fs/cgroup (it manages cgroups), /dev/pts and /dev/shm itself. Its
-      # /dev/mqueue is a tmpfs, not mqueue, so finix-init mounts the real one first.
+      # /dev/mqueue is a tmpfs, not mqueue, so harmonix-init mounts the real one first.
       providers.services.initPaths = {
         "/sys/fs/cgroup" = null;
         "/dev/pts" = null;

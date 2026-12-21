@@ -31,14 +31,14 @@
       };
 
       virtualisation.qemu.rootImage = import ./lib/gpt-image.nix { inherit pkgs; } {
-        name = "finix-root.img";
+        name = "harmonix-root.img";
         partuuid = "8c4b35a2-6f3e-4e6b-9d1a-2b7f0c5e9a11";
         filesystem =
           let
             # sized to fit its contents exactly, which leaves nowhere for activation to write
             image = pkgs.callPackage "${pkgs.path}/nixos/lib/make-ext4-fs.nix" {
               storePaths = [ config.system.topLevel ];
-              volumeLabel = "finix-root";
+              volumeLabel = "harmonix-root";
 
               # the mount points stage 2 needs on a root which is otherwise nothing but a store.
               # A machine on a tmpfs root gets these from the initrd having made them.
@@ -48,7 +48,7 @@
               '';
             };
           in
-          pkgs.runCommand "finix-root-fs.img" { nativeBuildInputs = [ pkgs.e2fsprogs ]; } ''
+          pkgs.runCommand "harmonix-root-fs.img" { nativeBuildInputs = [ pkgs.e2fsprogs ]; } ''
             cp ${image} $out
             chmod +w $out
 

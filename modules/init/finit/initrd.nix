@@ -152,8 +152,8 @@ in
             source = "${finit}/bin/finit";
           }
           {
-            target = "/etc/tmpfiles.d/finix.conf";
-            source = pkgs.writeText "finix.conf" ''
+            target = "/etc/tmpfiles.d/harmonix.conf";
+            source = pkgs.writeText "harmonix.conf" ''
               d /sysroot
               d /tmp
             '';

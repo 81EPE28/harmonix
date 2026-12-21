@@ -36,12 +36,12 @@ let
 
   rootFs = pkgs.callPackage (pkgs.path + "/nixos/lib/make-ext4-fs.nix") {
     storePaths = [ config.system.topLevel ];
-    volumeLabel = "finix-root";
+    volumeLabel = "harmonix-root";
     populateImageCommands = "mkdir -p ./files/boot";
   };
 
   esp =
-    pkgs.runCommand "finix-esp"
+    pkgs.runCommand "harmonix-esp"
       {
         nativeBuildInputs = [
           pkgs.coreutils
@@ -63,7 +63,7 @@ let
       '';
 
   rawImage =
-    pkgs.runCommand "finix-${config.image.fileName}"
+    pkgs.runCommand "harmonix-${config.image.fileName}"
       {
         nativeBuildInputs = [
           pkgs.coreutils
@@ -84,14 +84,14 @@ let
         unit: sectors
         start=${toString biosBootStart}, size=${toString biosBootSectors}, type=21686148-6449-6E6F-744E-656564454649, name=bios-boot
         start=${toString espStart}, size=${toString espSectors}, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, name=ESP
-        start=${toString rootStart}, size=''${rootSectors}, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, name=finix-root
+        start=${toString rootStart}, size=''${rootSectors}, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, name=harmonix-root
         EOF
         dd if=${esp} of=$img bs=${toString sectorSize} seek=${toString espStart} conv=notrunc
         dd if=${rootFs} of=$img bs=${toString sectorSize} seek=${toString rootStart} conv=notrunc
       '';
 
   biosRawImage =
-    pkgs.runCommand "finix-bios-${config.image.fileName}"
+    pkgs.runCommand "harmonix-bios-${config.image.fileName}"
       {
         nativeBuildInputs = [ limine ];
       }
@@ -111,7 +111,7 @@ let
       pkgs.e2fsprogs
     ];
     text = ''
-      rootLink=$(readlink -f /dev/disk/by-label/finix-root)
+      rootLink=$(readlink -f /dev/disk/by-label/harmonix-root)
       part=$(basename "$rootLink")
       disk=/dev/$(basename "$(readlink -f "/sys/class/block/$part/..")")
       partNr=$(cat "/sys/class/block/$part/partition")
@@ -150,7 +150,7 @@ in
         {
           assertion = lib.any (name: config.services.${name}.enable) config.image.deviceManagers;
           message = ''
-            The raw image needs a device manager to create /dev/disk/by-label/finix-root and ESP.
+            The raw image needs a device manager to create /dev/disk/by-label/harmonix-root and ESP.
             Enable one of: ${
               lib.concatStringsSep ", " (lib.map (name: "services.${name}.enable") config.image.deviceManagers)
             }.
@@ -160,7 +160,7 @@ in
 
       fileSystems = lib.mkImageMediaOverride {
         "/" = {
-          device = "/dev/disk/by-label/finix-root";
+          device = "/dev/disk/by-label/harmonix-root";
           fsType = "ext4";
           neededForBoot = true;
         };

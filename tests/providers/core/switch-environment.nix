@@ -17,7 +17,7 @@ let
   # restarts it.
   probe =
     generation:
-    pkgs.writeShellScript "finix-daemon-probe-${generation}" ''
+    pkgs.writeShellScript "harmonix-daemon-probe-${generation}" ''
       ${coreLib.preamble}
       ${lib.getExe' pkgs.coreutils "env"} > ${coreLib.markerDir}/probe-${generation}.env
       exec ${lib.getExe' pkgs.coreutils "sleep"} infinity

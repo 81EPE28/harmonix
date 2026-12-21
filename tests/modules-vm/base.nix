@@ -20,7 +20,7 @@
   # finit is in the default module set; the other three are opted into by name
   imports = lib.optional (backend != "finit") modules.${backend};
 
-  # sinit and nxinit are inits; their `enable` also selects finix-rc
+  # sinit and nxinit are inits; their `enable` also selects harmonix-rc
   ${backend}.enable = lib.mkIf (lib.elem backend [
     "sinit"
     "nxinit"
@@ -35,7 +35,7 @@
   # a device manager, which every one of these needs and none of them has to describe
   services.mdevd.enable = true;
 
-  # a terminal, because finix asserts one exists when finit is PID 1. Attached to nothing:
+  # a terminal, because harmonix asserts one exists when finit is PID 1. Attached to nothing:
   # nothing here is testing login prompts, and a test whose machine stalls should still offer a
   # console to look at.
   services.getty = {

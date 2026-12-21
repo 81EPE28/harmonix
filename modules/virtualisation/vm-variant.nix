@@ -244,7 +244,7 @@ in
     virtualisation.cores = lib.mkDefault 2;
 
     system.build.vm =
-      hostPkgs.runCommand "finix-vm-${name}"
+      hostPkgs.runCommand "harmonix-vm-${name}"
         {
           preferLocalBuild = true;
           meta.mainProgram = "run-${name}-vm";

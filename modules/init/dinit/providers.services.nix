@@ -374,7 +374,7 @@ in
       };
 
       # /etc/dinit.d, not a store path, so a switch can change the services without restarting
-      # PID 1. finix-init runs activation, which creates it, first.
+      # PID 1. harmonix-init runs activation, which creates it, first.
       providers.services.pid1.exec = [
         "${config.dinit.package}/bin/dinit"
         "-p"

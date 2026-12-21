@@ -89,7 +89,7 @@
           machine.succeed("pgrep -u alice -f 'session-launch --user alice'")
 
           # matched on the argv rather than the name: `sessionLauncher` is a symlink called
-          # `session-launch`, so nothing in a running process says `finix-session-launch` - which
+          # `session-launch`, so nothing in a running process says `harmonix-session-launch` - which
           # a first attempt at this asserted, and which would have made the teardown subtest below
           # pass against a launcher that never exited.
 

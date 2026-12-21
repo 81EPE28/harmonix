@@ -1,7 +1,7 @@
-# The finix-rc service manager (pkgs/finix-rc), which runs under a minimal PID 1 such as sinit or
+# The harmonix-rc service manager (pkgs/harmonix-rc), which runs under a minimal PID 1 such as sinit or
 # nxinit (see providers.init).
 #
-# Builds the JSON manifest finix-rc reads, how PID 1 runs it, switch commands and feature set.
+# Builds the JSON manifest harmonix-rc reads, how PID 1 runs it, switch commands and feature set.
 {
   pkgs,
   lib,
@@ -10,13 +10,13 @@ let
   readinessLib = import ./readiness.nix { inherit pkgs lib; };
   shutdownLib = import ./shutdown.nix { inherit pkgs lib; };
 
-  finixRc = lib.getExe (pkgs.callPackage ../../../pkgs/finix-rc { });
+  harmonixRc = lib.getExe (pkgs.callPackage ../../../pkgs/harmonix-rc { });
 
   kindOf = unit: lib.head (lib.attrNames unit.type);
   variantOf = unit: unit.type.${kindOf unit};
 in
 rec {
-  # Runtime state. Its layout is read by switch and `ctl status`; see pkgs/finix-rc/src/latch.rs.
+  # Runtime state. Its layout is read by switch and `ctl status`; see pkgs/harmonix-rc/src/latch.rs.
   latchDir = "/run/providers-services";
 
   # The initrd's, apart from the system's: /run moves to the system with switch_root.
@@ -115,7 +115,7 @@ rec {
           log_command = logCommands.${name};
         };
     in
-    pkgs.writeText "finix-rc-manifest.json" (
+    pkgs.writeText "harmonix-rc-manifest.json" (
       builtins.toJSON {
         latch_dir = latchDir;
         inherit shell chpst;
@@ -124,26 +124,26 @@ rec {
       }
     );
 
-  # How PID 1 runs the initrd's finix-rc
+  # How PID 1 runs the initrd's harmonix-rc
   initrdHostedFor =
     cfg:
     let
       manifest = initrdManifestFor cfg;
     in
     {
-      child = "${finixRc} init ${manifest}";
-      stop = "${finixRc} stop ${manifest}";
+      child = "${harmonixRc} init ${manifest}";
+      stop = "${harmonixRc} stop ${manifest}";
     };
 
-  # How PID 1 runs finix-rc: `child` never returns; `stop` stops every unit and returns.
+  # How PID 1 runs harmonix-rc: `child` never returns; `stop` stops every unit and returns.
   hostedFor =
     cfg:
     let
       manifest = manifestFor cfg;
     in
     {
-      child = "${finixRc} init ${manifest}";
-      stop = "${finixRc} stop ${manifest}";
+      child = "${harmonixRc} init ${manifest}";
+      stop = "${harmonixRc} stop ${manifest}";
     };
 
   switchFor =
@@ -152,22 +152,22 @@ rec {
       manifest = manifestFor cfg;
     in
     {
-      list = pkgs.writeShellScript "finix-rc-list" ''
-        exec ${finixRc} list ${manifest}
+      list = pkgs.writeShellScript "harmonix-rc-list" ''
+        exec ${harmonixRc} list ${manifest}
       '';
 
-      activate = pkgs.writeShellScript "finix-rc-activate" ''
-        exec ${finixRc} activate ${manifest}
+      activate = pkgs.writeShellScript "harmonix-rc-activate" ''
+        exec ${harmonixRc} activate ${manifest}
       '';
 
-      deactivate = pkgs.writeShellScript "finix-rc-deactivate" ''
-        exec ${finixRc} deactivate ${manifest}
+      deactivate = pkgs.writeShellScript "harmonix-rc-deactivate" ''
+        exec ${harmonixRc} deactivate ${manifest}
       '';
     };
 
-  statusFor = cfg: "${finixRc} status ${manifestFor cfg}";
+  statusFor = cfg: "${harmonixRc} status ${manifestFor cfg}";
 
-  # what finix-rc supports
+  # what harmonix-rc supports
   supportedFeatures = {
     # stopping is TERM then KILL on a fixed schedule
     startTimeout = false;

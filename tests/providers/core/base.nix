@@ -21,7 +21,7 @@
     # perp is a service manager without its own PID 1; sinit hosts it
     ++ lib.optional (backend == "perp") modules.sinit;
 
-  # sinit and nxinit are inits; their `enable` also selects finix-rc. perp runs under sinit.
+  # sinit and nxinit are inits; their `enable` also selects harmonix-rc. perp runs under sinit.
   ${if backend == "perp" then "sinit" else backend}.enable = lib.mkIf (lib.elem backend [
     "sinit"
     "nxinit"

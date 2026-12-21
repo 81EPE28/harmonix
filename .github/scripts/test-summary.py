@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run Finix tests and write a CI summary"""
+"""Run Harmonix tests and write a CI summary"""
 
 import hashlib
 import html
@@ -70,7 +70,7 @@ def merge(root):
         errors += data['runner_errors']
         runs += [(t, path.parent) for t in data['tests']]
     if not runs and not errors:
-        print('## Finix VM test results\n\nNo test results found. Check the earlier jobs of this run.')
+        print('## Harmonix VM test results\n\nNo test results found. Check the earlier jobs of this run.')
         return
     order = {'failed': 0, 'skipped': 1, 'passed': 2}
     runs.sort(key=lambda r: (order.get(r[0]['status'], 1), r[0]['name']))
@@ -85,7 +85,7 @@ def merge(root):
     if errors:
         head += f' · {len(errors)} runner errors'
     rows = [
-        '## Finix VM test results', '', f'**{head}**', '',
+        '## Harmonix VM test results', '', f'**{head}**', '',
         '| Test | Result | Time | Subtests |', '| --- | --- | ---: | --- |',
     ]
     for t, _ in runs:
@@ -95,7 +95,7 @@ def merge(root):
         rows.append('| ' + ' | '.join(cell(v) for v in (
             t['name'], status, f"{t.get('seconds') or 0:.1f}s", subtest_counts(t),
         )) + ' |')
-    rows += ['', 'Full logs for every test are in the `finix-vm-test-*` artifacts of this run.', '']
+    rows += ['', 'Full logs for every test are in the `harmonix-vm-test-*` artifacts of this run.', '']
     for error in errors:
         rows += ['### Runner error', '', '<pre>' + html.escape(error[:6000]) + '</pre>', '']
     out = '\n'.join(rows) + '\n'
@@ -324,7 +324,7 @@ def summary(results, errors, artifact_dir):
     failed = sum(r['status'] == 'failed' for r in results)
     skipped = sum(r['status'] == 'skipped' for r in results)
     rows = [
-        '## Finix VM test results', '',
+        '## Harmonix VM test results', '',
         (f'**{len(results) - failed - skipped} passed · {failed} failed · '
          f'{skipped} skipped · {len(errors)} errors**'), '',
         '| Test | Result | Time | Subtests | Logs |',

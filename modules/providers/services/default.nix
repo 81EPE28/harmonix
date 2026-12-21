@@ -37,8 +37,8 @@ let
   # falls back to /home/<user> for users not declared in users.users
   homeOf = u: config.users.users.${u}.home or "/home/${u}";
 
-  # the preamble the kernel runs before any backend: see pkgs/finix-init
-  finixInit = pkgs.callPackage ../../../pkgs/finix-init { };
+  # the preamble the kernel runs before any backend: see pkgs/harmonix-init
+  harmonixInit = pkgs.callPackage ../../../pkgs/harmonix-init { };
 
   # the same waiting a service's `waitFor` readiness does, handed to modules as commands
   readinessLib = import ./readiness.nix { inherit pkgs lib; };
@@ -546,7 +546,7 @@ in
     ./tmpfiles.nix
     ./users.nix
     (import ./initrd.nix { inherit unitsTypeFor; })
-    ./initrd-finix-rc.nix
+    ./initrd-harmonix-rc.nix
   ];
 
   options.providers.services = {
@@ -713,7 +713,7 @@ in
         default = { };
 
         description = ''
-          Paths `finix-init` puts in place before exec'ing the init, keyed by path. `mount`
+          Paths `harmonix-init` puts in place before exec'ing the init, keyed by path. `mount`
           entries are made before activation, the rest after it. Each kind is ordered
           shallowest first.
 
@@ -721,7 +721,7 @@ in
           - `null` claims the path for the init itself: `initPaths."/dev/pts" = null;`
           - every path in `baselineInitPaths` must be one or the other.
 
-          `/proc` is mounted by `finix-init` itself and is not listed.
+          `/proc` is mounted by `harmonix-init` itself and is not listed.
         '';
       };
 
@@ -742,7 +742,7 @@ in
 
       description = ''
         The filesystems a Linux userland expects before it starts. Each must be in
-        {option}`providers.services.initPaths` - asked of `finix-init`, or claimed with `null`
+        {option}`providers.services.initPaths` - asked of `harmonix-init`, or claimed with `null`
         by an init that mounts it itself.
       '';
     };
@@ -835,7 +835,7 @@ in
       internal = true;
 
       description = ''
-        {option}`providers.init.exec` and the early filesystems, as `finix-init.json` in the
+        {option}`providers.init.exec` and the early filesystems, as `harmonix-init.json` in the
         toplevel.
       '';
     };
@@ -900,14 +900,14 @@ in
   };
 
   config = {
-    # with an argv, the kernel runs finix-init, which execs the backend
+    # with an argv, the kernel runs harmonix-init, which execs the backend
     boot.init =
       if initCfg.exec != null then
-        lib.getExe finixInit
+        lib.getExe harmonixInit
       else
-        throw "providers.init.backend is `${initCfg.backend}`, which gives finix-init nothing to exec.";
+        throw "providers.init.backend is `${initCfg.backend}`, which gives harmonix-init nothing to exec.";
 
-    # what finix-init itself needs. mkDefault per entry, not the option default, so a backend
+    # what harmonix-init itself needs. mkDefault per entry, not the option default, so a backend
     # can override one entry without replacing the set.
     providers.services.initPaths = lib.mapAttrs (_: lib.mkDefault) (
       lib.getAttrs [ "/sys" "/dev" "/run" ] (import ./init-paths.nix { inherit config; })
@@ -915,7 +915,7 @@ in
 
     # separate from boot.json, which is the bootspec's
     providers.services.initConfig = lib.mkIf (initCfg.exec != null) (
-      pkgs.writeText "finix-init.json" (
+      pkgs.writeText "harmonix-init.json" (
         builtins.toJSON {
           version = 1;
           inherit (initCfg) exec;
@@ -951,7 +951,7 @@ in
             in
             map op (byDepth (e: e.path) (lib.filter (e: e.kind != "mount") requestedInitPaths));
 
-          # a tmpfs root for finix-init to set up, or null (not `{ }`, which fails to parse)
+          # a tmpfs root for harmonix-init to set up, or null (not `{ }`, which fails to parse)
           root =
             let
               r = config.fileSystems."/" or null;
@@ -1084,7 +1084,7 @@ in
             nothing about ${lib.concatStringsSep ", " unsaid}.
 
             Each of these is expected before userspace starts, so each has to be in
-            `providers.services.initPaths`: asked of finix-init, from
+            `providers.services.initPaths`: asked of harmonix-init, from
             modules/providers/services/init-paths.nix, or set to `null` if the init mounts it
             itself.
           '';

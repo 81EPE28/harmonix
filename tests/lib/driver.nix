@@ -1,4 +1,4 @@
-# finix test driver - extends nixos test driver with FinitMachine support
+# harmonix test driver - extends nixos test driver with FinitMachine support
 { pkgs }:
 
 let
@@ -7,7 +7,7 @@ let
   };
 in
 nixosTestDriver.overrideAttrs (old: {
-  pname = "finix-test-driver";
+  pname = "harmonix-test-driver";
 
   postPatch = (old.postPatch or "") + ''
     cp ${./finit_machine.py} test_driver/finit_machine.py

@@ -18,7 +18,7 @@
 let
   coreLib = import ../providers/core/lib.nix { inherit pkgs lib; };
 
-  ssid = "finix-test";
+  ssid = "harmonix-test";
 
   hostapdConf = pkgs.writeText "hostapd.conf" ''
     interface=wlan1

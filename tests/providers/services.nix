@@ -128,8 +128,8 @@
 
     machine.start()
 
-    machine.wait_for_console_text("finix - stage 1")
-    machine.wait_for_console_text("finix - stage 2")
+    machine.wait_for_console_text("harmonix - stage 1")
+    machine.wait_for_console_text("harmonix - stage 2")
     machine.wait_for_console_text("entering runlevel 2")
     # and then the units under test, rather than the terminal.
     #

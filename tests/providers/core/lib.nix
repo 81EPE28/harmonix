@@ -61,7 +61,7 @@ rec {
   # command line, which is what `pgrep -f` then matches.
   daemon =
     name:
-    pkgs.writeShellScript "finix-daemon-${name}" ''
+    pkgs.writeShellScript "harmonix-daemon-${name}" ''
       ${preamble}
       ${sleep} infinity &
       wait

@@ -63,7 +63,7 @@
             chmod 1777 /run/svc-test
             chown -R postgres:postgres /var/lib/postgresql ${sock}
             chmod 0750 /var/lib/postgresql ${dataDir}
-            echo "finix" > /var/www/index.html
+            echo "harmonix" > /var/www/index.html
           '';
         };
 
@@ -120,8 +120,8 @@
           user = "postgres";
           type.oneshot.command = script "db-setup" ''
             ${lib.getExe' pg "psql"} -h ${sock} -U postgres -d postgres \
-              -c "create table if not exists finix (id int)" \
-              -c "insert into finix values (1)"
+              -c "create table if not exists harmonix (id int)" \
+              -c "insert into harmonix values (1)"
             touch /run/svc-test/db-setup
           '';
         };
@@ -150,7 +150,7 @@
 
     machine.start()
 
-    machine.wait_for_console_text("finix - stage 1")
+    machine.wait_for_console_text("harmonix - stage 1")
     machine.wait_for_console_text("entering runlevel 2")
 
     with subtest("the database chain completed"):
@@ -163,7 +163,7 @@
     with subtest("postgres is genuinely serving"):
         machine.succeed(
             "su postgres -s /bin/sh -c "
-            "'psql -h /run/postgresql -U postgres -d postgres -tAc \"select count(*) from finix\"'"
+            "'psql -h /run/postgresql -U postgres -d postgres -tAc \"select count(*) from harmonix\"'"
             " | grep -q 1"
         )
 
@@ -172,7 +172,7 @@
         machine.succeed("test -f /run/svc-test/web.started")
         machine.succeed("test -f /run/svc-test/db-setup")
         machine.wait_until_succeeds(
-            "curl -sf http://localhost:8080/ | grep -q finix", timeout=60
+            "curl -sf http://localhost:8080/ | grep -q harmonix", timeout=60
         )
 
     with subtest("every unit reached a terminal good state"):

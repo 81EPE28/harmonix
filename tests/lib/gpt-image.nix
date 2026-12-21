@@ -6,7 +6,7 @@
 # end for the backup GPT.
 #
 #   rootImage = import ./lib/gpt-image.nix { inherit pkgs; } {
-#     name = "finix-root.img";
+#     name = "harmonix-root.img";
 #     filesystem = <a filesystem image>;
 #     partuuid = "...";
 #   };
@@ -31,7 +31,7 @@ pkgs.runCommand name
     sgdisk --clear \
       --new=1:2048:$(( 2048 + sectors - 1 )) \
       --partition-guid=1:${partuuid} \
-      --change-name=1:finix \
+      --change-name=1:harmonix \
       $out
 
     dd if=${filesystem} of=$out bs=1M seek=1 conv=notrunc,sparse status=none

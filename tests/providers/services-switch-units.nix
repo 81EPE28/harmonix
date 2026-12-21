@@ -25,7 +25,7 @@ let
     # renaming the process makes it answer "unknown program" instead of sleeping. Backgrounding
     # and waiting keeps the script.s own path - which carries the name - as this process.s
     # command line, which is what pgrep -f then matches.
-    pkgs.writeShellScript "finix-daemon-${name}" ''
+    pkgs.writeShellScript "harmonix-daemon-${name}" ''
       ${lib.getExe' pkgs.coreutils "sleep"} infinity &
       wait
     '';

@@ -40,7 +40,7 @@ let
     DesktopNames=LXQt
   '';
 
-  # TODO: present in nixpkgs utils module, maybe port to finix?
+  # TODO: present in nixpkgs utils module, maybe port to harmonix?
   removePackagesByName =
     packages: packagesToRemove:
     let

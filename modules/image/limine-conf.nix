@@ -9,7 +9,7 @@
 pkgs.writeText "limine.conf" ''
   timeout: 0
 
-  /finix
+  /harmonix
   protocol: linux
   kernel_path: boot():${kernelTarget}
   cmdline: ${lib.concatStringsSep " " ([ "init=${topLevel}/init" ] ++ kernelParams)}

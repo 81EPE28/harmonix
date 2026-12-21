@@ -133,7 +133,7 @@ let
 
       config = lib.mkMerge [
         {
-          # sinit and nxinit are inits; their `enable` also selects finix-rc
+          # sinit and nxinit are inits; their `enable` also selects harmonix-rc
           ${backend}.enable = lib.mkIf (lib.elem backend [
             "sinit"
             "nxinit"

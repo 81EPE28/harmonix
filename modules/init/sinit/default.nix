@@ -1,7 +1,7 @@
 # A providers.init implementation backed by sinit (suckless.org), which only runs one child,
 # reaps, and answers poweroff and reboot signals.
 #
-# It runs any service manager that offers providers.services.pid1.hosted. finix-rc is imported
+# It runs any service manager that offers providers.services.pid1.hosted. harmonix-rc is imported
 # with it and is the default.
 {
   config,
@@ -17,7 +17,7 @@ let
   };
 in
 {
-  imports = [ ../finix-rc ];
+  imports = [ ../harmonix-rc ];
 
   options.sinit.enable = lib.mkOption {
     type = lib.types.bool;
@@ -25,7 +25,7 @@ in
     example = true;
     description = ''
       Whether to boot sinit as PID 1. Sets {option}`providers.init.backend` to `sinit`, and
-      {option}`providers.services.backend` to `finix-rc`, by default.
+      {option}`providers.services.backend` to `harmonix-rc`, by default.
     '';
   };
 
@@ -37,7 +37,7 @@ in
     (lib.mkIf config.sinit.enable {
       providers.init.backend = lib.mkDefault "sinit";
       # below mkDefault, so another service manager's `enable` wins
-      providers.services.backend = lib.mkOverride 1100 "finix-rc";
+      providers.services.backend = lib.mkOverride 1100 "harmonix-rc";
     })
 
     (lib.mkIf (config.providers.init.backend == "sinit") {
@@ -45,7 +45,7 @@ in
 
       providers.init.exec = [ (lib.getExe' sinit' "sinit") ];
 
-      # sinit mounts nothing, so finix-init mounts these
+      # sinit mounts nothing, so harmonix-init mounts these
       providers.services.initPaths = lib.getAttrs [
         "/sys/fs/cgroup"
         "/dev/pts"

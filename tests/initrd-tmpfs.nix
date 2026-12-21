@@ -1,19 +1,19 @@
 # a tmpfs root with a stage 1 in front of it - which is what macbook actually is, and what
 # nothing covered
 #
-# tests/no-initrd-tmpfs is this disk layout with no initrd, so finix-init builds the root
+# tests/no-initrd-tmpfs is this disk layout with no initrd, so harmonix-init builds the root
 # itself. Every other test has a root the kernel or a stage mounts conventionally. The
 # combination here - a declared tmpfs root *and* a stage 1 that has already built it - was the
 # one shape with no test, and it is the shape of the only machine running this.
 #
-# What it is really testing is that finix-init does nothing. `root` is non-null, because `/` is
+# What it is really testing is that harmonix-init does nothing. `root` is non-null, because `/` is
 # declared a tmpfs, so the pivot is reached and has to decline: stage 1 built that root and
 # switch_root'ed into it, the store is already mounted under it, and pivoting again would throw
 # all of that away. `is_tmpfs("/")` is the guard that declines, and until this test it was
 # guarding a path nothing exercised.
 #
 # The cost of the guard being wrong is total and silent, which is why this waits on console text
-# rather than a unit. finix-init runs before activation, before the init, and so before anything
+# rather than a unit. harmonix-init runs before activation, before the init, and so before anything
 # that logs - a boot which dies here leaves nothing in /var/log at all, on the machine or in
 # this VM, and the only evidence is what reached the console.
 {
@@ -22,7 +22,7 @@
   nodes.machine =
     { config, pkgs, ... }:
     {
-      # the initrd is the point: on, and so stage 1 builds the root before finix-init runs
+      # the initrd is the point: on, and so stage 1 builds the root before harmonix-init runs
       boot.initrd.enable = true;
 
       providers.services.backend = "finit";
@@ -51,7 +51,7 @@
         let
           closure = pkgs.closureInfo { rootPaths = [ config.system.topLevel ]; };
         in
-        pkgs.runCommand "finix-store-btrfs-initrd.img"
+        pkgs.runCommand "harmonix-store-btrfs-initrd.img"
           {
             nativeBuildInputs = [
               pkgs.btrfs-progs
@@ -63,7 +63,7 @@
             xargs -I % cp -a --reflink=auto % -t root/nix/store/ < ${closure}/store-paths
 
             truncate -s 3G $out
-            mkfs.btrfs -L finix-store --rootdir root --subvol rw:nix $out
+            mkfs.btrfs -L harmonix-store --rootdir root --subvol rw:nix $out
           '';
     };
 
@@ -71,10 +71,10 @@
     machine.start()
 
     with subtest("stage 1 runs and hands over"):
-        machine.wait_for_console_text("finix - stage 1")
-        machine.wait_for_console_text("finix - stage 2")
+        machine.wait_for_console_text("harmonix - stage 1")
+        machine.wait_for_console_text("harmonix - stage 2")
 
-    with subtest("finix-init declined to pivot"):
+    with subtest("harmonix-init declined to pivot"):
         # the assertion is the wording. "/ is not the declared tmpfs; pivoting" is what it says
         # when the guard does not fire, and on this path that is the bug rather than the feature:
         # stage 1 has already built the root and mounted the store under it, and a pivot here
@@ -99,7 +99,7 @@
         # one mount of the device, not a pivot's leftovers beside it
         machine.succeed("test $(grep -c '^/dev/vda ' /proc/mounts) -eq 1")
         machine.fail("test -e /.old-root")
-        machine.fail("test -e /.finix-root")
+        machine.fail("test -e /.harmonix-root")
 
     with subtest("the generation is the one the bootspec named"):
         machine.succeed("readlink /run/current-system | grep -qE '^/nix/store/'")

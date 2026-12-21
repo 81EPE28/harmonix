@@ -104,7 +104,7 @@ in
     environment.etc.issue = lib.mkDefault {
       text = ''
 
-        ${esc}[1;32m<<< welcome to finix >>>${esc}[0m
+        ${esc}[1;32m<<< welcome to harmonix >>>${esc}[0m
 
       '';
     };

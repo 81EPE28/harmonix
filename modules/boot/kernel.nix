@@ -398,7 +398,7 @@ in
     # Passed as a kernel patch with only `structuredExtraConfig`, not `extraStructuredConfig`
     # (which nixpkgs rejects at build time; see tests/kernel-config.nix).
     boot.kernelPatches = lib.optional (structuredConfig != { }) {
-      name = "finix-kernel-config";
+      name = "harmonix-kernel-config";
       patch = null;
       structuredExtraConfig = structuredConfig;
     };
@@ -413,7 +413,7 @@ in
         )
         ''
           The kernel is told to mount a ${fsType} filesystem as its root, which this machine has
-          no initrd to mount for it, and which finix has no kernel configuration for - so nothing
+          no initrd to mount for it, and which harmonix has no kernel configuration for - so nothing
           here can say whether the kernel is able to mount it at all.
 
           If it is not, the machine boots to a kernel panic rather than to anything which could
@@ -426,7 +426,7 @@ in
         assertion = unknown == [ ];
         message = ''
           boot.kernel.builtinFilesystems names ${lib.concatStringsSep ", " unknown}, which
-          finix has no kernel configuration for. Known: ${lib.concatStringsSep ", " known}.
+          harmonix has no kernel configuration for. Known: ${lib.concatStringsSep ", " known}.
 
           Set the symbols directly in boot.kernel.structuredExtraConfig instead, e.g.
           { BCACHEFS_FS = lib.kernel.yes; }.
@@ -437,7 +437,7 @@ in
         assertion = unknownDrivers == [ ];
         message = ''
           boot.kernel.builtinDrivers names ${lib.concatStringsSep ", " unknownDrivers}, which
-          finix has no kernel configuration for. Known: ${lib.concatStringsSep ", " knownDrivers}.
+          harmonix has no kernel configuration for. Known: ${lib.concatStringsSep ", " knownDrivers}.
 
           Set the symbols directly in boot.kernel.structuredExtraConfig instead, e.g.
           { BLK_DEV_NVME = lib.kernel.yes; }.

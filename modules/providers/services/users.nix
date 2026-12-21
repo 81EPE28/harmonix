@@ -30,8 +30,8 @@ let
     ) cfg.users
   );
 
-  # The launcher (pkgs/finix-session-launch) reads its configuration from
-  # /etc/finix/session-launch, one value per file:
+  # The launcher (pkgs/harmonix-session-launch) reads its configuration from
+  # /etc/harmonix/session-launch, one value per file:
   #
   #   kill                      coreutils' kill, used to send a stop signal
   #   bus                       the session bus daemon, when dbus is enabled
@@ -39,7 +39,7 @@ let
   #   users/<name>/stop-signal  signal that stops it; see `supervisor.stopSignal`
   #   users/<name>/stop         `supervisor.stop`, if the implementation has one
   #   users/<name>/variables    the user's `sessionVariables`, one NAME=VALUE per line
-  launcherPackage = pkgs.callPackage ../../../pkgs/finix-session-launch { };
+  launcherPackage = pkgs.callPackage ../../../pkgs/harmonix-session-launch { };
 
   implementationOf = cfg.user.implementationOf;
 
@@ -430,7 +430,7 @@ in
 
   config = {
     environment.etc = lib.mkIf (cfg.users != { }) {
-      "finix/session-launch".source = launcherConfig;
+      "harmonix/session-launch".source = launcherConfig;
     };
 
     # command substitutions in session variables are kept as literal text

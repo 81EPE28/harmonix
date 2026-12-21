@@ -6,7 +6,7 @@
   lib,
 }:
 let
-  # gettys default to /bin/login, which finix does not have
+  # gettys default to /bin/login, which harmonix does not have
   loginProgram = "/run/current-system/sw/bin/login";
 
   agetty = pkgs.util-linux // {

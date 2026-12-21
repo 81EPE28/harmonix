@@ -107,7 +107,7 @@ in
       description = ''
         The nixpkgs tree to build {option}`nixpkgs.pkgs` from.
 
-        NixOS reads the tree it is itself part of; finix is not part of one and
+        NixOS reads the tree it is itself part of; harmonix is not part of one and
         pins none, so whoever evaluates a machine says which nixpkgs it is
         evaluated against. Needed only when {option}`nixpkgs.pkgs` is not set.
       '';

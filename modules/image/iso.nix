@@ -29,7 +29,7 @@ let
 
   iso = pkgs.callPackage (pkgs.path + "/nixos/lib/make-iso9660-image.nix") {
     isoName = config.image.fileName;
-    volumeID = "FINIX_ISO";
+    volumeID = "HARMONIX_ISO";
 
     contents = [
       {
@@ -80,7 +80,7 @@ let
   # The El Torito entry alone is not enough, limine's BIOS stage 1 has to be written into the image.
   # The protective GPT left by -isohybrid-gpt-basdat makes limine refuse without --force.
   biosIso =
-    pkgs.runCommand "finix-bios-${config.image.fileName}"
+    pkgs.runCommand "harmonix-bios-${config.image.fileName}"
       {
         nativeBuildInputs = [ limine ];
       }
@@ -105,7 +105,7 @@ in
         {
           assertion = lib.any (name: config.services.${name}.enable) config.image.deviceManagers;
           message = ''
-            The iso image needs a device manager to create /dev/disk/by-label/FINIX_ISO.
+            The iso image needs a device manager to create /dev/disk/by-label/HARMONIX_ISO.
             Enable one of: ${
               lib.concatStringsSep ", " (lib.map (name: "services.${name}.enable") config.image.deviceManagers)
             }.
@@ -119,7 +119,7 @@ in
           options = [ "mode=0755" ];
         };
         "/iso" = {
-          device = "/dev/disk/by-label/FINIX_ISO";
+          device = "/dev/disk/by-label/HARMONIX_ISO";
           fsType = "iso9660";
           neededForBoot = true;
           noCheck = true;
