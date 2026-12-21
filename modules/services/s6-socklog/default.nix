@@ -35,7 +35,7 @@ in
     type = lib.types.enum [ "s6-socklog" ];
   };
 
-  config = lib.mkIf cfg.enable (
+  config = lib.mkIfKernel config "services.s6-socklog" [ "linux" ] (
     # sysklogd provides `syslogd` too. Off where its module is imported, as rsyslog does, and no
     # error where it is not.
     lib.optionalAttrs (options.services ? sysklogd) { services.sysklogd.enable = false; }

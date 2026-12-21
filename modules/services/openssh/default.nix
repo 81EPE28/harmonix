@@ -317,7 +317,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.openssh" [ "linux" ] {
     services.openssh.sftp.executable = lib.mkDefault "${cfg.package}/libexec/sftp-server";
     services.openssh.settings = {
       HostKey = [ cfg.hostKeyPath ];

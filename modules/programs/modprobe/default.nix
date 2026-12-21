@@ -64,7 +64,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "programs.modprobe" [ "linux" ] {
     environment.etc."modprobe.d/ubuntu.conf".source = "${pkgs.kmod-blacklist-ubuntu}/modprobe.conf";
     environment.etc."modprobe.d/debian.conf".source = pkgs.kmod-debian-aliases;
 

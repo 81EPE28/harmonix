@@ -27,7 +27,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "programs.bash" [ "linux" ] {
     environment.systemPackages = [ cfg.package ];
     environment.shells = [
       "/run/current-system/sw${cfg.package.shellPath}"

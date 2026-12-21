@@ -164,7 +164,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.dhcpcd" [ "linux" ] {
     services.dhcpcd.extraArgs = [
       "-B"
 

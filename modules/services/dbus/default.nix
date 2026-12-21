@@ -71,7 +71,7 @@ in
     };
   };
 
-  config = mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.dbus" [ "linux" ] {
     environment.etc."dbus-1".source = configDir;
 
     environment.pathsToLink = [

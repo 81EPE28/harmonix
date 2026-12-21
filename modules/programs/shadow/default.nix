@@ -155,7 +155,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "programs.shadow" [ "linux" ] {
     environment.etc."login.defs".source = format.generate "login.defs" cfg.settings;
 
     # written by `pam_lastlog`, which every login path runs. Without them `last`, `lastlog`

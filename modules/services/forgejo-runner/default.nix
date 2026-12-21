@@ -153,7 +153,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.forgejo-runner" [ "linux" ] {
     assertions = [
       {
         assertion = cfg.docker.enable -> config.services.docker.enable or false;

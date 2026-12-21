@@ -290,7 +290,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.nix-daemon" [ "linux" ] {
     security.pam.environment.NIX_REMOTE.default = "daemon";
 
     environment.etc."nix/nix.conf".source = configFile;

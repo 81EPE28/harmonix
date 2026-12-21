@@ -8,7 +8,7 @@ let
   cfg = config.services.victorialogs;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.victorialogs" [ "linux" ] {
     providers.services.units.victorialogs = {
       inherit (cfg) user group;
 

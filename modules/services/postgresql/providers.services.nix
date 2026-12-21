@@ -9,7 +9,7 @@ let
   cfg = config.services.postgresql;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIfKernel config "services.postgresql" [ "linux" ] {
     providers.services.units.postgresql-initdb = lib.mkIf cfg.initdb.enable {
       description = "create the postgresql cluster";
 

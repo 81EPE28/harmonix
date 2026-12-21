@@ -343,7 +343,7 @@ in
   };
 
   config = lib.mkMerge [
-    (lib.mkIf config.dinit.enable {
+    (lib.mkIfKernel config "dinit" [ "linux" ] {
       providers.services.backend = lib.mkDefault "dinit";
     })
 

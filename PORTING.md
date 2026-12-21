@@ -3,17 +3,17 @@
 Linux-specific code to change before harmonix runs on another kernel, FreeBSD first.
 
 A minimal FreeBSD system (runit, with `boot.kernel`, `boot.initrd` and `boot.bootspec` disabled)
-evaluates today. It does not build: its default packages and units are Linux only.
+evaluates once the modules on by default allow FreeBSD (`mkIfKernel`). It does not build: its
+default packages and units are Linux only.
 
 ## A. Decide first
 
-- [ ] **A1** One place that says which kernel this is, and a table of the commands that differ:
-      mount, swapon, sysctl, hostname, logger, setsid, dropping privileges. Many items below
-      become a lookup in it.
-- [ ] **A2** `providers.services.supportedKernels`, set by every backend with no default, and
-      asserted against the host kernel. Device managers and other Linux-only modules need the
-      same.
-- [ ] **A3** A test that evaluates the minimal FreeBSD system, so it keeps evaluating.
+- [ ] **A1** Commands that differ between kernels: `system.commands`, in a PR of its own. The
+      module that owns a job lists the command for each kernel.
+- [x] **A2** `lib.mkIfKernel` names the kernels each service, program and backend supports.
+      Enabling one on another kernel is an error. All start as Linux only; add `"freebsd"` once
+      a module has been checked there.
+- [ ] **A3** A test that evaluates the minimal FreeBSD system, then one that boots it.
 
 ## B. On every system by default
 
@@ -129,7 +129,7 @@ G3, G6 and G7 compile on FreeBSD but fail when run.
 
 ## Linux only, not to port
 
-These need A2, so that enabling one elsewhere is an error.
+Their `mkIfKernel` list stays `[ "linux" ]`.
 
 - Backends: finit, nxinit, systemd.
 - Devices and seats: udev, mdevd, keventd, gardendevd, elogind, sessiond, udisks2.
