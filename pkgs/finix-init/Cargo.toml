@@ -7,11 +7,11 @@ license = "MIT"
 
 [dependencies]
 # syscalls rather than commands: the store may not be mounted yet
-rustix = { version = "0.38", default-features = false, features = ["std", "fs", "mount", "process"] }
+nix = { version = "0.32", default-features = false, features = ["fs", "mount"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
-# signals for finix-initrd: rustix 0.38 has no sigprocmask or sigwaitinfo
+# signals and processes in finix-initrd
 libc = "0.2"
 
 [profile.release]

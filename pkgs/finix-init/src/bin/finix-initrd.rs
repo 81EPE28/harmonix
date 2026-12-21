@@ -15,7 +15,7 @@ use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
 use finix_init::{cmdline_init, ensure_mount, is_mounted, say};
-use rustix::mount::MountFlags;
+use nix::mount::MsFlags;
 use serde::Deserialize;
 
 const CONFIG: &str = "/etc/finix-initrd.json";
@@ -140,11 +140,11 @@ fn pid1() -> ! {
 
 /// What the supervisor and the units need before anything starts.
 fn mount_early() {
-    let hardened = MountFlags::NOSUID | MountFlags::NODEV | MountFlags::NOEXEC;
+    let hardened = MsFlags::MS_NOSUID | MsFlags::MS_NODEV | MsFlags::MS_NOEXEC;
     ensure_mount("proc", "/proc", "proc", hardened, "");
     ensure_mount("sysfs", "/sys", "sysfs", hardened, "");
-    ensure_mount("devtmpfs", "/dev", "devtmpfs", MountFlags::NOSUID, "mode=0755");
-    ensure_mount("tmpfs", "/run", "tmpfs", MountFlags::NOSUID | MountFlags::NODEV, "mode=0755");
+    ensure_mount("devtmpfs", "/dev", "devtmpfs", MsFlags::MS_NOSUID, "mode=0755");
+    ensure_mount("tmpfs", "/run", "tmpfs", MsFlags::MS_NOSUID | MsFlags::MS_NODEV, "mode=0755");
 
     for (target, link) in [
         ("/proc/self/fd", "/dev/fd"),

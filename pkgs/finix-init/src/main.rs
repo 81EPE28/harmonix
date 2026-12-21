@@ -11,7 +11,10 @@ use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use rustix::mount::{mount, MountFlags};
+use nix::mount::{mount, umount2, MntFlags, MsFlags};
+use nix::sys::stat::Mode;
+use nix::sys::statfs::{statfs, TMPFS_MAGIC};
+use nix::unistd::{chdir, mkfifo, pivot_root};
 
 mod partuuid;
 use finix_init::{ensure_mount, is_mounted, say};
@@ -54,23 +57,16 @@ struct Root {
     options: Vec<String>,
 }
 
-const TMPFS_MAGIC: i64 = 0x0102_1994;
-
 /// Make every mount below `/` private, which pivot_root requires.
 fn make_root_private() {
-    // propagation is set with `mount_change`, not a mount flag
-    if let Err(e) = rustix::mount::mount_change(
-        "/",
-        rustix::mount::MountPropagationFlags::REC | rustix::mount::MountPropagationFlags::PRIVATE,
-    ) {
+    let private = MsFlags::MS_REC | MsFlags::MS_PRIVATE;
+    if let Err(e) = mount(None::<&str>, "/", None::<&str>, private, None::<&str>) {
         say!("cannot make / private: {e} - pivot_root may refuse");
     }
 }
 
 fn is_tmpfs(path: &str) -> bool {
-    rustix::fs::statfs(path)
-        .map(|s| s.f_type as i64 == TMPFS_MAGIC)
-        .unwrap_or(false)
+    statfs(path).is_ok_and(|s| s.filesystem_type() == TMPFS_MAGIC)
 }
 
 /// Put the declared root in place.
@@ -98,7 +94,7 @@ fn pivot_to_declared_root(root: &Root) {
 
     // split into flags and data, as for any mount
     let (flags, data) = split_options(&root.options);
-    if let Err(e) = mount("tmpfs", new_root, "tmpfs", flags, data.as_str()) {
+    if let Err(e) = mount(Some("tmpfs"), new_root, Some("tmpfs"), flags, Some(data.as_str())) {
         rescue(&format!("cannot mount the declared tmpfs on {new_root}: {e}"));
     }
 
@@ -106,17 +102,17 @@ fn pivot_to_declared_root(root: &Root) {
         rescue(&format!("cannot create {old_root}: {e}"));
     }
 
-    if let Err(e) = rustix::process::pivot_root(new_root, &old_root) {
+    if let Err(e) = pivot_root(new_root, old_root.as_str()) {
         rescue(&format!(
             "pivot_root({new_root}, {old_root}) failed: {e} - / may still be shared"
         ));
     }
 
-    if let Err(e) = rustix::process::chdir("/") {
+    if let Err(e) = chdir("/") {
         say!("cannot chdir to the new root: {e}");
     }
 
-    if let Err(e) = rustix::mount::unmount("/.old-root", rustix::mount::UnmountFlags::DETACH) {
+    if let Err(e) = umount2("/.old-root", MntFlags::MNT_DETACH) {
         // not fatal: what it costs is a mount nothing can see rather than a boot
         say!("cannot detach the old root: {e}");
     } else if let Err(e) = fs::remove_dir("/.old-root") {
@@ -137,8 +133,8 @@ struct Mount {
 }
 
 /// Split fstab-style options into mount(2) flags and filesystem data. `defaults` is dropped.
-fn split_options(options: &[String]) -> (MountFlags, String) {
-    let mut flags = MountFlags::empty();
+fn split_options(options: &[String]) -> (MsFlags, String) {
+    let mut flags = MsFlags::empty();
     let mut data: Vec<&str> = Vec::new();
 
     for opt in options {
@@ -146,17 +142,17 @@ fn split_options(options: &[String]) -> (MountFlags, String) {
             // fstab's word for "no options", which is not an option
             "defaults" => {}
 
-            "nosuid" => flags |= MountFlags::NOSUID,
-            "nodev" => flags |= MountFlags::NODEV,
-            "noexec" => flags |= MountFlags::NOEXEC,
-            "ro" => flags |= MountFlags::RDONLY,
-            "sync" => flags |= MountFlags::SYNCHRONOUS,
-            "dirsync" => flags |= MountFlags::DIRSYNC,
-            "noatime" => flags |= MountFlags::NOATIME,
-            "nodiratime" => flags |= MountFlags::NODIRATIME,
-            "relatime" => flags |= MountFlags::RELATIME,
-            "strictatime" => flags |= MountFlags::STRICTATIME,
-            "silent" => flags |= MountFlags::SILENT,
+            "nosuid" => flags |= MsFlags::MS_NOSUID,
+            "nodev" => flags |= MsFlags::MS_NODEV,
+            "noexec" => flags |= MsFlags::MS_NOEXEC,
+            "ro" => flags |= MsFlags::MS_RDONLY,
+            "sync" => flags |= MsFlags::MS_SYNCHRONOUS,
+            "dirsync" => flags |= MsFlags::MS_DIRSYNC,
+            "noatime" => flags |= MsFlags::MS_NOATIME,
+            "nodiratime" => flags |= MsFlags::MS_NODIRATIME,
+            "relatime" => flags |= MsFlags::MS_RELATIME,
+            "strictatime" => flags |= MsFlags::MS_STRICTATIME,
+            "silent" => flags |= MsFlags::MS_SILENT,
 
             // `rw` and `atime` are the absence of their opposites rather than bits of their own
             "rw" | "atime" | "suid" | "dev" | "exec" | "async" => {}
@@ -193,11 +189,11 @@ fn mount_all(mounts: &[Mount]) {
         };
 
         if let Err(e) = mount(
-            device.as_str(),
+            Some(device.as_str()),
             &m.mount_point,
-            m.fs_type.as_str(),
+            Some(m.fs_type.as_str()),
             flags,
-            data.as_str(),
+            Some(data.as_str()),
         ) {
             // not fatal; a missing store is caught when the configuration is read
             say!(
@@ -237,11 +233,11 @@ enum PreOp {
     Mkfifo {
         path: PathBuf,
         #[serde(default = "fifo_mode")]
-        mode: u32,
+        mode: libc::mode_t,
     },
 }
 
-fn fifo_mode() -> u32 {
+fn fifo_mode() -> libc::mode_t {
     0o600
 }
 
@@ -256,14 +252,7 @@ fn run_pre(ops: &[PreOp]) {
             }
             PreOp::Mkfifo { path, mode } => {
                 let _ = fs::remove_file(path);
-                rustix::fs::mknodat(
-                    rustix::fs::CWD,
-                    path,
-                    rustix::fs::FileType::Fifo,
-                    rustix::fs::Mode::from_bits_truncate(*mode),
-                    0,
-                )
-                .map_err(|e| e.to_string())
+                mkfifo(path, Mode::from_bits_truncate(*mode)).map_err(|e| e.to_string())
             }
         };
 
@@ -342,7 +331,7 @@ fn main() {
     }
 
     // for activation and the service manager; after the pivot, which would detach it
-    ensure_mount("proc", "/proc", "proc", MountFlags::NOSUID | MountFlags::NODEV | MountFlags::NOEXEC, "");
+    ensure_mount("proc", "/proc", "proc", MsFlags::MS_NOSUID | MsFlags::MS_NODEV | MsFlags::MS_NOEXEC, "");
 
     // step 4: the filesystems the configuration mounts first
     mount_all(&config.mounts);
