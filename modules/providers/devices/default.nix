@@ -401,6 +401,21 @@ in
       message = "providers.devices.rules.${e.name} has an empty `match`, which would apply to every device.";
     }) entries;
 
+    # The links udev makes at startup, for every backend: other device managers do not, and
+    # bash's process substitution (`<(...)`) needs /dev/fd.
+    providers.services.tmpfiles.rules =
+      lib.mapAttrsToList
+        (name: target: {
+          path = "/dev/${name}";
+          type.symlink.argument = target;
+        })
+        {
+          fd = "/proc/self/fd";
+          stdin = "/proc/self/fd/0";
+          stdout = "/proc/self/fd/1";
+          stderr = "/proc/self/fd/2";
+        };
+
     providers.services.units = lib.mkMerge [
       (lib.mkIf (cfg.coldplug != null) {
         devices-coldplugged = {
