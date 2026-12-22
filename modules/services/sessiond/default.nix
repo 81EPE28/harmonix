@@ -74,6 +74,18 @@ in
 
     services.polkit.enable = true;
 
+    # A device's seat from its parent, as elogind's 73-seat-late.rules does. Rules that assign a
+    # seat often match the parent (an input device's `name` is on inputN, not its event node),
+    # and libinput reads the seat from the node it opens; without this, such a device stays on
+    # seat0 and the compositor takes it (the Touch Bar on Apple Silicon, for one).
+    providers.devices.rules.packages = [
+      (pkgs.writeTextDir "lib/udev/rules.d/73-sessiond-seat-late.rules" ''
+        ACTION=="remove", GOTO="sessiond_seat_late_end"
+        ENV{ID_SEAT}=="", IMPORT{parent}="ID_SEAT"
+        LABEL="sessiond_seat_late_end"
+      '')
+    ];
+
     assertions = [
       {
         # The cgroup wrapper in providers.services.nix is for this source only.
