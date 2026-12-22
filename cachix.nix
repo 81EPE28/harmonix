@@ -2,7 +2,7 @@
 let
   sources = import ./lon.nix;
   lib = import "${sources.nixpkgs}/lib";
-  finix = import ./default.nix;
+  harmonix = import ./default.nix;
 
   configuration = { modules, ... }: {
     imports = with modules; [
@@ -92,7 +92,7 @@ let
         // lib.mapAttrs (_: packageSet) v.config.specialisation
       )
       {
-        x86_64-linux = finix.lib.finixSystem {
+        x86_64-linux = harmonix.lib.harmonixSystem {
           inherit lib;
 
           modules = [
@@ -106,7 +106,7 @@ let
         };
 
         # TODO: desktop musl support
-        # x86_64-linux-musl = finix.lib.finixSystem {
+        # x86_64-linux-musl = harmonix.lib.harmonixSystem {
         #   inherit lib;
         #
         #   modules = [

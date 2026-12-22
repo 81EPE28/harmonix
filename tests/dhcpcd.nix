@@ -11,7 +11,7 @@
       services.mdevd.enable = true;
 
       # finit is PID 1 here: the contract needs a backend named before it can point boot.init
-      # at one. getty supplies the terminal finix asserts exists.
+      # at one. getty supplies the terminal harmonix asserts exists.
       providers.services.backend = "finit";
       services.getty.enable = true;
 
@@ -34,7 +34,7 @@
       services.mdevd.enable = true;
 
       # finit is PID 1 here: the contract needs a backend named before it can point boot.init
-      # at one. getty supplies the terminal finix asserts exists.
+      # at one. getty supplies the terminal harmonix asserts exists.
       providers.services.backend = "finit";
       services.getty.enable = true;
       services.dhcpcd.enable = true;

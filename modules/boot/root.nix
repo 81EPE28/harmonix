@@ -21,7 +21,7 @@ let
   ];
 
   # Flags mount(8) handles but the kernel rejects as `rootflags` data (EINVAL), e.g.
-  # `noatime`. With a tmpfs root, finix-init remounts the store with all options anyway.
+  # `noatime`. With a tmpfs root, harmonix-init remounts the store with all options anyway.
   notData =
     opt:
     lib.elem opt [
@@ -57,7 +57,7 @@ let
   # mounts the store's filesystem, where the store may not be at /nix/store: `subvol=@nix`
   # mounted at /nix puts it at /store.
   #
-  # Only `init=` uses this; finix-init reads the real path from finix-init.json.
+  # Only `init=` uses this; harmonix-init reads the real path from harmonix-init.json.
   storeOnDevice =
     if virtualRoot && kernelRoot != null then
       lib.removePrefix (lib.removeSuffix "/" kernelRoot.mountPoint) builtins.storeDir
@@ -109,7 +109,7 @@ let
   device = resolved;
 
   # What the kernel mounts as `/`. With a tmpfs root, the filesystem holding the store;
-  # finix-init then pivots to the tmpfs.
+  # harmonix-init then pivots to the tmpfs.
   kernelRoot =
     if !virtualRoot then
       root
@@ -191,7 +191,7 @@ let
     && !(lib.hasPrefix "/dev/mapper/" fs.device)
   ) fstabMounts;
 
-  # filesystems finix-init mounts must be named by PARTUUID, as root= must (block devices only)
+  # filesystems harmonix-init mounts must be named by PARTUUID, as root= must (block devices only)
   notBlock = [
     "none"
     "tmpfs"
@@ -346,7 +346,7 @@ in
           nothing it can mount as a root: a tmpfs has no device to name and nothing to populate
           it with.
 
-          What it is given instead is the filesystem holding the store, and finix-init pivots to
+          What it is given instead is the filesystem holding the store, and harmonix-init pivots to
           the declared tmpfs once it is running - but no fileSystems entry covers /nix/store, so
           there is nothing to name and nothing for the binary to be run out of.
 
@@ -359,13 +359,13 @@ in
         assertion = !virtualRoot || kernelRoot == null || kernelRoot.neededForBoot;
         message = ''
           fileSystems."${kernelRoot.mountPoint}" holds the store and boot.initrd.enable is false,
-          so the kernel mounts it to find the init - and then finix-init pivots to the declared
+          so the kernel mounts it to find the init - and then harmonix-init pivots to the declared
           tmpfs, which takes that mount with it. Nothing would put the store back.
 
           What the kernel mounted is scaffolding: it is there so `init=` resolves, it is detached
           once the pivot is done, and it is not mounted where the machine asked for it - it is
           `/`, not ${kernelRoot.mountPoint}. Putting it there is this entry's job, and
-          finix-init makes it from the list of filesystems marked neededForBoot - which this one
+          harmonix-init makes it from the list of filesystems marked neededForBoot - which this one
           is not, so the list would not contain it and the pivot would land on an empty tmpfs with
           no store under it.
 
@@ -374,19 +374,19 @@ in
         '';
       }
 
-      # neededForBoot is allowed: finix-init mounts these before activation.
+      # neededForBoot is allowed: harmonix-init mounts these before activation.
       {
         assertion = assembled == [ ];
         message = ''
           boot.initrd.enable is false, so the only things that exist before the init are the root
-          the kernel mounted and the mounts finix-init makes from it. ${
+          the kernel mounted and the mounts harmonix-init makes from it. ${
             lib.concatMapStringsSep ", " (fs: "${fs.mountPoint} (${fs.fsType})") assembled
           } ${
             if lib.length assembled == 1 then "needs" else "need"
           } assembling first, which is what a stage 1 is for: unlocking a volume, assembling an
           array, importing a pool, bringing up a network.
 
-          Set boot.initrd.enable = true. finix-init mounts a filesystem; it does not construct one.
+          Set boot.initrd.enable = true. harmonix-init mounts a filesystem; it does not construct one.
         '';
       }
 
@@ -457,20 +457,20 @@ in
         '';
       }
 
-      # and the devices finix-init mounts before the init runs
+      # and the devices harmonix-init mounts before the init runs
       {
         assertion = notByPartuuid == [ ];
         message = ''
           ${lib.concatMapStringsSep ", " (fs: "${fs.mountPoint} (${toString fs.device})") notByPartuuid} ${
             if lib.length notByPartuuid == 1 then "is" else "are"
-          } neededForBoot and boot.initrd.enable is false, so finix-init mounts ${
+          } neededForBoot and boot.initrd.enable is false, so harmonix-init mounts ${
             if lib.length notByPartuuid == 1 then "it" else "them"
           } before the init runs - and on this path a partition is named by PARTUUID=<uuid> and
           nothing else.
 
           A device node such as /dev/nvme0n1p2 names whichever partition is enumerated there
           this boot, and NVMe drives trade names between boots. A filesystem UUID or label, or
-          a /dev/disk/by-* link, needs udev or blkid, which are not running yet. finix-init
+          a /dev/disk/by-* link, needs udev or blkid, which are not running yet. harmonix-init
           resolves a PARTUUID by reading the partition tables itself.
 
           Write the device as PARTUUID=<uuid>. `lsblk -o NAME,PARTUUID,FSTYPE,MOUNTPOINTS`

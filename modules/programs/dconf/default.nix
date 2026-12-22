@@ -49,10 +49,12 @@ let
     database:
     compileDconfDb (
       pkgs.symlinkJoin {
-        name = "finix-generated-dconf-keyfiles";
+        name = "harmonix-generated-dconf-keyfiles";
         paths = [
-          (pkgs.writeTextDir "finix-generated-dconf-keyfiles" (lib.generators.toDconfINI database.settings))
-          (pkgs.writeTextDir "locks/finix-generated-dconf-locks" (
+          (pkgs.writeTextDir "harmonix-generated-dconf-keyfiles" (
+            lib.generators.toDconfINI database.settings
+          ))
+          (pkgs.writeTextDir "locks/harmonix-generated-dconf-locks" (
             lib.concatStringsSep "\n" (
               if database.lockAll then mkAllLocks database.settings else database.locks
             )
@@ -154,7 +156,7 @@ let
           example = lib.literalExpression ''
             with lib.gvariant;
             {
-              "org/finix/example" = {
+              "org/harmonix/example" = {
                 retries = mkUint32 3;
                 enabled = true;
               };
@@ -169,7 +171,7 @@ let
             dconf keys to lock. This is ignored when {option}`lockAll` is enabled.
           '';
           example = lib.literalExpression ''
-            [ "/org/finix/example/retries" ]
+            [ "/org/harmonix/example/retries" ]
           '';
         };
 
@@ -247,7 +249,7 @@ in
           user.databases = [
             {
               settings = {
-                "org/finix/example" = {
+                "org/harmonix/example" = {
                   enabled = true;
                 };
               };
@@ -271,7 +273,7 @@ in
 
     environment.etc.dconf = lib.mkIf (cfg.packages != [ ]) {
       source = pkgs.symlinkJoin {
-        name = "finix-dconf-system-config";
+        name = "harmonix-dconf-system-config";
         paths = map (package: "${package}/etc/dconf") cfg.packages;
         nativeBuildInputs = [ (lib.getBin cfg.package) ];
         postBuild = ''

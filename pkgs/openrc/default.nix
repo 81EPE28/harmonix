@@ -29,7 +29,7 @@
   # the shell for service scripts: dash at /bin/sh, set up by activation
   shell ? "/bin/sh",
 
-  # upstream uses `uucp`, which finix machines do not have
+  # upstream uses `uucp`, which harmonix machines do not have
   lockGroup ? "root",
 
   # printed by `openrc --version` and by the boot banner

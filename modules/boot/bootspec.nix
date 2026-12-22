@@ -24,7 +24,7 @@ let
                 }";
                 kernelParams = config.boot.kernelParams;
                 # label = "${config.system.nixos.distroName} ${config.system.nixos.codeName} ${config.system.nixos.label} (Linux ${config.boot.kernelPackages.kernel.modDirVersion})";
-                label = "finix (Linux ${config.boot.kernelPackages.kernel.modDirVersion})";
+                label = "harmonix (Linux ${config.boot.kernelPackages.kernel.modDirVersion})";
               }
               // lib.optionalAttrs config.boot.initrd.enable {
                 initrd = "${config.boot.initrd.package}/initrd";

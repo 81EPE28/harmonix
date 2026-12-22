@@ -1,11 +1,11 @@
-# finix
+# harmonix
 
 <p align="center">
   <a href="https://nixos.org"><img src="https://img.shields.io/badge/Built_with-Nix-5277C3?logo=nixos&logoColor=white" alt="Built with Nix"></a>
   <a href="https://discord.gg/nVe5Zkaypg"><img src="https://img.shields.io/badge/Discord-Join-5865F2?logo=discord&logoColor=white" alt="Discord"></a>
 </p>
 
-> `finix` - a daily-drivable experimental os, featuring [finit](https://github.com/finit-project/finit) as pid 1, to explore the NixOS design space
+> `harmonix` - a daily-drivable experimental os, featuring [finit](https://github.com/finit-project/finit) as pid 1, to explore the NixOS design space
 
 While exploring the NixOS design space I had several topics in mind:
 
@@ -17,11 +17,11 @@ While exploring the NixOS design space I had several topics in mind:
 - [sixos](https://discourse.nixos.org/t/sixos-a-nix-os-without-systemd/58141)
 - [nixbsd](https://github.com/nixos-bsd/nixbsd)
 
-Now that `finix` is running on my laptop I have a working base for experimentation. More to come.
+Now that `harmonix` is running on my laptop I have a working base for experimentation. More to come.
 
 ---
 
-An example of defining a service in `nix`, which runs on any of finix's init systems:
+An example of defining a service in `nix`, which runs on any of harmonix's init systems:
 
 ```
 { config, pkgs, lib, ... }:
@@ -34,7 +34,7 @@ An example of defining a service in `nix`, which runs on any of finix's init sys
 }
 ```
 
-`finix` is currently running on my ~spare~ primary laptop:
+`harmonix` is currently running on my ~spare~ primary laptop:
 
 - with `finit` instead of `systemd` as the init system
 - with `seatd` instead of `elogind` as the seat manager
@@ -43,7 +43,7 @@ An example of defining a service in `nix`, which runs on any of finix's init sys
 
 ![niri-desktop-screenshot](https://github.com/user-attachments/assets/1bcfab8d-d363-4a48-beb5-27ec9843a683)
 
-`finix` initially ran:
+`harmonix` initially ran:
 - in an `incus` container
 - in a `nspawn` container
 - on `virtualbox`
@@ -53,11 +53,11 @@ None of the above methods have been attempted in some time.
 
 # Getting Started
 
-[Documentation](https://finix-community.github.io/finix)
+[Documentation](https://harmonix-community.github.io/harmonix)
 
-`finix` does not yet have a disk image available to download - installation will need to take place from a standard NixOS image, which can be downloaded [here](https://nixos.org/download#nixos-iso). You may download and burn either the minimal image or the graphical image and the steps will remain the same. 
+`harmonix` does not yet have a disk image available to download - installation will need to take place from a standard NixOS image, which can be downloaded [here](https://nixos.org/download#nixos-iso). You may download and burn either the minimal image or the graphical image and the steps will remain the same. 
 
-For an installation guide, see [Installation](https://finix-community.github.io/finix/installation.html) on our documentation site. Credits to [@xZecora](https://github.com/xZecora) for writing the referenced [examples](https://github.com/finix-community/examples).
+For an installation guide, see [Installation](https://harmonix-community.github.io/harmonix/installation.html) on our documentation site. Credits to [@xZecora](https://github.com/xZecora) for writing the referenced [examples](https://github.com/finix-community/examples).
 
 # `cachix` binary cache
 
@@ -72,7 +72,7 @@ A binary cache is generously provided by the [cachix](https://www.cachix.org/) f
 
 # See also
 
-- [finix options search](https://finix-community.github.io/finix/options.html)
+- [harmonix options search](https://harmonix-community.github.io/harmonix/options.html)
 - [finit project](https://finit-project.github.io/)
-- [finix profiles](https://github.com/finix-community/community-modules/tree/main/modules/profiles)
-- [finix community modules](https://github.com/finix-community/community-modules/)
+- [upstream finix profiles](https://github.com/finix-community/community-modules/tree/main/modules/profiles)
+- [upstream finix community modules](https://github.com/finix-community/community-modules/)

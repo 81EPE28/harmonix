@@ -79,8 +79,8 @@ in
 
     theme = lib.mkOption {
       type = lib.types.package;
-      default = pkgs.callPackage ./finix-plymouth.nix { }; # TODO: upstream in nixpkgs?
-      defaultText = lib.literalExpression "pkgs.plymouth-finix-theme";
+      default = pkgs.callPackage ./harmonix-plymouth.nix { }; # TODO: upstream in nixpkgs?
+      defaultText = lib.literalExpression "pkgs.plymouth-harmonix-theme";
       description = ''
         The package containing a `plymouth` theme.
       '';

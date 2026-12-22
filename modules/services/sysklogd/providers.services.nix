@@ -30,7 +30,7 @@ in
       ++ config.providers.devices.lib.upTo "coldplugged"
 
       # and whatever mounts a preserved /var/log, or the logger writes beneath the mount.
-      # Through `present`, since the preservation module is not finix's.
+      # Through `present`, since the preservation module is not harmonix's.
       ++ config.providers.services.lib.present [ "preservation" ];
     };
   };

@@ -1,6 +1,6 @@
 # A providers.services implementation backed by systemd.
 #
-# systemd only supervises `providers.services` units here. finix's own device manager, login
+# systemd only supervises `providers.services` units here. harmonix's own device manager, login
 # manager, logger and tmpfiles stay in place.
 #
 # So only a curated set of systemd's units is linked, and none of its `*.target.wants`
@@ -41,8 +41,8 @@ let
   # ---- naming ----
   #
   # Every unit is prefixed, so it cannot replace one of systemd's own (`rescue`, `emergency`).
-  # `finix-*` is also how `ctl.status` and `switch.list` select our units.
-  prefix = "finix-";
+  # `harmonix-*` is also how `ctl.status` and `switch.list` select our units.
+  prefix = "harmonix-";
 
   # every unit is a `.service`; oneshots use `Type=oneshot`
   unitOf = name: _: "${prefix}${name}.service";
@@ -183,7 +183,7 @@ let
   # other units, not before.
   latchText = ''
     [Unit]
-    Description=finix shutdown sequence
+    Description=harmonix shutdown sequence
     DefaultDependencies=no
     Conflicts=shutdown.target
     Before=shutdown.target ${lib.concatStringsSep " " roots}
@@ -199,12 +199,12 @@ let
   # `Wants=`, so one failing unit does not fail the boot.
   rootText = ''
     [Unit]
-    Description=finix default target
+    Description=harmonix default target
   '';
 
   # ---- the unit tree ----
 
-  # systemd's own units we link. Excluded: everything finix provides itself (udev, logind,
+  # systemd's own units we link. Excluded: everything harmonix provides itself (udev, logind,
   # journald, tmpfiles, dbus, sysctl, modules-load, remount-fs) and the sleep units, which would
   # compete with elogind.
   upstreamUnits = [
@@ -279,13 +279,13 @@ let
   #
   # pid 1 only connects to the system bus once units named `dbus.socket` and `dbus.service` are
   # running. Without that connection, unprivileged `systemctl` fails, including the one a
-  # session uses to start its user manager. finix's bus is `finix-dbus.service`, so both names
+  # session uses to start its user manager. harmonix's bus is `harmonix-dbus.service`, so both names
   # are provided here.
   #
   # `dbus.service` is a symlink to the real unit.
   busAlias = "${prefix}dbus.service";
 
-  # A stub `dbus.socket` on an unused abstract address. finix's dbus binds its own socket, so
+  # A stub `dbus.socket` on an unused abstract address. harmonix's dbus binds its own socket, so
   # there is nothing to alias.
   #
   # `Service=` must name the bus: a socket only counts as running while its service runs.
@@ -298,13 +298,13 @@ let
     Requires=${busAlias}
 
     [Socket]
-    ListenStream=@finix-systemd-bus-stub
+    ListenStream=@harmonix-systemd-bus-stub
     Service=${busAlias}
   '';
 
   # The dbus policy that lets pid 1 own `org.freedesktop.systemd1`. Only this file, not the
   # whole package, whose other names (login1, ...) elogind provides.
-  busPolicy = pkgs.runCommandLocal "finix-systemd-bus-policy" { } ''
+  busPolicy = pkgs.runCommandLocal "harmonix-systemd-bus-policy" { } ''
     mkdir -p $out/share/dbus-1/system.d
     ln -s ${scfg.package}/share/dbus-1/system.d/org.freedesktop.systemd1.conf \
       $out/share/dbus-1/system.d/
@@ -313,7 +313,7 @@ let
   # systemd's polkit actions, which polkit must know before the user-manager rule below can
   # apply. A missing action is also reported as "Access denied". Only this file, as with
   # `busPolicy`.
-  polkitActions = pkgs.runCommandLocal "finix-systemd-polkit-actions" { } ''
+  polkitActions = pkgs.runCommandLocal "harmonix-systemd-polkit-actions" { } ''
     mkdir -p $out/share/polkit-1/actions
     ln -s ${scfg.package}/share/polkit-1/actions/org.freedesktop.systemd1.policy \
       $out/share/polkit-1/actions/
@@ -322,13 +322,13 @@ let
   # only with a dbus unit, or the alias would dangle
   busNames = bootSide ? dbus;
 
-  unitDir = pkgs.runCommandLocal "finix-systemd-units" { } ''
+  unitDir = pkgs.runCommandLocal "harmonix-systemd-units" { } ''
     mkdir -p $out "$out/${rootTarget}.wants"
 
     for u in ${lib.escapeShellArgs upstreamUnits}; do
       src=${scfg.package}/example/systemd/system/"$u"
       if [ ! -e "$src" ]; then
-        echo "finix systemd backend: ${scfg.package} ships no $u" >&2
+        echo "harmonix systemd backend: ${scfg.package} ships no $u" >&2
         exit 1
       fi
       ln -s "$src" "$out/$u"
@@ -336,7 +336,7 @@ let
 
     ${lib.concatStrings (
       lib.mapAttrsToList (
-        file: text: "ln -s ${pkgs.writeText "finix-unit-${file}" text} $out/${file}\n"
+        file: text: "ln -s ${pkgs.writeText "harmonix-unit-${file}" text} $out/${file}\n"
       ) ourUnits
     )}
 
@@ -345,14 +345,14 @@ let
 
     # the per-user manager template; sessions start and stop instances (see managerText)
     ${lib.optionalString (systemdUsers != { }) ''
-      ln -s ${pkgs.writeText "finix-user-manager.service" managerText} \
+      ln -s ${pkgs.writeText "harmonix-user-manager.service" managerText} \
         "$out/${managerUnit}.service"
     ''}
 
     # see busAlias
     ${lib.optionalString busNames ''
       ln -s ${busAlias} $out/dbus.service
-      ln -s ${pkgs.writeText "finix-unit-dbus.socket" busStubSocket} $out/dbus.socket
+      ln -s ${pkgs.writeText "harmonix-unit-dbus.socket" busStubSocket} $out/dbus.socket
       ln -s ../dbus.socket "$out/${rootTarget}.wants/dbus.socket"
     ''}
 
@@ -364,7 +364,7 @@ let
   # ---- the shell side ----
 
   # configuration name to systemd unit name, for the scripts below
-  nameMap = pkgs.writeText "finix-systemd-names" (
+  nameMap = pkgs.writeText "harmonix-systemd-names" (
     lib.concatStrings (lib.mapAttrsToList (name: unit: "${name}\t${unitOf name unit}\n") bootSide)
   );
 
@@ -372,9 +372,9 @@ let
 
   # The running generation's fingerprints, seeded at boot and updated by `switch.activate`.
   # Not in /etc, which a switch rewrites before the engine reads it.
-  runFingerprints = "/run/finix-systemd-fingerprints";
+  runFingerprints = "/run/harmonix-systemd-fingerprints";
 
-  fingerprintDir = pkgs.runCommandLocal "finix-systemd-fingerprints" { } (
+  fingerprintDir = pkgs.runCommandLocal "harmonix-systemd-fingerprints" { } (
     ''
       mkdir -p $out
     ''
@@ -390,7 +390,7 @@ let
   stateScript =
     name: scopeArgs:
     pkgs.writeShellScript name ''
-      ${systemctl} ${scopeArgs} list-units --all --plain --no-legend 'finix-*' 2>/dev/null |
+      ${systemctl} ${scopeArgs} list-units --all --plain --no-legend 'harmonix-*' 2>/dev/null |
         while read -r unit _load active sub _rest; do
           # skip this backend's internal units
           case "$unit" in
@@ -439,7 +439,7 @@ let
   # ---- the user role ----
   #
   # `systemd --user`, started by the session launcher (elogind does not start user managers).
-  userDir = user: "finix-systemd/user/${user}";
+  userDir = user: "harmonix-systemd/user/${user}";
 
   # A per-user unit path, set as $SYSTEMD_UNIT_PATH. It replaces the default path, so systemd's
   # own user units (`basic.target`, ...) must be listed too.
@@ -450,7 +450,7 @@ let
   # `systemd --user` needs a cgroup it owns, which only pid 1 can delegate. So it runs as a
   # system unit with `User=` and `Delegate=`, modelled on `user@.service`. Nothing wants it:
   # the session starts and stops it.
-  managerUnit = "finix-user-manager@";
+  managerUnit = "harmonix-user-manager@";
   managerFor = user: "${managerUnit}${user}.service";
 
   # Instances are named by user, not uid, because the polkit rule below matches on the name.
@@ -469,7 +469,7 @@ let
 
   managerText = ''
     [Unit]
-    Description=finix user service manager for %i
+    Description=harmonix user service manager for %i
 
     # survive `systemctl isolate`, as user@.service does
     IgnoreOnIsolate=yes
@@ -533,12 +533,12 @@ let
     let
       units = userUnits user u;
     in
-    pkgs.runCommandLocal "finix-systemd-units-${user}" { } ''
+    pkgs.runCommandLocal "harmonix-systemd-units-${user}" { } ''
       mkdir -p $out "$out/${rootTarget}.wants"
 
       ${lib.concatStrings (
         lib.mapAttrsToList (
-          file: text: "ln -s ${pkgs.writeText "finix-user-unit-${user}-${file}" text} $out/${file}\n"
+          file: text: "ln -s ${pkgs.writeText "harmonix-user-unit-${user}-${file}" text} $out/${file}\n"
         ) units
       )}
 
@@ -561,7 +561,7 @@ let
   '';
 
   # Reaches a user's manager through its socket in $XDG_RUNTIME_DIR. `systemctl --user -M`
-  # needs machined, which finix does not run. The uid is looked up at runtime, as it may be
+  # needs machined, which harmonix does not run. The uid is looked up at runtime, as it may be
   # allocated on activation.
   userScript =
     name: user: body:
@@ -580,7 +580,7 @@ in
       description = ''
         Whether to boot systemd as PID 1, supervising {option}`providers.services` units.
 
-        Only those units: finix keeps its own device manager, elogind, dbus, logger and
+        Only those units: harmonix keeps its own device manager, elogind, dbus, logger and
         tmpfiles.
 
         Sets {option}`providers.services.backend` to `systemd` by default.
@@ -675,7 +675,7 @@ in
       # Fingerprints are seeded here, at boot, not in activation, which also runs on switch.
       #
       # systemd mounts /dev/pts, /dev/shm and /sys/fs/cgroup itself. /dev/mqueue is a unit we
-      # do not link, so finix-init mounts it.
+      # do not link, so harmonix-init mounts it.
       providers.services.initPaths = {
         ${runFingerprints}.copy = {
           from = fingerprintDir;
@@ -691,7 +691,7 @@ in
       );
 
       # Generators masked, as systemd reads them: a link to /dev/null in /etc. Each duplicates
-      # something finix does (filesystems, swap, gettys, crypt devices) or waits on `.device`
+      # something harmonix does (filesystems, swap, gettys, crypt devices) or waits on `.device`
       # units, which systemd only gets from devices its own udev rules tag. eudev tags none, so
       # an fstab entry by PARTUUID hung boot for 90s waiting for a device already there.
       environment.etc =
@@ -729,7 +729,7 @@ in
 
       providers.services.switch = {
         list = pkgs.writeShellScript "systemd-list" ''
-          ${systemctl} list-units --plain --no-legend --state=active 'finix-*' 2>/dev/null |
+          ${systemctl} list-units --plain --no-legend --state=active 'harmonix-*' 2>/dev/null |
             while read -r unit _rest; do
               case "$unit" in
                 ${rootTarget} | ${latchService}) continue ;;
@@ -828,7 +828,7 @@ in
 
       # each user may start, stop or restart only their own manager
       services.polkit.extraConfig = ''
-        // finix: let a user start and stop their own service manager, and nothing else.
+        // harmonix: let a user start and stop their own service manager, and nothing else.
         polkit.addRule(function (action, subject) {
           if (action.id !== "org.freedesktop.systemd1.manage-units") {
             return polkit.Result.NOT_HANDLED;

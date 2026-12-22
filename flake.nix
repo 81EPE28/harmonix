@@ -1,5 +1,5 @@
 {
-  description = "A collection of overlays, modules, libs, and templates for working with finix";
+  description = "A collection of overlays, modules, libs, and templates for working with harmonix";
 
   outputs =
     { self }:
@@ -17,7 +17,7 @@
       nixosModules = import ./modules;
       overlays.without-systemd = import ./overlays/without-systemd.nix;
 
-      lib.finixSystem =
+      lib.harmonixSystem =
         {
           lib ? null,
           specialArgs ? { },

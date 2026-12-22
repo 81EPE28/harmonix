@@ -9,7 +9,7 @@
     services.mdevd.enable = true;
 
     # finit is PID 1 here: the contract needs a backend named before it can point boot.init
-    # at one. getty supplies the terminal finix asserts exists - an ordinary `providers.services`
+    # at one. getty supplies the terminal harmonix asserts exists - an ordinary `providers.services`
     # unit like any other, requiring `multi-user`.
     providers.services.backend = "finit";
     services.getty.enable = true;
@@ -19,8 +19,8 @@
     machine.start()
 
     # wait for full boot sequence
-    machine.wait_for_console_text("finix - stage 1")
-    machine.wait_for_console_text("finix - stage 2")
+    machine.wait_for_console_text("harmonix - stage 1")
+    machine.wait_for_console_text("harmonix - stage 2")
     machine.wait_for_console_text("entering runlevel S")
     # boot-side stanzas sit in every runlevel from 1 to 9, not S, so nothing the graph attaches
     # - getty included - starts until finit has actually made the jump to the configured

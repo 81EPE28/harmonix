@@ -35,8 +35,8 @@
     with subtest("uefi"):
       uefi.start()
 
-      uefi.wait_for_console_text("finix - stage 1")
-      uefi.wait_for_console_text("finix - stage 2")
+      uefi.wait_for_console_text("harmonix - stage 1")
+      uefi.wait_for_console_text("harmonix - stage 2")
       uefi.wait_for_console_text("entering runlevel S")
       uefi.wait_for_console_text("entering runlevel 2")
       uefi.wait_for_console_text("Starting tty-tty1")
@@ -50,8 +50,8 @@
     with subtest("bios"):
       bios.start()
 
-      bios.wait_for_console_text("finix - stage 1")
-      bios.wait_for_console_text("finix - stage 2")
+      bios.wait_for_console_text("harmonix - stage 1")
+      bios.wait_for_console_text("harmonix - stage 2")
       bios.wait_for_console_text("entering runlevel S")
       bios.wait_for_console_text("entering runlevel 2")
       bios.wait_for_console_text("Starting tty-tty1")

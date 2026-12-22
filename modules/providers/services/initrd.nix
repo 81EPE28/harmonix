@@ -72,9 +72,9 @@ in
         if cfg.implementations ? ${config.providers.services.backend} then
           config.providers.services.backend
         else
-          "finix-rc";
+          "harmonix-rc";
       defaultText = lib.literalMD ''
-        {option}`providers.services.backend` if it can run in the initrd, `finix-rc` otherwise
+        {option}`providers.services.backend` if it can run in the initrd, `harmonix-rc` otherwise
       '';
       description = ''
         The service manager that runs {option}`providers.services.initrd.units`. PID 1 in the
@@ -160,7 +160,7 @@ in
                 with lib.types;
                 listOf (enum [
                   "self"
-                  "finix-initrd"
+                  "harmonix-initrd"
                 ]);
               description = "The values of {option}`providers.init.initrd.backend` it runs under.";
             };
@@ -181,7 +181,7 @@ in
                 }
               );
               default = null;
-              description = "How PID 1 runs it, under `finix-initrd`.";
+              description = "How PID 1 runs it, under `harmonix-initrd`.";
             };
           };
         }

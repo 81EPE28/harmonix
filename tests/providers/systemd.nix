@@ -142,7 +142,7 @@
       machine.start()
 
       with subtest("systemd came up as pid 1, having been exec'd rather than booted"):
-          # finix-init is what the kernel runs; it execs the argv providers.init.exec names.
+          # harmonix-init is what the kernel runs; it execs the argv providers.init.exec names.
           # So systemd is pid 1 by exec, and a systemd which objected to that would not get here.
           machine.wait_until_succeeds("systemctl is-system-running --wait || true", timeout=120)
           machine.succeed("test \"$(readlink /proc/1/exe | grep -c systemd)\" = 1")
@@ -151,19 +151,19 @@
           # every unit is rendered with a prefix, so a configuration's unit names cannot replace
           # one of systemd's - `shutdown.target` above all, the unit systemd isolates to on the
           # way down, without which the machine would not come down at all
-          machine.succeed("test -e /etc/systemd/system/finix-early.service")
+          machine.succeed("test -e /etc/systemd/system/harmonix-early.service")
           machine.succeed("systemctl cat shutdown.target | grep -q RefuseManualStart")
           machine.succeed("systemctl cat basic.target | grep -q 'man:systemd.special'")
 
       with subtest("a oneshot ran, latched, and reads as done rather than stopped"):
           machine.wait_until_succeeds("test -e /run/svc-test/early.ran")
           # RemainAfterExit, without which a later dependent would re-run it
-          machine.succeed("systemctl is-active finix-early.service")
-          machine.succeed("systemctl show -p SubState --value finix-early.service | grep -q exited")
+          machine.succeed("systemctl is-active harmonix-early.service")
+          machine.succeed("systemctl show -p SubState --value harmonix-early.service | grep -q exited")
 
       with subtest("services are supervised and their dependents released"):
           for svc in ["alpha", "beta", "gamma"]:
-              machine.wait_until_succeeds(f"systemctl is-active finix-{svc}.service")
+              machine.wait_until_succeeds(f"systemctl is-active harmonix-{svc}.service")
               machine.succeed(f"test -e /run/svc-test/{svc}.running")
 
       with subtest("an edge gates on readiness, not on the process existing"):
@@ -179,18 +179,18 @@
           #
           # This is the case `Requires=` gets right on its own and `BindsTo=` would not, which is
           # why the renderer emits no BindsTo anywhere.
-          beta_pid = machine.succeed("systemctl show -p MainPID --value finix-beta.service").strip()
-          alpha_pid = machine.succeed("systemctl show -p MainPID --value finix-alpha.service").strip()
+          beta_pid = machine.succeed("systemctl show -p MainPID --value harmonix-beta.service").strip()
+          alpha_pid = machine.succeed("systemctl show -p MainPID --value harmonix-alpha.service").strip()
 
           machine.succeed(f"kill -KILL {alpha_pid}")
           machine.wait_until_succeeds(
-              f"test \"$(systemctl show -p MainPID --value finix-alpha.service)\" != {alpha_pid}"
+              f"test \"$(systemctl show -p MainPID --value harmonix-alpha.service)\" != {alpha_pid}"
           )
-          machine.wait_until_succeeds("systemctl is-active finix-alpha.service")
+          machine.wait_until_succeeds("systemctl is-active harmonix-alpha.service")
 
           # the point of the subtest: beta never restarted
           machine.succeed(
-              f"test \"$(systemctl show -p MainPID --value finix-beta.service)\" = {beta_pid}"
+              f"test \"$(systemctl show -p MainPID --value harmonix-beta.service)\" = {beta_pid}"
           )
 
       # Before the switch-stop subtest below, not after it. That one's control assertion stops
@@ -209,7 +209,7 @@
           # one nothing wants, so it stays stopped until a session asks for it. A manager
           # already running when a session begins could have neither its environment nor its
           # lifetime.
-          machine.fail("systemctl is-active finix-user-manager@alice.service")
+          machine.fail("systemctl is-active harmonix-user-manager@alice.service")
           machine.fail("test -e /run/user/3001/agent.user")
 
           # what greetd does: the launcher, as her, with the session as its payload. No
@@ -232,7 +232,7 @@
           # is resolved by the thing that execs the manager, and this is the assertion that it
           # is resolved at all.
           machine.wait_until_succeeds(
-              "systemctl is-active finix-user-manager@alice.service", timeout=90
+              "systemctl is-active harmonix-user-manager@alice.service", timeout=90
           )
 
           # and her unit ran, as her. Written into $XDG_RUNTIME_DIR rather than somewhere
@@ -252,38 +252,38 @@
           # the one place `Requires=` diverges from the contract: an *explicit* stop does
           # propagate. switch.deactivate passes --job-mode=ignore-requirements for exactly this,
           # and this is the assertion that the flag does what it is relied on to do.
-          beta_pid = machine.succeed("systemctl show -p MainPID --value finix-beta.service").strip()
+          beta_pid = machine.succeed("systemctl show -p MainPID --value harmonix-beta.service").strip()
 
           machine.succeed(
-              "systemctl stop --job-mode=ignore-requirements finix-alpha.service"
+              "systemctl stop --job-mode=ignore-requirements harmonix-alpha.service"
           )
-          machine.succeed("systemctl is-active finix-alpha.service | grep -q inactive || true")
-          machine.fail("systemctl is-active finix-alpha.service")
+          machine.succeed("systemctl is-active harmonix-alpha.service | grep -q inactive || true")
+          machine.fail("systemctl is-active harmonix-alpha.service")
 
           # beta required alpha and is still running, which is the contract
-          machine.succeed("systemctl is-active finix-beta.service")
+          machine.succeed("systemctl is-active harmonix-beta.service")
           machine.succeed(
-              f"test \"$(systemctl show -p MainPID --value finix-beta.service)\" = {beta_pid}"
+              f"test \"$(systemctl show -p MainPID --value harmonix-beta.service)\" = {beta_pid}"
           )
 
           # and without the flag it would not have been - the control for the assertion above
-          machine.succeed("systemctl start finix-alpha.service")
-          machine.wait_until_succeeds("systemctl is-active finix-alpha.service")
-          machine.succeed("systemctl stop finix-alpha.service")
-          machine.fail("systemctl is-active finix-beta.service")
+          machine.succeed("systemctl start harmonix-alpha.service")
+          machine.wait_until_succeeds("systemctl is-active harmonix-alpha.service")
+          machine.succeed("systemctl stop harmonix-alpha.service")
+          machine.fail("systemctl is-active harmonix-beta.service")
 
           # put it back for the shutdown subtest
-          machine.succeed("systemctl start finix-alpha.service finix-beta.service")
-          machine.wait_until_succeeds("systemctl is-active finix-beta.service")
+          machine.succeed("systemctl start harmonix-alpha.service harmonix-beta.service")
+          machine.wait_until_succeeds("systemctl is-active harmonix-beta.service")
 
       with subtest("initctl reports the configuration's names and the contract's words"):
           # `initctl list` is a TREE/UNIT/STATE table, so the unit is the second column
           machine.succeed("initctl list > /tmp/units")
           machine.succeed("awk '{print $2}' /tmp/units | grep -qx alpha")
 
-          # the configuration's name, not finix-alpha.service: a reader of this table should never
+          # the configuration's name, not harmonix-alpha.service: a reader of this table should never
           # have to know how the selected backend spells things
-          machine.fail("grep -q finix- /tmp/units")
+          machine.fail("grep -q harmonix- /tmp/units")
 
           # and this backend's own bookkeeping - the root target and the shutdown latch - stays
           # out of it
@@ -297,7 +297,7 @@
           # machine.shutdown(): the contract's own command is what asks a backend to stop, and
           # using it is also the check that shutdownCommands reaches something real.
           #
-          # The shutdown units are one script, hung off finix-shutdown.service's ExecStop. That unit
+          # The shutdown units are one script, hung off harmonix-shutdown.service's ExecStop. That unit
           # is ordered before everything else on the way up, so it stops after everything else on
           # the way down - which is what a shutdown unit is promised.
           machine.execute("(initctl poweroff &) >/dev/null 2>&1", check_return=False)

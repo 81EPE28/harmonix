@@ -2,13 +2,13 @@
 #
 # tests/no-initrd and tests/no-initrd-btrfs both hand the kernel the root the machine ends up
 # with. This one has none to hand it. `/` is a tmpfs - no device to name and nothing to populate
-# it with - so what goes in `root=` is the filesystem holding the *store*, and finix-init pivots
+# it with - so what goes in `root=` is the filesystem holding the *store*, and harmonix-init pivots
 # to the declared tmpfs once it is running. That is the last thing a stage 1 was still needed
 # for, and this is the only path on which `pivot_root` runs at all.
 #
 # The store is on a btrfs subvolume called `@nix`, which is a name taken from the installers that
 # make these layouts and not from its mountpoint. The kernel is handed that subvolume as declared,
-# `rootflags=subvol=@nix`, and `init=` is spelled relative to it: /store/...-finix-system/init.
+# `rootflags=subvol=@nix`, and `init=` is spelled relative to it: /store/...-harmonix-system/init.
 # It used to be handed a "lifted" view in which the store was still at /nix/store, which only
 # exists when the subvolume is named `nix` - `@nix` lifted to the top level, where the store is at
 # @nix/store, and the machine panicked with ENOENT on its init.
@@ -51,13 +51,13 @@
       };
 
       virtualisation.qemu.rootImage = import ./lib/gpt-image.nix { inherit pkgs; } {
-        name = "finix-store-btrfs.img";
+        name = "harmonix-store-btrfs.img";
         partuuid = "8c4b35a2-6f3e-4e6b-9d1a-2b7f0c5e9a11";
         filesystem =
           let
             closure = pkgs.closureInfo { rootPaths = [ config.system.topLevel ]; };
           in
-          pkgs.runCommand "finix-store-btrfs-fs.img"
+          pkgs.runCommand "harmonix-store-btrfs-fs.img"
             {
               nativeBuildInputs = [
                 pkgs.btrfs-progs
@@ -74,7 +74,7 @@
               # directories: `@nix` becomes a subvolume of the top level, and there is no `nix`
               # beside it for a path to resolve through by accident.
               mv root/nix root/@nix
-              mkfs.btrfs -L finix-store --rootdir root --subvol rw:@nix $out
+              mkfs.btrfs -L harmonix-store --rootdir root --subvol rw:@nix $out
             '';
       };
     };
@@ -87,13 +87,13 @@
         # the machine says subvol=@nix for /nix, and that is what the kernel mounts. `init=` is
         # spelled the way the store is reached inside it, which is the whole fix.
         # and only the options the filesystem parses: `noatime` is a mount flag, which the kernel
-        # refuses as data, so it is left for finix-init's own mount of /nix
+        # refuses as data, so it is left for harmonix-init's own mount of /nix
         machine.succeed("grep -qE 'rootflags=subvol=@nix( |$)' /proc/cmdline")
         machine.succeed("grep -q 'rootfstype=btrfs' /proc/cmdline")
-        machine.succeed("grep -qE 'init=/store/[^ ]*-finix-system/init' /proc/cmdline")
+        machine.succeed("grep -qE 'init=/store/[^ ]*-harmonix-system/init' /proc/cmdline")
 
     with subtest("the bootspec says the same as the command line"):
-        machine.succeed("grep -qE '\"init\": *\"/store/[^\"]*-finix-system/init\"' /run/current-system/boot.json")
+        machine.succeed("grep -qE '\"init\": *\"/store/[^\"]*-harmonix-system/init\"' /run/current-system/boot.json")
 
     with subtest("btrfs is built in, derived from the filesystem the kernel mounts"):
         # and not from fileSystems."/", which is a tmpfs: that answer is not a block filesystem,
@@ -101,7 +101,7 @@
         machine.succeed("grep -qw btrfs /proc/filesystems")
         machine.fail("grep -qw '^btrfs' /proc/modules")
 
-    with subtest("finix-init pivoted to the declared tmpfs"):
+    with subtest("harmonix-init pivoted to the declared tmpfs"):
         machine.succeed("grep -qE '^tmpfs / tmpfs ' /proc/mounts")
         machine.succeed("findmnt -no FSTYPE / | grep -qx tmpfs")
 

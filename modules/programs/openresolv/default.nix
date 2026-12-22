@@ -1,5 +1,5 @@
 {
   warnings = [
-    "openresolv (resolvconf) is now automatically included with finix, you no longer need to manually import this module"
+    "openresolv (resolvconf) is now automatically included with harmonix, you no longer need to manually import this module"
   ];
 }

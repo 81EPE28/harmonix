@@ -25,7 +25,7 @@ let
     # renaming the process makes it answer "unknown program" instead of sleeping. Backgrounding
     # and waiting keeps the script.s own path - which carries the name - as this process.s
     # command line, which is what pgrep -f then matches.
-    pkgs.writeShellScript "finix-daemon-${name}" ''
+    pkgs.writeShellScript "harmonix-daemon-${name}" ''
       ${lib.getExe' pkgs.coreutils "sleep"} infinity &
       wait
     '';
@@ -78,7 +78,7 @@ in
 
   testScript = ''
     def pid_of(name):
-        code, out = machine.execute(f"pgrep -f '[f]inix-daemon-{name}'")
+        code, out = machine.execute(f"pgrep -f '[h]armonix-daemon-{name}'")
         return out.strip() if code == 0 else None
 
     machine.start()
@@ -87,8 +87,8 @@ in
         machine.wait_until_succeeds(f"test -e /run/providers-services/{unit}.ready", timeout=240)
 
     with subtest("the first generation's services are up"):
-        machine.wait_until_succeeds("pgrep -f '[f]inix-daemon-keeper'", timeout=60)
-        machine.wait_until_succeeds("pgrep -f '[f]inix-daemon-goner'", timeout=60)
+        machine.wait_until_succeeds("pgrep -f '[h]armonix-daemon-keeper'", timeout=60)
+        machine.wait_until_succeeds("pgrep -f '[h]armonix-daemon-goner'", timeout=60)
 
         keeper_before = pid_of("keeper")
         print(f"keeper before: {keeper_before}")
@@ -103,10 +103,10 @@ in
         assert "newcomer" in out, f"the engine did not mention newcomer: {out}"
 
     with subtest("the one that went away is down"):
-        machine.wait_until_fails("pgrep -f '[f]inix-daemon-goner'", timeout=60)
+        machine.wait_until_fails("pgrep -f '[h]armonix-daemon-goner'", timeout=60)
 
     with subtest("the one that arrived is up"):
-        machine.wait_until_succeeds("pgrep -f '[f]inix-daemon-newcomer'", timeout=60)
+        machine.wait_until_succeeds("pgrep -f '[h]armonix-daemon-newcomer'", timeout=60)
 
     with subtest("and the one that did not change was left alone"):
         # the whole point: same process, not a restarted one. A switch which cannot tell the

@@ -34,7 +34,7 @@ in
     package = lib.mkOption {
       type = lib.types.package;
       default = pkgs.callPackage ../../../pkgs/perp { };
-      defaultText = lib.literalMD "perp, from finix";
+      defaultText = lib.literalMD "perp, from harmonix";
       description = ''
         The package that provides `sissylog`.
       '';

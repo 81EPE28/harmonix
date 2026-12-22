@@ -1,4 +1,4 @@
-# provides compatibility options so a finix system can be built with `nixos-rebuild`
+# provides compatibility options so a harmonix system can be built with `nixos-rebuild`
 {
   config,
   pkgs,
@@ -36,7 +36,7 @@
     default = false;
     internal = true;
     description = ''
-      Always false: finix does not boot through systemd-boot. Declared so that
+      Always false: harmonix does not boot through systemd-boot. Declared so that
       tools written against nixos can read it and find out.
     '';
   };

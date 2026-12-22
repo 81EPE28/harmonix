@@ -238,7 +238,7 @@ in
       providers.services.pid1.exec = [ "${openrc}/bin/openrc-init" ];
 
       # Fingerprints seeded at boot, not in activation, which also runs on switch. openrc's own
-      # mount scripts are not in the generated runlevels, so finix-init mounts these.
+      # mount scripts are not in the generated runlevels, so harmonix-init mounts these.
       providers.services.initPaths = {
         ${runUnits}.copy = {
           from = initd;

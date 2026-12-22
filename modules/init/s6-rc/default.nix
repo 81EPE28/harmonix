@@ -297,7 +297,7 @@ let
       ]
     }:$PATH
 
-    # finix-init has already run activation. The maker's `-n` keeps s6 from remounting /run.
+    # harmonix-init has already run activation. The maker's `-n` keeps s6 from remounting /run.
 
     s6-rc-init -c ${database}/db -l ${live} ${scanDir}
     exec s6-rc -l ${live} -v2 -up change everything
@@ -332,7 +332,7 @@ let
   # /run, which s6-linux-init mounts over.
   initBase = "/s6-linux-init";
 
-  # Fifos the maker creates, which cannot be stored in the Nix store. finix-init creates them
+  # Fifos the maker creates, which cannot be stored in the Nix store. harmonix-init creates them
   # at boot. The build fails if the maker creates any others.
   initFifos = [
     "run-image/service/s6-svscan-log/fifo"

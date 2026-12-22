@@ -1,6 +1,6 @@
 # Configuring
 
-This page serves as a high level overview for configuring a finix system. It intentionally avoids exhaustive coverage of any specified module's configuration options for the sake of brevity, serving more as a quick reference guide. For a full list of configuration options, see the [options search](https://finix-community.github.io/finix/options.html).
+This page serves as a high level overview for configuring a harmonix system. It intentionally avoids exhaustive coverage of any specified module's configuration options for the sake of brevity, serving more as a quick reference guide. For a full list of configuration options, see the [options search](https://harmonix-community.github.io/harmonix/options.html).
 
 > [!NOTE]
 > This page is a stub. If you have something you would like to contribute, feel free to open a PR and add any documentation for configuring services, programs, or low level system components.
@@ -26,15 +26,15 @@ providers.services.units.network-manager = {
 
 ### Hardware options
 
-Finix exposes the `hardware.*` option set for customizing low level aspects of a finix system, such as:
+Harmonix exposes the `hardware.*` option set for customizing low level aspects of a harmonix system, such as:
 
-- [`hardware.firmware`](https://finix-community.github.io/finix/options.html#option-hardware.firmware): configure firmware packages
-- [`hardware.console`](https://finix-community.github.io/finix/options.html#option-hardware.console.binaryKeyMap): configuring TTY consoles
-- [`hardware.cpu`](https://finix-community.github.io/finix/options.html#option-hardware.cpu.amd.microcodePackage): configure CPU microcode packages and enable automatic microcode updates
-- [`hardware.graphics`](https://finix-community.github.io/finix/options.html#option-hardware.graphics.enable): configure support for graphics drivers; required for some GUI programs to function, e.g. Steam
-- [`hardware.i2c`](https://finix-community.github.io/finix/options.html#option-hardware.i2c.enable): configure support for `ic2` disks
-- [`hardware.nvidia`](https://finix-community.github.io/finix/options.html#option-hardware.nvidia.enable): configure support for Nvidia graphics drivers
-- [`hardware.uinput`](https://finix-community.github.io/finix/options.html#option-hardware.uinput.enable): configure support for the kernel's `uinput` feature
+- [`hardware.firmware`](https://harmonix-community.github.io/harmonix/options.html#option-hardware.firmware): configure firmware packages
+- [`hardware.console`](https://harmonix-community.github.io/harmonix/options.html#option-hardware.console.binaryKeyMap): configuring TTY consoles
+- [`hardware.cpu`](https://harmonix-community.github.io/harmonix/options.html#option-hardware.cpu.amd.microcodePackage): configure CPU microcode packages and enable automatic microcode updates
+- [`hardware.graphics`](https://harmonix-community.github.io/harmonix/options.html#option-hardware.graphics.enable): configure support for graphics drivers; required for some GUI programs to function, e.g. Steam
+- [`hardware.i2c`](https://harmonix-community.github.io/harmonix/options.html#option-hardware.i2c.enable): configure support for `ic2` disks
+- [`hardware.nvidia`](https://harmonix-community.github.io/harmonix/options.html#option-hardware.nvidia.enable): configure support for Nvidia graphics drivers
+- [`hardware.uinput`](https://harmonix-community.github.io/harmonix/options.html#option-hardware.uinput.enable): configure support for the kernel's `uinput` feature
 
 This option set is imported by default.
 
@@ -45,7 +45,7 @@ This option set is imported by default.
 
 #### limine
 
-Finix currently ships [limine](https://github.com/Limine-Bootloader/Limine) as the only available bootloader program. It can be installed on BIOS and UEFI systems, with support for x86-64, aarch64, and riscv64 architectures. It supports both MBR and GPT partitioning schemes, as well as the FAT12/16/32 and ISO9660 filesystems. It may also be configured to support secure boot with [`sbctl`](https://github.com/Foxboron/sbctl).
+Harmonix currently ships [limine](https://github.com/Limine-Bootloader/Limine) as the only available bootloader program. It can be installed on BIOS and UEFI systems, with support for x86-64, aarch64, and riscv64 architectures. It supports both MBR and GPT partitioning schemes, as well as the FAT12/16/32 and ISO9660 filesystems. It may also be configured to support secure boot with [`sbctl`](https://github.com/Foxboron/sbctl).
 
 This program is not imported by default. To enable it, add the following to your configuration:
 
@@ -127,15 +127,15 @@ programs.limine.settings.wallpaper = [ pkgs.nixos-artwork.wallpapers.simple-dark
 
 If more than one wallpaper is listed, a random one will be chosen during boot.
 
-See the section on Limine in the [options search](https://finix-community.github.io/finix/options.html#option-programs.limine.enable) for a full list of limine's configuration options.
+See the section on Limine in the [options search](https://harmonix-community.github.io/harmonix/options.html#option-programs.limine.enable) for a full list of limine's configuration options.
 
 #### Custom boot script
 
-Finix exposes `boot.loader.script` for installing any bootloader not shipped by finix. See the module for [efistubmgr](https://github.com/FixeQD/efistubmgr) in [community-modules](https://github.com/finix-community/community-modules/blob/main/modules/programs/efistubmgr/default.nix) for a reference implementation.
+Harmonix exposes `boot.loader.script` for installing any bootloader not shipped by harmonix. See the module for [efistubmgr](https://github.com/FixeQD/efistubmgr) in [community-modules](https://github.com/finix-community/community-modules/blob/main/modules/programs/efistubmgr/default.nix) for a reference implementation.
 
 ### Filesystems
 
-Finix's filesystem configuration syntax is nearly the same as NixOS. The following filesystems are currently supported:
+Harmonix's filesystem configuration syntax is nearly the same as NixOS. The following filesystems are currently supported:
 
 - 9p
 - btrfs
@@ -161,7 +161,7 @@ It is commonly reported that ZFS does not work with the latest release of the ke
 
 #### Note about encrypted LUKS volumes
 
-Finix does not ship the `boot.initrd.luks.devices` option set, so you will need to manually add entries for the encrypted volume and its respective mapped name in `/dev/mapper`. Here is an example configuration:
+Harmonix does not ship the `boot.initrd.luks.devices` option set, so you will need to manually add entries for the encrypted volume and its respective mapped name in `/dev/mapper`. Here is an example configuration:
 
 ```nix
 fileSystems."/" = {
@@ -197,7 +197,7 @@ swapDevices = [
 
 ### Device managers
 
-Finix currently ships four userspace device managers, which are programs responsible for handling kernel events as well as populating the `/dev` directory with input devices, storage devices, rendering devices, and more. None are enabled by default. The following is a list of device managers supported by finix and the level of hardware compatibility a user can expect from each one.
+Harmonix currently ships four userspace device managers, which are programs responsible for handling kernel events as well as populating the `/dev` directory with input devices, storage devices, rendering devices, and more. None are enabled by default. The following is a list of device managers supported by harmonix and the level of hardware compatibility a user can expect from each one.
 
 #### eudev
 
@@ -295,7 +295,7 @@ services.getty.package = pkgs.util-linux // { mainProgram = "agetty"; };
 
 ### Localisation
 
-Finix exposes the `i18n.*` option set for configuring libc localisation settings. These settings accept locale codes defined by the `i18n` industry standard for internationalisation. A full list of supported locale codes can be found [here](https://sourceware.org/git/?p=glibc.git;a=blob;f=localedata/SUPPORTED). Generally, they are written in the following format:
+Harmonix exposes the `i18n.*` option set for configuring libc localisation settings. These settings accept locale codes defined by the `i18n` industry standard for internationalisation. A full list of supported locale codes can be found [here](https://sourceware.org/git/?p=glibc.git;a=blob;f=localedata/SUPPORTED). Generally, they are written in the following format:
 
 ```la_CN.CHARSET```
 
@@ -332,7 +332,7 @@ Users may also choose to provide a custom locale codes package with the `i18n.gl
 
 ### Shells
 
-Finix ships configuration modules for three login shells:
+Harmonix ships configuration modules for three login shells:
 
 - `ash`
 - `bash`
@@ -367,7 +367,7 @@ If a user does not have any shell package specified under `user.defaultUserShell
 Configuring network options such as the system hostname, hostId, and `/etc/hosts` can be done with the following:
 
 ```nix
-networking.hostname = "finixbox";
+networking.hostname = "harmonixbox";
 networking.hostId = "4e98920d";
 networking.hosts = {
   "127.0.0.1" = [ "foo.bar.baz" ];
@@ -377,7 +377,7 @@ networking.hosts = {
 
 #### ifupdown-ng
 
-Finix provides a module for [ifupdown-ng](https://github.com/ifupdown-ng/ifupdown-ng), a network device manager that is largely compatible with Debian's ifupdown, BusyBox's ifupdown, and Cumulus Networks' ifupdown2.
+Harmonix provides a module for [ifupdown-ng](https://github.com/ifupdown-ng/ifupdown-ng), a network device manager that is largely compatible with Debian's ifupdown, BusyBox's ifupdown, and Cumulus Networks' ifupdown2.
 
 To import and enable this program, add the following to your system configuration:
 
@@ -394,7 +394,7 @@ To import and enable this program, add the following to your system configuratio
 
 **Configuring**
 
-Ifupdown-ng can be configured to manage any network interface on your machine. It can assign static IP addresses, specify default gateways, specify network interface dependency chains, and declare any desired executors. Finix exposes the following options to handle these use cases, all under the `programs.ifupdown-ng.*` attribute set:
+Ifupdown-ng can be configured to manage any network interface on your machine. It can assign static IP addresses, specify default gateways, specify network interface dependency chains, and declare any desired executors. Harmonix exposes the following options to handle these use cases, all under the `programs.ifupdown-ng.*` attribute set:
 
 - `auto` - Designate interfaces to be automatically configured by the system.
 - `extraArgs` - Extra command line arguments to pass to ifupdown-ng -- see [ifupdown-ng(8)](https://manpages.debian.org/testing/ifupdown-ng/ifup-ng.8) for details.
@@ -418,11 +418,11 @@ programs.ifupdown-ng.iface = {
 > [!CAUTION]
 > Switching device managers will cause the default names for your network interfaces to change, potentially breaking your configuration.
 
-Finix also exposes `settings.*` to allow for custom configuration outside of these predefined options. Any configuration defined in nix will automatically be transpiled to ifupdown-ng's native configuration format. See [upstream documentation](https://manpages.debian.org/unstable/ifupdown-ng/ifupdown-ng.conf.5) for more details.
+Harmonix also exposes `settings.*` to allow for custom configuration outside of these predefined options. Any configuration defined in nix will automatically be transpiled to ifupdown-ng's native configuration format. See [upstream documentation](https://manpages.debian.org/unstable/ifupdown-ng/ifupdown-ng.conf.5) for more details.
 
 #### Network daemons
 
-Finix offers three automatic network device managers:
+Harmonix offers three automatic network device managers:
 
 - [NetworkManager](https://networkmanager.dev/)
 - [iwd](https://git.kernel.org/pub/scm/network/wireless/iwd.git)
@@ -456,7 +456,7 @@ NetworkManager configuration settings may be added with the `settings` attribute
 Iwd configuration settings may be added by with the `settings` attribute. See [upstream documentation](https://man.archlinux.org/man/iwd.config.5) for details.
 
 > [!CAUTION]
-> Iwd has not been updated in some time, and it has unpatched CVEs in its most recent release at the time of writing. It is recommended to choose an alternative wireless manager if you are configuring finix on security critical machines.
+> Iwd has not been updated in some time, and it has unpatched CVEs in its most recent release at the time of writing. It is recommended to choose an alternative wireless manager if you are configuring harmonix on security critical machines.
 
 **Configuring dhcpcd**
 
@@ -464,7 +464,7 @@ Dhcpcd can be configured with the following options:
 
 - `debug` - Enable debug logging.
 - `extraArgs` - Additional arguments to pass to dhcpcd.
-- `settings.*` - Dhcpcd configuration settings. Consult the section on dhcpcd in the [options search](https://finix-community.github.io/finix/options.html#option-services.dhcpcd.enable) in the options search for more details.
+- `settings.*` - Dhcpcd configuration settings. Consult the section on dhcpcd in the [options search](https://harmonix-community.github.io/harmonix/options.html#option-services.dhcpcd.enable) in the options search for more details.
 
 ### System time
 
@@ -480,7 +480,7 @@ See the following resource for a list of valid time zone codes: https://en.wikip
 
 #### NTP
 
-Finix ships a configuration module for [chrony](https://chrony-project.org/), a network time protocol daemon. This service is not enabled by default. To enable it, add the following to your configuration:
+Harmonix ships a configuration module for [chrony](https://chrony-project.org/), a network time protocol daemon. This service is not enabled by default. To enable it, add the following to your configuration:
 
 ```
 { config, pkgs, modules, ... }:
@@ -508,11 +508,11 @@ TODO
 ### Firewalls
 
 > [!CAUTION]
-> Finix does not enable any firewall service by default -- it is highly recommended to enable one.
+> Harmonix does not enable any firewall service by default -- it is highly recommended to enable one.
 
 #### nftables
 
-Currently, finix only ships the [nftables](https://netfilter.org/projects/nftables/) firewall implementation.
+Currently, harmonix only ships the [nftables](https://netfilter.org/projects/nftables/) firewall implementation.
 
 To import and enable nftables, add the following to your configuration:
 
@@ -532,11 +532,11 @@ Nftables can be configured with the following options:
 - `rejectPackets` - Whether refused packets are rejected rather than dropped.
 - `trustedInterfaces` - Network interfaces to trust unconditionally. All network traffic is accepted on specified interfaces regardless of any ports opened through `providers.firewall`.
 
-Users may also configure custom rule tables with nftables syntax by adding to the `tables` attribute. See the section on nftables in the [options search](https://finix-community.github.io/finix/options.html#option-services.nftables.tables) of the options search for more details.
+Users may also configure custom rule tables with nftables syntax by adding to the `tables` attribute. See the section on nftables in the [options search](https://harmonix-community.github.io/harmonix/options.html#option-services.nftables.tables) of the options search for more details.
 
 #### `providers.firewall`
 
-`providers.firewall` is a generic abstraction for firewall implementations shipped by finix that allows module authors (or end users) to open ports on any firewall service without having to directly interface with any of them. If a firewall backend is enabled, rules specified under `providers.firewall` are enabled. Otherwise, they are ignored.
+`providers.firewall` is a generic abstraction for firewall implementations shipped by harmonix that allows module authors (or end users) to open ports on any firewall service without having to directly interface with any of them. If a firewall backend is enabled, rules specified under `providers.firewall` are enabled. Otherwise, they are ignored.
 
 If a user is unfamiliar with a firewall's specific configuration syntax, the firewall provider serves as a user friendly interface to quickly open TCP and UDP ports. Users can specify a list or range of ports to open with the following options:
 
@@ -570,7 +570,7 @@ TODO
 
 ### DNS
 
-Finix ships a configuration module for [dnsmasq](https://www.thekelleys.org.uk/dnsmasq/doc.html), a lightweight DNS forwarder and DHCP server. This service is not enabled by default. To enable it, add the following to your configuration:
+Harmonix ships a configuration module for [dnsmasq](https://www.thekelleys.org.uk/dnsmasq/doc.html), a lightweight DNS forwarder and DHCP server. This service is not enabled by default. To enable it, add the following to your configuration:
 
 ```
 { config, pkgs, modules, ... }:
@@ -652,12 +652,12 @@ This option is ideal for setting variables for your graphical environment and no
 
 #### Using `environment.variables`
 
-Variables defined here are set via **POSIX syntax** shell scripts created by the [shells module](https://github.com/finix-community/finix/blob/main/modules/environment/shells/default.nix), which are sourced by login shells like `bash` and `ash`.
+Variables defined here are set via **POSIX syntax** shell scripts created by the [shells module](https://github.com/harmonix-community/harmonix/blob/main/modules/environment/shells/default.nix), which are sourced by login shells like `bash` and `ash`.
 
 >[!NOTE]
 > Some shells **do not source these scripts**, which means variables configured through this method will not be set in:
 > - Non POSIX-compliant shells, like `fish`.
-> - Shells that are configured without/don't have a provided Finix module yet, like `zsh`.
+> - Shells that are configured without/don't have a provided Harmonix module yet, like `zsh`.
 
 ```nix
 {
@@ -724,7 +724,7 @@ etc.
 > Enabling the [PipeWire](#PipeWire) and [WirePlumber](#WirePlumber) modules **does not** configure them to be started as `finit` services.
 See [Running PipeWire, WirePlumber and `pipewire-pulse`](#Running-pipewire-wireplumber-and-pipewire-pulse).
 
-Finix provides a [PipeWire module](https://github.com/finix-community/finix/blob/main/modules/programs/pipewire/default.nix) which is not imported by default. To enable it, add the following to your configuration:
+Harmonix provides a [PipeWire module](https://github.com/harmonix-community/harmonix/blob/main/modules/programs/pipewire/default.nix) which is not imported by default. To enable it, add the following to your configuration:
 
 ```nix
 { config, modules, ... }:
@@ -769,7 +769,7 @@ The following example provides a PipeWire and JACK configuration that may help r
 Using [WirePlumber](#Wireplumber) is also advised for session management.
 
 ##### WirePlumber
-Finix provides a [WirePlumber module](https://github.com/finix-community/finix/blob/main/modules/programs/wireplumber) which is not imported by default. To enable it, add the following to your configuration:
+Harmonix provides a [WirePlumber module](https://github.com/harmonix-community/harmonix/blob/main/modules/programs/wireplumber) which is not imported by default. To enable it, add the following to your configuration:
 
 ```nix
 { config, modules, ... }:
@@ -916,7 +916,7 @@ TODO
 
 ### Bluetooth
 
-Finix ships a configuration module for [bluez](https://www.bluez.org/), the Linux Bluetooth stack. This service is not enabled by default. To enable it, add the following to your configuration:
+Harmonix ships a configuration module for [bluez](https://www.bluez.org/), the Linux Bluetooth stack. This service is not enabled by default. To enable it, add the following to your configuration:
 
 ```
 { config, pkgs, modules, ... }:
@@ -937,7 +937,7 @@ Additional configuration can be declared under the `services.bluetooth.*` attrib
 - `debug`: whether to enable debug logging
 - `settings`: freeform configuration written to `/etc/bluetooth/main.conf`, organized by INI section; see [upstream documentation](https://github.com/bluez/bluez/blob/master/src/main.conf) for all available keys
 
-By default, finix sets `General.ControllerMode` to `dual` and `Policy.AutoEnable` to `true`, which powers on your Bluetooth adapter at boot. Both can be overridden:
+By default, harmonix sets `General.ControllerMode` to `dual` and `Policy.AutoEnable` to `true`, which powers on your Bluetooth adapter at boot. Both can be overridden:
 
 ```
 services.bluetooth.settings = {

@@ -1,5 +1,5 @@
 # `initctl`: one command to inspect and control units on any backend, including user trees
-# (pkgs/finix-ctl).
+# (pkgs/harmonix-ctl).
 #
 # Installed with hiPrio so it wins over backends' own `initctl`.
 {
@@ -79,7 +79,7 @@ let
   # script.
   initctl = pkgs.runCommand "initctl" { nativeBuildInputs = [ pkgs.makeBinaryWrapper ]; } ''
     mkdir -p $out/bin
-    makeWrapper ${lib.getExe (pkgs.callPackage ../../../pkgs/finix-ctl { })} $out/bin/initctl \
+    makeWrapper ${lib.getExe (pkgs.callPackage ../../../pkgs/harmonix-ctl { })} $out/bin/initctl \
       --add-flags ${manifest}
   '';
 in

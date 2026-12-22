@@ -93,7 +93,7 @@ in
         }
       ];
       description = ''
-        `finix` will automatically generate SSH host keys using {manpage}`dropbearkey(1)` on startup.
+        `harmonix` will automatically generate SSH host keys using {manpage}`dropbearkey(1)` on startup.
 
         ::: {.note}
         Automatic generation of host keys can be disabled by setting a value of `lib.mkForce [ ]`.

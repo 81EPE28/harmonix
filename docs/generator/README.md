@@ -1,6 +1,6 @@
 # docs generator
 
-Builds the finix site (manual and options) with `nix-build ./docs`.
+Builds the harmonix site (manual and options) with `nix-build ./docs`.
 
 - `options-tree.nix` walks the evaluated modules and returns the options as a
   **tree**, not the flat list `nixosOptionsDoc` gives. It also finds
@@ -17,5 +17,5 @@ To look at the tree itself: `nix-build ./docs -A optionsTreeJSON`.
 Markdown supports CommonMark plus tables, `::: {.note}` blocks, GitHub
 `> [!NOTE]` alerts and the `{option}`, `{manpage}`, `{file}`, `{command}`,
 `{env}` and `{var}` roles. Links to the old
-`finix-community.github.io/finix/options.html#option-…` pages are rewritten
+`harmonix-community.github.io/harmonix/options.html#option-…` pages are rewritten
 to the new option pages, and `/options.html` redirects old anchors.

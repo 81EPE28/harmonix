@@ -3,7 +3,7 @@
 # tests/no-initrd boots finit, and finit is the one implementation which does not use the
 # contract's activation script: it has a plugin of its own, and it mounts /proc before that
 # plugin runs. So every no-initrd test there was passed while the path the other four take was
-# broken - `finix-activate` reads /proc/cmdline to find the system it is meant to activate, and
+# broken - the former `finix-activate` reads /proc/cmdline to find the system it is meant to activate, and
 # with no initrd nothing has mounted /proc. The machine reported "no init= on the kernel command
 # line" while having a perfectly correct one.
 #
@@ -69,20 +69,20 @@
       };
 
       virtualisation.qemu.rootImage = import ./lib/gpt-image.nix { inherit pkgs; } {
-        name = "finix-root-sinit.img";
+        name = "harmonix-root-sinit.img";
         partuuid = "8c4b35a2-6f3e-4e6b-9d1a-2b7f0c5e9a11";
         filesystem =
           let
             image = pkgs.callPackage "${pkgs.path}/nixos/lib/make-ext4-fs.nix" {
               storePaths = [ config.system.topLevel ];
-              volumeLabel = "finix-root";
+              volumeLabel = "harmonix-root";
               populateImageCommands = ''
                 mkdir -p ./files/{dev,proc,run,sys,tmp,var,etc,mnt}
                 chmod 1777 ./files/tmp
               '';
             };
           in
-          pkgs.runCommand "finix-root-sinit-fs.img" { nativeBuildInputs = [ pkgs.e2fsprogs ]; } ''
+          pkgs.runCommand "harmonix-root-sinit-fs.img" { nativeBuildInputs = [ pkgs.e2fsprogs ]; } ''
             cp ${image} $out
             chmod +w $out
             truncate -s +512M $out

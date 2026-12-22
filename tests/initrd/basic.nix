@@ -15,23 +15,23 @@
   testScript =
     { nodes }:
     let
-      hosted = nodes.machine.config.providers.init.initrd.backend == "finix-initrd";
+      hosted = nodes.machine.config.providers.init.initrd.backend == "harmonix-initrd";
     in
     ''
       hosted = ${if hosted then "True" else "False"}
 
       machine.start()
       if hosted:
-          machine.wait_for_console_text("finix-initrd: switching to the real system")
+          machine.wait_for_console_text("harmonix-initrd: switching to the real system")
       machine.succeed("true")
 
       if hosted:
-          with subtest("finix-rc ran the initrd's units, and their state moved along with /run"):
+          with subtest("harmonix-rc ran the initrd's units, and their state moved along with /run"):
               # what `switch-root` requires, so ready before the switch; mdevd's coldplug may not be
               for unit in ["kernel-modules", "mount-root"]:
                   machine.succeed(f"test -e /run/initrd-services/{unit}.ready")
       else:
-          with subtest("finit ran the initrd: finix-rc did not"):
+          with subtest("finit ran the initrd: harmonix-rc did not"):
               machine.succeed("test ! -e /run/initrd-services")
 
       machine.shutdown()

@@ -127,7 +127,7 @@ let
     [
       "---"
       "title: ${
-        config.networking.hostName or "finix"
+        config.networking.hostName or "harmonix"
       } · ${cfg.backend} · ${toString (lib.length (lib.attrNames enabled))} units"
       "---"
 
@@ -163,6 +163,6 @@ in
 {
   config = {
     # nix-build -A config.system.build.serviceGraph
-    system.build.serviceGraph = pkgs.writeText "service-graph-${config.networking.hostName or "finix"}.mmd" mermaid;
+    system.build.serviceGraph = pkgs.writeText "service-graph-${config.networking.hostName or "harmonix"}.mmd" mermaid;
   };
 }

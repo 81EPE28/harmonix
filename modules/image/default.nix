@@ -41,8 +41,8 @@ in
 
     baseName = lib.mkOption {
       type = lib.types.str;
-      default = "finix-${config.networking.hostName}-${pkgs.stdenv.hostPlatform.system}";
-      defaultText = lib.literalExpression ''"finix-''${config.networking.hostName}-''${pkgs.stdenv.hostPlatform.system}"'';
+      default = "harmonix-${config.networking.hostName}-${pkgs.stdenv.hostPlatform.system}";
+      defaultText = lib.literalExpression ''"harmonix-''${config.networking.hostName}-''${pkgs.stdenv.hostPlatform.system}"'';
       description = ''
         Basename of the image filename without any extension.
       '';

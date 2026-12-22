@@ -78,14 +78,14 @@ in
 // serviceModules
 // {
   # alternative providers.services implementations; each is selected by its own `enable`.
-  # sinit and nxinit are providers.init implementations, and bring finix-rc with them.
+  # sinit and nxinit are providers.init implementations, and bring harmonix-rc with them.
   dinit = ./init/dinit;
   s6-rc = ./init/s6-rc;
   runit = ./init/runit;
   nxinit = ./init/nxinit;
   sinit = ./init/sinit;
   perp = ./init/perp;
-  finix-rc = ./init/finix-rc;
+  harmonix-rc = ./init/harmonix-rc;
   openrc = ./init/openrc;
   systemd = ./init/systemd;
 

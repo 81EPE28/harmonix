@@ -25,7 +25,7 @@
     { nodes }:
     let
       initrd = nodes.machine.config.providers.services.initrd;
-      hosted = nodes.machine.config.providers.init.initrd.backend == "finix-initrd";
+      hosted = nodes.machine.config.providers.init.initrd.backend == "harmonix-initrd";
     in
     ''
       machine.start()

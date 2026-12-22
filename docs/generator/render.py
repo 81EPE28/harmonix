@@ -1,4 +1,4 @@
-"""Render the finix manual and options tree into a static site.
+"""Render the harmonix manual and options tree into a static site.
 
 Inputs come from docs/default.nix:
   --tree          JSON written by options-tree.nix
@@ -34,14 +34,14 @@ ADMONITIONS = ("note", "tip", "important", "warning", "caution")
 # Manual pages in sidebar order; others follow alphabetically.
 MANUAL_ORDER = [
     ("index.md", "Introduction"),
-    ("finix-vs-nixos.md", "Comparing finix and NixOS"),
+    ("harmonix-vs-nixos.md", "Comparing harmonix and NixOS"),
     ("FAQ.md", "Frequently Asked Questions"),
     ("installation.md", "Installation"),
     ("configuring.md", "Configuration"),
 ]
 
 NIX_KEYWORDS = {"if", "then", "else", "assert", "with", "let", "in", "rec", "inherit", "or"}
-OLD_OPTIONS_URL = re.compile(r"^https://finix-community\.github\.io/finix/options\.html(?:#option-(.+))?$")
+OLD_OPTIONS_URL = re.compile(r"^https://harmonix-community\.github\.io/harmonix/options\.html(?:#option-(.+))?$")
 IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_'-]*$")
 
 
@@ -53,7 +53,7 @@ OLD_OPTIONS_REDIRECT = """<!DOCTYPE html>
 <script>
   const want = decodeURIComponent(location.hash.replace(/^#(option-)?/, ""));
   const norm = (s) => s.replace(/[^A-Za-z0-9.]/g, "").toLowerCase();
-  const hit = want && (window.FINIX_SEARCH || []).find(([name]) => norm(name) === norm(want));
+  const hit = want && (window.HARMONIX_SEARCH || []).find(([name]) => norm(name) === norm(want));
   location.replace(hit ? hit[1] : "options/index.html");
 </script>
 </head><body><a href="options/index.html">Options</a></body></html>
@@ -358,8 +358,8 @@ class Site:
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{esc(title)} · {esc(self.title)}</title>
-<meta name="claude:search" content="Documentation for finix, a Nix-based Linux distribution using finit as init. A manual plus a searchable reference of every module option, with sub-options shown nested under the option that holds them. Like the NixOS options search and manual.">
-<link rel="icon" href="{r('finix-logo.svg')}" type="image/svg+xml">
+<meta name="claude:search" content="Documentation for harmonix, a Nix-based Linux distribution using finit as init. A manual plus a searchable reference of every module option, with sub-options shown nested under the option that holds them. Like the NixOS options search and manual.">
+<link rel="icon" href="{r('harmonix-logo.svg')}" type="image/svg+xml">
 <link rel="stylesheet" href="{r('static/style.css')}">
 <link rel="stylesheet" href="{r('static/pygments.css')}">
 <script>document.documentElement.dataset.root = {json.dumps(r(''))};</script>
@@ -368,7 +368,7 @@ class Site:
 </head>
 <body>
 <header class="topbar">
-  <a class="brand" href="{r('index.html')}"><img src="{r('finix-logo.svg')}" alt="" width="24" height="24">{esc(self.title)}</a>
+  <a class="brand" href="{r('index.html')}"><img src="{r('harmonix-logo.svg')}" alt="" width="24" height="24">{esc(self.title)}</a>
   <nav class="topnav">
     <a href="{r('index.html')}"{' class="active"' if nav_active == 'manual' else ''}>Manual</a>
     <a href="{r('options/index.html')}"{' class="active"' if nav_active == 'options' else ''}>Options</a>
@@ -386,7 +386,7 @@ class Site:
   <main>{body}</main>
   <aside class="outline" aria-label="On this page">{aside}</aside>
 </div>
-<footer>Generated from the finix module tree &middot; <a href="{esc(self.repo_url)}">finix repository</a></footer>
+<footer>Generated from the harmonix module tree &middot; <a href="{esc(self.repo_url)}">harmonix repository</a></footer>
 </body>
 </html>
 """
@@ -555,7 +555,7 @@ class Site:
             desc = re.sub(r"\s+", " ", re.sub(r"[`*_\[\]{}]|\(http[^)]*\)", "", node.get("description") or "")).strip()
             entries.append([name, page.path + "#" + anchor, desc[:140]])
         entries.sort()
-        return "window.FINIX_SEARCH = " + json.dumps(entries, separators=(",", ":")) + ";\n"
+        return "window.HARMONIX_SEARCH = " + json.dumps(entries, separators=(",", ":")) + ";\n"
 
     def build(self):
         self.out.mkdir(parents=True, exist_ok=True)
@@ -573,7 +573,7 @@ class Site:
         )
         (static / "search-index.js").write_text(self.search_index())
         if self.args.logo:
-            shutil.copyfile(self.args.logo, self.out / "finix-logo.svg")
+            shutil.copyfile(self.args.logo, self.out / "harmonix-logo.svg")
 
         for m in self.manual:
             toc = "".join(
@@ -595,8 +595,8 @@ def main():
     ap.add_argument("--manpage-urls", required=True)
     ap.add_argument("--static-dir", required=True)
     ap.add_argument("--logo")
-    ap.add_argument("--title", default="finix")
-    ap.add_argument("--repo-url", default="https://github.com/finix-community/finix")
+    ap.add_argument("--title", default="harmonix")
+    ap.add_argument("--repo-url", default="https://github.com/harmonix-community/harmonix")
     ap.add_argument("--out", required=True)
     Site(ap.parse_args()).build()
 

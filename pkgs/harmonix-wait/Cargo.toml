@@ -1,0 +1,14 @@
+[package]
+name = "harmonix-wait"
+version = "0.1.0"
+edition = "2021"
+description = "block until a path, socket or pidfile says its unit is live"
+license = "MIT"
+
+# none: std covers stat, connect and /proc
+[dependencies]
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = "symbols"

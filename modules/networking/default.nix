@@ -27,7 +27,7 @@ in
   options.networking = {
     hostName = lib.mkOption {
       type = lib.types.str;
-      default = "finix";
+      default = "harmonix";
       description = ''
         The hostname of this system.
       '';

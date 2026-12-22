@@ -13,7 +13,7 @@ let
 
   impl = services.implementations.${services.backend} or null;
 
-  finixInitrd = "${pkgs.callPackage ../../../pkgs/finix-init { }}/bin/finix-initrd";
+  harmonixInitrd = "${pkgs.callPackage ../../../pkgs/harmonix-init { }}/bin/harmonix-initrd";
 
   # the scripts need it before assertions are checked, so fail here
   hosted =
@@ -22,41 +22,41 @@ let
     else
       throw ''
         providers.services.initrd.backend "${services.backend}" cannot run under
-        providers.init.initrd.backend "finix-initrd".
+        providers.init.initrd.backend "harmonix-initrd".
       '';
 in
 {
   options.providers.init.initrd.backend = lib.mkOption {
     type = lib.types.enum [
       "self"
-      "finix-initrd"
+      "harmonix-initrd"
     ];
-    default = if impl != null && lib.elem "self" impl.inits then "self" else "finix-initrd";
+    default = if impl != null && lib.elem "self" impl.inits then "self" else "harmonix-initrd";
     defaultText = lib.literalMD ''
-      `self` if {option}`providers.services.initrd.backend` can be PID 1, `finix-initrd` otherwise
+      `self` if {option}`providers.services.initrd.backend` can be PID 1, `harmonix-initrd` otherwise
     '';
     description = ''
       PID 1 in the initrd.
 
       `self` runs the initrd's service manager ({option}`providers.services.initrd.backend`) as
-      PID 1. `finix-initrd` runs it as a child, then stops it and switches to the system.
+      PID 1. `harmonix-initrd` runs it as a child, then stops it and switches to the system.
     '';
   };
 
-  config = lib.mkIf (config.boot.initrd.enable && cfg.backend == "finix-initrd") {
+  config = lib.mkIf (config.boot.initrd.enable && cfg.backend == "harmonix-initrd") {
     providers.services.initrd = {
-      switchCommand = "${finixInitrd} done";
-      failureCommand = "${finixInitrd} rescue";
+      switchCommand = "${harmonixInitrd} done";
+      failureCommand = "${harmonixInitrd} rescue";
     };
 
     boot.initrd.contents = [
       {
         target = "/init";
-        source = finixInitrd;
+        source = harmonixInitrd;
       }
       {
-        target = "/etc/finix-initrd.json";
-        source = pkgs.writeText "finix-initrd.json" (
+        target = "/etc/harmonix-initrd.json";
+        source = pkgs.writeText "harmonix-initrd.json" (
           builtins.toJSON {
             inherit (hosted) child stop;
             access =
@@ -70,7 +70,7 @@ in
         );
       }
     ]
-    ++ services.lib.contentsOf "finix-initrd" [
+    ++ services.lib.contentsOf "harmonix-initrd" [
       hosted.child
       hosted.stop
     ];

@@ -2,7 +2,7 @@
 #
 # A service manager offers `providers.services.pid1.exec` (it can be PID 1 itself) and/or
 # `providers.services.pid1.hosted` (it can run under another PID 1). The init backend picks one
-# and resolves `exec` and `shutdownCommands`, which finix-init and `poweroff`/`reboot` use.
+# and resolves `exec` and `shutdownCommands`, which harmonix-init and `poweroff`/`reboot` use.
 {
   config,
   lib,
@@ -46,7 +46,7 @@ in
       type = with lib.types; nullOr (listOf str);
       default = null;
       internal = true;
-      description = "The argv finix-init execs as PID 1, set by the selected backend.";
+      description = "The argv harmonix-init execs as PID 1, set by the selected backend.";
     };
 
     shutdownCommands = {

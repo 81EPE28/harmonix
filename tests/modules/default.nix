@@ -80,7 +80,7 @@ let
 
       config = lib.mkMerge [
         {
-          # sinit and nxinit are inits; their `enable` also selects finix-rc
+          # sinit and nxinit are inits; their `enable` also selects harmonix-rc
           ${backend}.enable = lib.mkIf (lib.elem backend [
             "sinit"
             "nxinit"
@@ -92,7 +92,7 @@ let
             ]
           ) backend;
 
-          # finix asserts a terminal exists when finit is PID 1, and a device manager is close
+          # harmonix asserts a terminal exists when finit is PID 1, and a device manager is close
           # enough to universal that a machine without one is not the thing being tested here
           services.getty.enable = true;
           #

@@ -1,0 +1,23 @@
+[package]
+name = "harmonix-ctl"
+version = "0.1.0"
+edition = "2021"
+description = "one front-end for inspecting and controlling units, whichever init is underneath"
+license = "MIT"
+
+# named `initctl`, installed at hiPrio over the init's own
+[[bin]]
+name = "initctl"
+path = "src/main.rs"
+
+[dependencies]
+# `getpwuid`, for the caller's user name
+libc = "0.2"
+
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = "symbols"

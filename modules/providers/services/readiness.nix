@@ -1,5 +1,5 @@
-# `waitFor` readiness as commands that block until the unit is up, using finix-wait
-# (pkgs/finix-wait).
+# `waitFor` readiness as commands that block until the unit is up, using harmonix-wait
+# (pkgs/harmonix-wait).
 #
 # Backends use these where they have no native mechanism. Modules get them as
 # `providers.services.lib.waitFor`.
@@ -8,7 +8,7 @@
   lib,
 }:
 let
-  finixWait = lib.getExe (pkgs.callPackage ../../../pkgs/finix-wait { });
+  harmonixWait = lib.getExe (pkgs.callPackage ../../../pkgs/harmonix-wait { });
 
   # Paths with whitespace are refused: dinit splits commands on whitespace.
   arg =
@@ -21,16 +21,16 @@ in
 rec {
   # Blocks until `path` exists. Keep the trailing newline: callers concatenate these with no
   # separator.
-  waitForPath = path: "${finixWait} path ${arg "<latch>" path}\n";
+  waitForPath = path: "${harmonixWait} path ${arg "<latch>" path}\n";
 
   # `providers.services.lib.waitFor`. No `check`: its command already does the waiting.
   waitFor = waitForNamed "<waitFor>";
 
   # `name` appears in the error for a bad path
   waitForNamed = name: {
-    path = path: "${finixWait} path ${arg name path}";
-    socket = path: "${finixWait} socket ${arg name path}";
-    pidfile = file: "${finixWait} pidfile ${arg name file}";
+    path = path: "${harmonixWait} path ${arg name path}";
+    socket = path: "${harmonixWait} socket ${arg name path}";
+    pidfile = file: "${harmonixWait} pidfile ${arg name file}";
     inherit bus;
   };
 

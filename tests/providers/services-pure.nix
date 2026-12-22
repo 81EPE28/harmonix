@@ -47,7 +47,7 @@
 
     machine.start()
 
-    machine.wait_for_console_text("finix - stage 2")
+    machine.wait_for_console_text("harmonix - stage 2")
     machine.wait_for_console_text("entering runlevel 2")
 
     with subtest("the machine booted with no finit-defined services"):

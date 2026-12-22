@@ -126,7 +126,7 @@ in
         Can also be set to a hashed super user password to allow
         authenticated access to the rescue mode.
 
-        When access is denied, finix prints the failure reason on console
+        When access is denied, harmonix prints the failure reason on console
         and reboots after 10s instead of opening a shell.
       '';
     };
@@ -213,7 +213,7 @@ in
         {
           target = "/etc/os-release";
           source = pkgs.writeText "os-release" ''
-            PRETTY_NAME="finix - stage 1"
+            PRETTY_NAME="harmonix - stage 1"
           '';
         }
         {

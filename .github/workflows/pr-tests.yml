@@ -45,7 +45,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: finix-vm-test-${{ matrix.test }}
+          name: harmonix-vm-test-${{ matrix.test }}
           path: test-results
           if-no-files-found: warn
 
@@ -75,7 +75,7 @@ jobs:
       - uses: actions/download-artifact@v4
         if: always()
         with:
-          pattern: finix-vm-test-*
+          pattern: harmonix-vm-test-*
           path: all-results
       - name: Combined summary
         run: python3 .github/scripts/test-summary.py --merge all-results >> "$GITHUB_STEP_SUMMARY"
