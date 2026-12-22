@@ -1,0 +1,16 @@
+[package]
+name = "sessiond-brightness"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "set a backlight or LED's brightness through sessiond-backlight"
+publish = false
+
+[dependencies]
+anyhow = "1"
+hyprwire = "0.5.1"
+hyprwire-protocols-sessiond = "0.2.0"
+
+[profile.release]
+lto = true
+codegen-units = 1
