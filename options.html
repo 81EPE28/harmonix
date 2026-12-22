@@ -4,7 +4,7 @@
 <script>
   const want = decodeURIComponent(location.hash.replace(/^#(option-)?/, ""));
   const norm = (s) => s.replace(/[^A-Za-z0-9.]/g, "").toLowerCase();
-  const hit = want && (window.FINIX_SEARCH || []).find(([name]) => norm(name) === norm(want));
+  const hit = want && (window.HARMONIX_SEARCH || []).find(([name]) => norm(name) === norm(want));
   location.replace(hit ? hit[1] : "options/index.html");
 </script>
 </head><body><a href="options/index.html">Options</a></body></html>
