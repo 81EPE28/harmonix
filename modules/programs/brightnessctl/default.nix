@@ -19,11 +19,26 @@ in
       '';
     };
 
+    ledGroup = lib.mkOption {
+      type = lib.types.str;
+      default = "input";
+      example = "video";
+      description = ''
+        The group given write access to LED brightness (keyboard backlights, among others).
+        Backlights always go to `video`.
+
+        The default is upstream's, but `input` can also read every keyboard and mouse, so a user
+        added to it for brightness can be keylogged by their own programs. `video` avoids that.
+        Applied by the default {option}`programs.brightnessctl.package`.
+      '';
+    };
+
     package = lib.mkOption {
       type = lib.types.package;
       default = package.override {
         logindSupport = config.services.elogind.enable;
         udevSupport = config.providers.devices.readsUdevRules;
+        inherit (cfg) ledGroup;
 
         systemdLibs = config.services.elogind.package;
       };
@@ -31,6 +46,7 @@ in
         pkgs.brightnessctl.override {
           logindSupport = config.services.elogind.enable;
           udevSupport = config.providers.devices.readsUdevRules;
+          inherit (config.programs.brightnessctl) ledGroup;
 
           systemdLibs = config.services.elogind.package;
         }
@@ -57,7 +73,7 @@ in
       leds = {
         match.subsystem = "leds";
         attribute = "brightness";
-        group = "input";
+        group = cfg.ledGroup;
         mode = "g+w";
         fallback = true;
       };

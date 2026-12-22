@@ -8,6 +8,8 @@
   coreutils,
   udevSupport ? true,
   udevCheckHook,
+  # the group the udev rule gives LED brightness to
+  ledGroup ? "input",
 }:
 
 # NOTE: to build with elogind instead of systemd:
@@ -26,7 +28,8 @@ stdenv.mkDerivation rec {
 
   postPatch = ''
     substituteInPlace 90-brightnessctl.rules \
-      --replace-fail /bin/ ${coreutils}/bin/
+      --replace-fail /bin/ ${coreutils}/bin/ \
+      --replace-fail "chgrp input " "chgrp ${ledGroup} "
   '';
 
   configureFlags = [
