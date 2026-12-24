@@ -12,6 +12,10 @@ servicesSwitch="@servicesSwitch@"
 
 action="${1-}"
 
+# if [[ -n "$localeArchive" ]]; then
+#   export LOCALE_ARCHIVE="$localeArchive"
+# fi
+
 case "$action" in
   switch|boot|test)
     ;;
@@ -36,6 +40,15 @@ if [ ! -f /etc/NIXOS ] && [ "$os_id" != "$distroId" ]; then
   exit 1
 fi
 
+# mkdir -p -m 755 /run/harmonix
+#
+# # Acquire lock
+# exec {lockfd}>/run/harmonix/switch-to-configuration.lock
+# if ! flock -n "$lockfd"; then
+#   echo "Could not acquire lock" >&2
+#   exit 1
+# fi
+
 "$logger/bin/logger" -t harmonix "starting switch-to-configuration ($action)"
 
 if [ "$action" != "boot" ] && [ "${NIXOS_NO_CHECK-}" != "1" ]; then
@@ -44,12 +57,14 @@ if [ "$action" != "boot" ] && [ "${NIXOS_NO_CHECK-}" != "1" ]; then
   fi
 fi
 
+# install bootloader
 if [ "$action" = "switch" ] || [ "$action" = "boot" ]; then
   if ! "$installHook" "$out"; then
     exit 1
   fi
 fi
 
+# sync filesystem
 if [ "${NIXOS_NO_SYNC-}" != "1" ]; then
   "$coreutils/bin/sync" -f /nix/store || true
 fi
@@ -66,6 +81,7 @@ if ! "$out/activate"; then
   res=2
 fi
 
+# Reconcile running services with the new ones. Empty when the backend cannot, which warns.
 if [ -n "$servicesSwitch" ]; then
   if ! "$servicesSwitch"; then
     if [ "$res" -eq 0 ]; then
