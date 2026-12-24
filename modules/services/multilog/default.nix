@@ -12,6 +12,8 @@ let
   # As root, it hands the unit's directory to the log account and drops to it. A unit whose
   # service manager runs its logger as the unit's own user gets multilog as that user.
   systemLogger = pkgs.writeShellScript "multilog-unit" ''
+    # multilog opens its working directory first, which may be one the log account cannot read
+    cd /
     dir=${lib.escapeShellArg cfg.directory}/"$1"
     if [ "$(${pkgs.coreutils}/bin/id -u)" = 0 ]; then
       ${pkgs.coreutils}/bin/mkdir -p "$dir"
