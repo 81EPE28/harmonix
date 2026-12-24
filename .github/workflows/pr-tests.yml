@@ -6,6 +6,11 @@ on:
 permissions:
   contents: read
 
+# a push to the PR cancels the run for its previous commit
+concurrency:
+  group: pr-tests-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   discover:
     runs-on: ubuntu-latest
