@@ -87,14 +87,6 @@ let
       file = ./core/user-logging.nix;
       without = [
         "finit"
-        "sinit"
-        "runit-init"
-        "s6-linux-init"
-        "openrc"
-        "openrc-on-runit-init"
-        "openrc-on-s6-linux-init"
-        "perp"
-        "perp-on-runit-init"
       ];
     };
   };

@@ -27,7 +27,7 @@ in
     {
       imports = [ (import ./base.nix { inherit backend coreLib; }) ];
 
-      # the service manager this row runs
+      # the service manager this row runs: harmonix-rc on the inits
       providers.services.user.backend = config.providers.services.backend;
 
       # systemd's session asks pid 1 to start the user's manager, which needs polkit's rule

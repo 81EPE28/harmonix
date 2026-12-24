@@ -27,7 +27,7 @@ In harmonix, defining a service is similar to defining a systemd unit under NixO
 }
 ```
 
-Finit cannot supervise a user's services. To run them, set `providers.services.user.backend` to an implementation that can: `dinit`, `runit`, `s6-rc` or `systemd`. It may differ from the system's.
+Finit cannot supervise a user's services. To run them, set `providers.services.user.backend` to an implementation that can: `dinit`, `harmonix-rc`, `openrc`, `perp`, `runit`, `s6-rc` or `systemd`. It may differ from the system's.
 
 ## Modules
 

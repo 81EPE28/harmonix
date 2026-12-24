@@ -35,9 +35,9 @@ let
   # `need`, not `after`, so a failed dependency blocks the start. Edges to units this backend
   # does not emit are dropped, or openrc would refuse the service.
   dependsOf =
-    unit:
+    units: unit:
     let
-      real = lib.filter (dep: bootSide ? ${dep}) unit.requires;
+      real = lib.filter (dep: units ? ${dep}) unit.requires;
     in
     if real == [ ] then
       # `:` because an empty shell function is a syntax error
@@ -67,8 +67,9 @@ let
       }
     '';
 
-  runscript =
-    name: unit:
+  # `scope`: the units edges may point at, and their log commands
+  runscriptFor =
+    scope: name: unit:
     let
       kind = kindOf unit;
       v = variantOf unit;
@@ -83,7 +84,7 @@ let
         description=${lib.escapeShellArg (if unit.description == null then name else unit.description)}
 
         depend() {
-          ${dependsOf unit}
+          ${dependsOf scope.units unit}
         }
 
         ${environmentOf unit}
@@ -94,13 +95,13 @@ let
             # started once the command returns
             start() {
               ${
-                if cfg.log.commands.${name} == null then
+                if (scope.logCommands.${name} or null) == null then
                   v.command
                 else
                   ''
                     # through the logger; the exit status comes back on fd 3 (sh has no pipefail)
                     rc=$( { { ${v.command}; echo $? >&3; } 2>&1 | ${
-                      lib.escapeShellArgs cfg.log.commands.${name}
+                      lib.escapeShellArgs scope.logCommands.${name}
                     } >/dev/null; } 3>&1 )
                     return "$rc"
                   ''
@@ -121,14 +122,19 @@ let
                 lib.escapeShellArg (unit.user + lib.optionalString (unit.group != null) ":${unit.group}")
               }
             ''}
-            ${lib.optionalString (cfg.log.commands.${name} != null) ''
-              output_logger=${lib.escapeShellArg (lib.escapeShellArgs cfg.log.commands.${name})}
-              error_logger=${lib.escapeShellArg (lib.escapeShellArgs cfg.log.commands.${name})}
+            ${lib.optionalString ((scope.logCommands.${name} or null) != null) ''
+              output_logger=${lib.escapeShellArg (lib.escapeShellArgs scope.logCommands.${name})}
+              error_logger=${lib.escapeShellArg (lib.escapeShellArgs scope.logCommands.${name})}
             ''}
             ${waitForBlock name unit}
           ''
       )
     );
+
+  systemScope = {
+    units = bootSide;
+    logCommands = cfg.log.commands;
+  };
 
   initd = pkgs.runCommand "openrc-init.d" { } (
     ''
@@ -136,7 +142,7 @@ let
     ''
     + lib.concatStrings (
       lib.mapAttrsToList (name: unit: ''
-        install -m 0755 ${runscript name unit} $out/${name}
+        install -m 0755 ${runscriptFor systemScope name unit} $out/${name}
 
         # fingerprint, for reference; switch reads the /run copy
         printf '\n# fingerprint: %s\n' ${cfg.switch.fingerprints.${name}} >> $out/${name}
@@ -180,6 +186,134 @@ let
       ln -s /etc/init.d/providers-services-shutdown $out/shutdown/providers-services-shutdown
     ''
   );
+
+  # ---- the user scope ----
+  #
+  # `openrc --user` reads its init.d, runlevels and rc.conf from `$XDG_CONFIG_HOME/rc`, and keeps
+  # its state in `$XDG_RUNTIME_DIR/openrc`. The session links the first to a generated tree,
+  # replacing whatever is there.
+  userRoot = user: "/run/user-services/${user}";
+
+  # the session's XDG directories, for ctl and status, which may run outside it
+  userEnv = user: "${userRoot user}/env";
+
+  userUnits = u: lib.filterAttrs (_: unit: unit.enable) u.units;
+
+  userTree =
+    user: u:
+    let
+      units = userUnits u;
+      scope = {
+        inherit units;
+        logCommands = u.log.commands;
+      };
+    in
+    pkgs.runCommand "openrc-user-rc-${user}" { } (
+      ''
+        mkdir -p $out/init.d $out/runlevels/boot $out/runlevels/default $out/runlevels/shutdown
+
+        # Pass the session's environment through. Start services in parallel, as the system does.
+        cat > $out/rc.conf <<'EOF'
+        rc_env_allow="*"
+        rc_parallel="YES"
+        EOF
+      ''
+      + lib.concatStrings (
+        lib.mapAttrsToList (name: unit: ''
+          install -m 0755 ${runscriptFor scope name unit} $out/init.d/${name}
+          ln -s $out/init.d/${name} $out/runlevels/default/${name}
+        '') units
+      )
+    );
+
+  # One session per user runs the tree: OpenRC's state is per user, not per session.
+  userSupervisor =
+    user: u:
+    toString (
+      pkgs.writeShellScript "openrc-user-supervisor-${user}" ''
+        export PATH=${
+          lib.makeBinPath [
+            pkgs.coreutils
+            pkgs.util-linux
+            openrc
+          ]
+        }:$PATH
+
+        exec 9>${userRoot user}/lock
+        if ! flock -n 9; then
+          echo "openrc: ${user}'s services already run in another session" >&2
+          exit 1
+        fi
+
+        # outside a login session there may be no runtime directory
+        export XDG_RUNTIME_DIR=''${XDG_RUNTIME_DIR:-${userRoot user}}
+        # the user's own home, not whatever HOME the session was started with
+        export HOME=${lib.escapeShellArg config.users.users.${user}.home}
+        export XDG_CONFIG_HOME=''${XDG_CONFIG_HOME:-$HOME/.config}
+        printf 'export XDG_RUNTIME_DIR=%q XDG_CONFIG_HOME=%q\n' \
+          "$XDG_RUNTIME_DIR" "$XDG_CONFIG_HOME" > ${userEnv user}
+
+        mkdir -p "$XDG_CONFIG_HOME"
+        rm -rf "$XDG_CONFIG_HOME/rc"
+        ln -s ${userTree user u} "$XDG_CONFIG_HOME/rc"
+
+        # the last session's state, or openrc would take its units as started
+        rm -rf "$XDG_RUNTIME_DIR/openrc"
+
+        trap 'openrc --user shutdown; rm -f ${userEnv user}; kill $! 2>/dev/null; exit 0' TERM
+
+        openrc --user default || echo "openrc: some of ${user}'s units failed to start" >&2
+
+        # openrc exits once the units are up; supervise-daemon keeps them running
+        while :; do
+          sleep infinity &
+          wait $!
+        done
+      ''
+    );
+
+  # `<verb> <unit>`, as the user: run as root, rc-service would leave root-owned state behind
+  userCtl =
+    user:
+    toString (
+      pkgs.writeShellScript "openrc-user-ctl-${user}" ''
+        if [ "$(${lib.getExe' pkgs.coreutils "id"} -u)" = 0 ]; then
+          exec ${lib.getExe' pkgs.util-linux "runuser"} -u ${user} -- "$0" "$@"
+        fi
+        if [ ! -e ${userEnv user} ]; then
+          echo "openrc: ${user} has no running session" >&2
+          exit 1
+        fi
+        . ${userEnv user}
+        exec ${lib.getExe' openrc "rc-service"} --user "$2" "$1"
+      ''
+    );
+
+  # as the system's status, from the user's state directory
+  userStatus =
+    user: u:
+    toString (
+      pkgs.writeShellScript "openrc-user-status-${user}" (
+        ''
+          started=/nonexistent
+          if [ -e ${userEnv user} ]; then
+            . ${userEnv user}
+            started=$XDG_RUNTIME_DIR/openrc/started
+          fi
+        ''
+        + lib.concatStrings (
+          lib.mapAttrsToList (name: unit: ''
+            if [ -e "$started"/${name} ]; then
+              printf '%s\t%s\n' ${lib.escapeShellArg name} ${
+                if kindOf unit == "oneshot" then "done" else "running"
+              }
+            else
+              printf '%s\tstopped\n' ${lib.escapeShellArg name}
+            fi
+          '') (userUnits u)
+        )
+      )
+    );
 in
 {
   imports = [ ../harmonix-rc/initrd.nix ];
@@ -203,11 +337,41 @@ in
         The OpenRC package to use.
       '';
     };
+
+    userSupervisor.enable = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      example = true;
+      description = ''
+        Whether `openrc --user`, started by each user's session, supervises that user's units.
+        Sets {option}`providers.services.user.backend` to `openrc` by default.
+
+        The session links {file}`$XDG_CONFIG_HOME/rc` (by default {file}`~/.config/rc`) to the
+        user's generated tree, replacing whatever is there. Works with any PID 1, independent of
+        {option}`openrc.enable`.
+      '';
+    };
+
+    userSupervisor.users = lib.mkOption {
+      type = with lib.types; listOf str;
+      default = [ ];
+      example = [ "alice" ];
+      description = ''
+        Users whose units `openrc --user`, started by their session, supervises, whatever
+        {option}`providers.services.user.backend` is. Sets their
+        {option}`providers.services.users.<name>.backend`, which gives each a tree.
+      '';
+    };
   };
 
   options.providers.services = {
     backend = lib.mkOption {
       type = lib.types.enum [ "openrc" ];
+    };
+
+    # it has a per-user mode: `user.implementations.openrc` below
+    user.backend = lib.mkOption {
+      type = lib.types.nullOr (lib.types.enum [ "openrc" ]);
     };
   };
 
@@ -215,6 +379,36 @@ in
     (lib.mkIf config.openrc.enable {
       providers.services.backend = lib.mkDefault "openrc";
     })
+
+    (lib.mkIf config.openrc.userSupervisor.enable {
+      providers.services.user.backend = lib.mkDefault "openrc";
+    })
+
+    {
+      providers.services.user.implementations.openrc = {
+        supervisor.command = user: [ (userSupervisor user cfg.users.${user}) ];
+        ctl = userCtl;
+        status = user: userStatus user cfg.users.${user};
+      };
+
+      providers.services.users = lib.genAttrs config.openrc.userSupervisor.users (_: {
+        backend = lib.mkDefault "openrc";
+      });
+
+      # The user's directory, created as root at boot. Other backends define the same unit for
+      # their users.
+      providers.services.units = lib.mapAttrs' (
+        user: _:
+        lib.nameValuePair "user-services-dir--${user}" {
+          description = "service directory for ${user}";
+          requires = [ "tmpfiles-setup" ];
+          type.oneshot.command = pkgs.writeShellScript "user-services-dir-${user}" ''
+            ${lib.getExe' pkgs.coreutils "mkdir"} -p ${userRoot user}
+            ${lib.getExe' pkgs.coreutils "chown"} ${user} ${userRoot user}
+          '';
+        }
+      ) (cfg.user.usersOf "openrc");
+    }
 
     (lib.mkIf (cfg.backend == "openrc") {
       # no initrd mode of its own yet

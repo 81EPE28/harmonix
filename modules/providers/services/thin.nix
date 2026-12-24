@@ -167,6 +167,91 @@ rec {
 
   statusFor = cfg: "${harmonixRc} status ${manifestFor cfg}";
 
+  # ---- a user's tree ----
+  #
+  # Each user's harmonix-rc runs in their session, as them, with its state in userRoot.
+
+  userRoot = user: "/run/user-services/${user}";
+
+  # `u`: providers.services.users.<user>. Users have no shutdown units, and their units are not
+  # switched, so the fingerprint is only the name.
+  userManifestFor =
+    user: u:
+    manifestWith {
+      latchDir = "${userRoot user}/latch";
+      inherit (u) units;
+      fingerprintOf = name: name;
+      logCommands = u.log.commands;
+      shell = lib.getExe pkgs.bash;
+      chpst = lib.getExe' pkgs.runit "chpst";
+      pathOf = unit: lib.filter (s: s != "") (lib.splitString ":" (lib.makeBinPath unit.path));
+      shutdownCommand = null;
+      commandOf =
+        _: _: command:
+        command;
+    };
+
+  # providers.services.user.implementations entry, given providers.services.users
+  userImplementationFor =
+    users:
+    let
+      manifest = user: userManifestFor user users.${user};
+      latch = user: "${userRoot user}/latch";
+    in
+    {
+      # A lock, so a second session for the user starts nothing. The last session's latches are
+      # cleared: a stale `.stop` would keep a unit from restarting, a stale `.ready` would release
+      # its dependants early.
+      supervisor.command = user: [
+        (toString (
+          pkgs.writeShellScript "harmonix-rc-user-${user}" ''
+            set -e
+            ${lib.getExe' pkgs.coreutils "mkdir"} -p ${latch user}
+            exec 9>${userRoot user}/lock
+            if ! ${lib.getExe' pkgs.util-linux "flock"} -n 9; then
+              echo "harmonix-rc: a tree for ${user} is already running" >&2
+              exit 1
+            fi
+            ${lib.getExe' pkgs.coreutils "rm"} -f ${latch user}/*.ready ${latch user}/*.stop ${latch user}/*.pid
+            exec ${harmonixRc} init ${manifest user}
+          ''
+        ))
+      ];
+
+      # stops the units in order; the launcher then kills `init`
+      supervisor.stop = user: [
+        harmonixRc
+        "stop"
+        "${manifest user}"
+      ];
+
+      status = user: "${harmonixRc} status ${manifest user}";
+
+      # `<verb> <unit>`, translated to harmonix-rc's activate and deactivate
+      ctl =
+        user:
+        toString (
+          pkgs.writeShellScript "harmonix-rc-user-ctl-${user}" ''
+            verb="$1"
+            shift
+            rc() { printf '%s\n' "$@" | ${harmonixRc} "$verb" ${manifest user}; }
+            case "$verb" in
+              start) verb=activate; rc "$@" ;;
+              stop) verb=deactivate; rc "$@" ;;
+              restart)
+                verb=deactivate; rc "$@"
+                verb=activate; rc "$@"
+                ;;
+              status) exec ${harmonixRc} status ${manifest user} ;;
+              *)
+                echo "harmonix-rc: unknown verb $verb" >&2
+                exit 2
+                ;;
+            esac
+          ''
+        );
+    };
+
   # what harmonix-rc supports
   supportedFeatures = {
     # stopping is TERM then KILL on a fixed schedule

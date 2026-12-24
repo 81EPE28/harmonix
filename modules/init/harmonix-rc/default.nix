@@ -26,9 +26,37 @@ in
     '';
   };
 
+  options.harmonix-rc.userSupervisor.enable = lib.mkOption {
+    type = lib.types.bool;
+    default = false;
+    example = true;
+    description = ''
+      Whether a harmonix-rc started by each user's session supervises that user's units. Sets
+      {option}`providers.services.user.backend` to `harmonix-rc` by default.
+
+      Works with any PID 1, independent of {option}`harmonix-rc.enable`.
+    '';
+  };
+
+  options.harmonix-rc.userSupervisor.users = lib.mkOption {
+    type = with lib.types; listOf str;
+    default = [ ];
+    example = [ "alice" ];
+    description = ''
+      Users whose units a harmonix-rc started by their session supervises, whatever
+      {option}`providers.services.user.backend` is. Sets their
+      {option}`providers.services.users.<name>.backend`, which gives each a tree.
+    '';
+  };
+
   options.providers.services = {
     backend = lib.mkOption {
       type = lib.types.enum [ "harmonix-rc" ];
+    };
+
+    # it has a per-user mode: `user.implementations.harmonix-rc` below
+    user.backend = lib.mkOption {
+      type = lib.types.nullOr (lib.types.enum [ "harmonix-rc" ]);
     };
   };
 
@@ -36,6 +64,32 @@ in
     (lib.mkIf config.harmonix-rc.enable {
       providers.services.backend = lib.mkDefault "harmonix-rc";
     })
+
+    (lib.mkIf config.harmonix-rc.userSupervisor.enable {
+      providers.services.user.backend = lib.mkDefault "harmonix-rc";
+    })
+
+    {
+      providers.services.user.implementations.harmonix-rc = thin.userImplementationFor cfg.users;
+
+      providers.services.users = lib.genAttrs config.harmonix-rc.userSupervisor.users (_: {
+        backend = lib.mkDefault "harmonix-rc";
+      });
+
+      # The user's directory, created as root at boot. The other backends define the same unit
+      # for their users.
+      providers.services.units = lib.mapAttrs' (
+        user: _:
+        lib.nameValuePair "user-services-dir--${user}" {
+          description = "service directory for ${user}";
+          requires = [ "tmpfiles-setup" ];
+          type.oneshot.command = pkgs.writeShellScript "user-services-dir-${user}" ''
+            ${lib.getExe' pkgs.coreutils "mkdir"} -p ${thin.userRoot user}
+            ${lib.getExe' pkgs.coreutils "chown"} ${user} ${thin.userRoot user}
+          '';
+        }
+      ) (cfg.user.usersOf "harmonix-rc");
+    }
 
     (lib.mkIf (cfg.backend == "harmonix-rc") {
       providers.services.supportedFeatures = thin.supportedFeatures;

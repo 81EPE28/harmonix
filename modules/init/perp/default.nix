@@ -6,6 +6,8 @@
 # units it requires, runs the command, and writes a latch in /run/perp-latch once ready.
 # Oneshots use perp's flag.once. Output goes to the unit's logger through rc.log.
 #
+# A user's tree is the same, under /run/user-services/<user>, with perpd started by the session.
+#
 # No notify/s6 or pidfile readiness, no start/stop timeouts.
 {
   config,
@@ -22,14 +24,8 @@ let
   readinessLib = import ../../providers/services/readiness.nix { inherit pkgs lib; };
   shutdownLib = import ../../providers/services/shutdown.nix { inherit pkgs lib; };
 
-  base = "/run/perp";
-  control = "/run/perp-control";
-  latchDir = "/run/perp-latch";
-
   kindOf = unit: lib.head (lib.attrNames unit.type);
   variantOf = unit: unit.type.${kindOf unit};
-
-  bootSide = shutdownLib.bootSideOf cfg.units;
 
   # the inherited PATH is not guaranteed
   coreutilsPath = "export PATH=${lib.makeBinPath [ pkgs.coreutils ]}:\${PATH:-}";
@@ -46,91 +42,145 @@ let
   commandOf =
     unit: "${runAs unit}${lib.getExe pkgs.bash} -c ${lib.escapeShellArg (variantOf unit).command}";
 
-  rcMain =
-    name: unit:
+  # One tree: its service directories, how perpd runs over them, and its unit states.
+  # `base`: where the service directories are, `control`: perpd's control directory, `latchDir`:
+  # readiness latches. `label` names the derivations.
+  treeFor =
+    {
+      label,
+      base,
+      control,
+      latchDir,
+      units,
+      logCommands,
+      fingerprintOf,
+    }:
     let
-      kind = kindOf unit;
-      latch = "${latchDir}/${name}.ready";
-      readiness =
-        if kind == "service" then
-          let
-            s = readinessLib.scriptFor name (variantOf unit).readiness;
-          in
-          if s == null then null else lib.removeSuffix "\n" (toString s)
-        else
-          null;
+      bootSide = shutdownLib.bootSideOf units;
+
+      rcMain =
+        name: unit:
+        let
+          kind = kindOf unit;
+          latch = "${latchDir}/${name}.ready";
+          readiness =
+            if kind == "service" then
+              let
+                s = readinessLib.scriptFor name (variantOf unit).readiness;
+              in
+              if s == null then null else lib.removeSuffix "\n" (toString s)
+            else
+              null;
+        in
+        pkgs.writeShellScript "perp-${name}-rc.main" ''
+          ${coreutilsPath}
+          case "$1" in
+          start)
+            ${lib.optionalString (logCommands.${name} != null) "exec 2>&1"}
+            rm -f ${latch}
+            ${lib.concatMapStrings (dep: readinessLib.waitForPath "${latchDir}/${dep}.ready") unit.requires}
+            ${lib.optionalString (unit.path != [ ]) "export PATH=${lib.makeBinPath unit.path}:$PATH"}
+            ${lib.concatStrings (
+              lib.mapAttrsToList (k: v: "export ${k}=${lib.escapeShellArg (toString v)}\n") unit.environment
+            )}
+            ${
+              if kind == "oneshot" then
+                ''
+                  # latched on success only, so a failed oneshot holds its dependents
+                  ${commandOf unit} && touch ${latch}
+                ''
+              else if readiness == null then
+                ''
+                  # fork readiness: up once started
+                  touch ${latch}
+                  exec ${commandOf unit}
+                ''
+              else
+                ''
+                  # waitFor readiness: wait beside the service, latch on success
+                  ( ${readiness} && touch ${latch} ) &
+                  exec ${commandOf unit}
+                ''
+            }
+            ;;
+          reset)
+            ${lib.optionalString (kind == "service") "rm -f ${latch}"}
+            ;;
+          esac
+        '';
+
+      # rc.log pipes rc.main's stdout into the unit's logger, if it has one. It waits for the
+      # unit's requires first, as rc.main does: one of them may mount where the logger writes.
+      rcLog =
+        name: unit: argv:
+        pkgs.writeShellScript "perp-${name}-rc.log" ''
+          ${lib.concatMapStrings (dep: readinessLib.waitForPath "${latchDir}/${dep}.ready") unit.requires}
+          exec ${lib.escapeShellArgs argv}
+        '';
     in
-    pkgs.writeShellScript "perp-${name}-rc.main" ''
-      ${coreutilsPath}
-      case "$1" in
-      start)
-        ${lib.optionalString (cfg.log.commands.${name} != null) "exec 2>&1"}
-        rm -f ${latch}
-        ${lib.concatMapStrings (dep: readinessLib.waitForPath "${latchDir}/${dep}.ready") unit.requires}
-        ${lib.optionalString (unit.path != [ ]) "export PATH=${lib.makeBinPath unit.path}:$PATH"}
-        ${lib.concatStrings (
-          lib.mapAttrsToList (k: v: "export ${k}=${lib.escapeShellArg (toString v)}\n") unit.environment
-        )}
-        ${
-          if kind == "oneshot" then
-            ''
-              # latched on success only, so a failed oneshot holds its dependents
-              ${commandOf unit} && touch ${latch}
-            ''
-          else if readiness == null then
-            ''
-              # fork readiness: up once started
-              touch ${latch}
-              exec ${commandOf unit}
-            ''
-          else
-            ''
-              # waitFor readiness: wait beside the service, latch on success
-              ( ${readiness} && touch ${latch} ) &
-              exec ${commandOf unit}
-            ''
-        }
-        ;;
-      reset)
-        ${lib.optionalString (kind == "service") "rm -f ${latch}"}
-        ;;
-      esac
-    '';
+    rec {
+      inherit bootSide;
 
-  # rc.log pipes rc.main's stdout into the unit's logger, if it has one. It waits for the unit's
-  # requires first, as rc.main does: one of them may mount where the logger writes.
-  rcLog =
-    name: unit: argv:
-    pkgs.writeShellScript "perp-${name}-rc.log" ''
-      ${lib.concatMapStrings (dep: readinessLib.waitForPath "${latchDir}/${dep}.ready") unit.requires}
-      exec ${lib.escapeShellArgs argv}
-    '';
+      # every unit's service directory, copied to `base` before perpd starts
+      tree = pkgs.runCommand "perp-${label}" { } (
+        ''
+          mkdir $out
+        ''
+        + lib.concatStrings (
+          lib.mapAttrsToList (name: unit: ''
+            mkdir $out/${name}
+            ln -s ${rcMain name unit} $out/${name}/rc.main
+            ${lib.optionalString (logCommands.${name} != null)
+              "ln -s ${rcLog name unit logCommands.${name}} $out/${name}/rc.log"
+            }
+            echo ${fingerprintOf name} > $out/${name}/fingerprint
+            ${lib.optionalString (kindOf unit == "oneshot") "touch $out/${name}/flag.once"}
+          '') bootSide
+        )
+      );
 
-  # every unit's service directory, copied to /run/perp at boot
-  tree = pkgs.runCommand "perp-services" { } (
-    ''
-      mkdir $out
-    ''
-    + lib.concatStrings (
-      lib.mapAttrsToList (name: unit: ''
-        mkdir $out/${name}
-        ln -s ${rcMain name unit} $out/${name}/rc.main
-        ${lib.optionalString (cfg.log.commands.${name} != null)
-          "ln -s ${rcLog name unit cfg.log.commands.${name}} $out/${name}/rc.log"
-        }
-        echo ${cfg.switch.fingerprints.${name}} > $out/${name}/fingerprint
-        ${lib.optionalString (kindOf unit == "oneshot") "touch $out/${name}/flag.once"}
-      '') bootSide
-    )
-  );
+      # marks every service active, then runs perpd
+      startPerpd = ''
+        mkdir -p ${latchDir}
+        ln -sfn ${control} ${base}/.control
+        for d in ${base}/*/; do chmod +t "$d"; done
+        exec ${bin "perpd"} ${base}
+      '';
 
-  child = pkgs.writeShellScript "perp-child" ''
-    ${coreutilsPath}
-    mkdir -p ${latchDir}
-    ln -sfn ${control} ${base}/.control
-    for d in ${base}/*/; do chmod +t "$d"; done
-    exec ${bin "perpd"} ${base}
-  '';
+      status = toString (
+        pkgs.writeShellScript "perp-status" (
+          lib.concatStrings (
+            lib.mapAttrsToList (name: _: ''
+              if ${bin "perpok"} -b ${base} -u 0 ${name} 2>/dev/null; then
+                printf '%s\trunning\n' ${name}
+              elif [ -e ${latchDir}/${name}.ready ]; then
+                printf '%s\tdone\n' ${name}
+              else
+                printf '%s\tstopped\n' ${name}
+              fi
+            '') bootSide
+          )
+        )
+      );
+    };
+
+  # ---- the system tree ----
+
+  base = "/run/perp";
+  control = "/run/perp-control";
+  latchDir = "/run/perp-latch";
+
+  system = treeFor {
+    label = "services";
+    inherit base control latchDir;
+    inherit (cfg) units;
+    logCommands = cfg.log.commands;
+    fingerprintOf = name: cfg.switch.fingerprints.${name};
+  };
+
+  inherit (system) tree;
+
+  child = pkgs.writeShellScript "perp-child" ("${coreutilsPath}\n" + system.startPerpd);
 
   shutdownScript = shutdownLib.scriptFor cfg;
 
@@ -143,6 +193,76 @@ let
     fi
     ${lib.optionalString (shutdownScript != null) shutdownScript}
   '';
+
+  # ---- a user's tree ----
+
+  userRoot = user: "/run/user-services/${user}";
+
+  userTree =
+    user:
+    let
+      u = cfg.users.${user};
+    in
+    treeFor {
+      label = "user-${user}";
+      base = "${userRoot user}/perp";
+      control = "${userRoot user}/perp-control";
+      latchDir = "${userRoot user}/latch";
+      inherit (u) units;
+      logCommands = u.log.commands;
+      # users' units are not switched
+      fingerprintOf = name: name;
+    };
+
+  # What a session runs. A lock, so a second session for the user starts nothing; then a fresh
+  # copy of the tree and no latches from the last session. perpd stops every service on TERM.
+  userSupervisor =
+    user:
+    let
+      t = userTree user;
+      root = userRoot user;
+    in
+    toString (
+      pkgs.writeShellScript "perp-user-${user}" ''
+        set -e
+        ${coreutilsPath}
+        mkdir -p ${root}
+        exec 9>${root}/lock
+        if ! ${lib.getExe' pkgs.util-linux "flock"} -n 9; then
+          echo "perp: a tree for ${user} is already running" >&2
+          exit 1
+        fi
+        chmod -R u+w ${root}/perp 2>/dev/null || :
+        rm -rf ${root}/perp ${root}/latch
+        cp -rL ${t.tree} ${root}/perp
+        chmod -R u+w ${root}/perp
+        ${t.startPerpd}
+      ''
+    );
+
+  # `<verb> <unit>`, translated to perpctl's up and down
+  userCtl =
+    user:
+    toString (
+      pkgs.writeShellScript "perp-user-ctl-${user}" ''
+        verb="$1"
+        shift
+        ctl() { ${bin "perpctl"} -b ${userRoot user}/perp "$@" > /dev/null; }
+        case "$verb" in
+          start) ctl u "$@" ;;
+          stop) ctl d "$@" ;;
+          restart)
+            ctl d "$@"
+            ctl u "$@"
+            ;;
+          status) exec ${(userTree user).status} ;;
+          *)
+            echo "perp: unknown verb $verb" >&2
+            exit 2
+            ;;
+        esac
+      ''
+    );
 in
 {
   imports = [ ../harmonix-rc/initrd.nix ];
@@ -157,9 +277,37 @@ in
     '';
   };
 
+  options.perp.userSupervisor.enable = lib.mkOption {
+    type = lib.types.bool;
+    default = false;
+    example = true;
+    description = ''
+      Whether a `perpd` started by each user's session supervises that user's units. Sets
+      {option}`providers.services.user.backend` to `perp` by default.
+
+      Works with any PID 1, independent of {option}`perp.enable`.
+    '';
+  };
+
+  options.perp.userSupervisor.users = lib.mkOption {
+    type = with lib.types; listOf str;
+    default = [ ];
+    example = [ "alice" ];
+    description = ''
+      Users whose units a `perpd` started by their session supervises, whatever
+      {option}`providers.services.user.backend` is. Sets their
+      {option}`providers.services.users.<name>.backend`, which gives each a tree.
+    '';
+  };
+
   options.providers.services = {
     backend = lib.mkOption {
       type = lib.types.enum [ "perp" ];
+    };
+
+    # it has a per-user mode: `user.implementations.perp` below
+    user.backend = lib.mkOption {
+      type = lib.types.nullOr (lib.types.enum [ "perp" ]);
     };
   };
 
@@ -167,6 +315,36 @@ in
     (lib.mkIf config.perp.enable {
       providers.services.backend = lib.mkDefault "perp";
     })
+
+    (lib.mkIf config.perp.userSupervisor.enable {
+      providers.services.user.backend = lib.mkDefault "perp";
+    })
+
+    {
+      providers.services.user.implementations.perp = {
+        supervisor.command = user: [ (userSupervisor user) ];
+        ctl = userCtl;
+        status = user: (userTree user).status;
+      };
+
+      providers.services.users = lib.genAttrs config.perp.userSupervisor.users (_: {
+        backend = lib.mkDefault "perp";
+      });
+
+      # The user's directory, created as root at boot. The other backends define the same unit
+      # for their users.
+      providers.services.units = lib.mapAttrs' (
+        user: _:
+        lib.nameValuePair "user-services-dir--${user}" {
+          description = "service directory for ${user}";
+          requires = [ "tmpfiles-setup" ];
+          type.oneshot.command = pkgs.writeShellScript "user-services-dir-${user}" ''
+            ${lib.getExe' pkgs.coreutils "mkdir"} -p ${userRoot user}
+            ${lib.getExe' pkgs.coreutils "chown"} ${user} ${userRoot user}
+          '';
+        }
+      ) (cfg.user.usersOf "perp");
+    }
 
     (lib.mkIf (cfg.backend == "perp") {
       # no initrd mode of its own yet
@@ -234,21 +412,7 @@ in
       };
 
       # unit states for initctl
-      providers.services.ctl.status = toString (
-        pkgs.writeShellScript "perp-status" (
-          lib.concatStrings (
-            lib.mapAttrsToList (name: _: ''
-              if ${bin "perpok"} -b ${base} -u 0 ${name} 2>/dev/null; then
-                printf '%s\trunning\n' ${name}
-              elif [ -e ${latchDir}/${name}.ready ]; then
-                printf '%s\tdone\n' ${name}
-              else
-                printf '%s\tstopped\n' ${name}
-              fi
-            '') bootSide
-          )
-        )
-      );
+      providers.services.ctl.status = system.status;
     })
   ];
 }
