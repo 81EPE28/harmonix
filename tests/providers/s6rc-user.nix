@@ -47,7 +47,7 @@
 
       # finit is pid 1 and s6 supervises alice: the session runs a command nothing on the system
       # side has to understand.
-      s6-rc.userSupervisor.enable = true;
+      init.s6-rc.userSupervisor.enable = true;
 
       environment.systemPackages = [
         pkgs.s6

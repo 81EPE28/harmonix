@@ -17,9 +17,12 @@ let
   };
 in
 {
-  imports = [ ../harmonix-rc ];
+  imports = [
+    ../harmonix-rc
+    (lib.mkRenamedOptionModule [ "sinit" ] [ "init" "sinit" ])
+  ];
 
-  options.sinit.enable = lib.mkOption {
+  options.init.sinit.enable = lib.mkOption {
     type = lib.types.bool;
     default = false;
     example = true;
@@ -34,7 +37,7 @@ in
   };
 
   config = lib.mkMerge [
-    (lib.mkIf config.sinit.enable {
+    (lib.mkIf config.init.sinit.enable {
       providers.init.backend = lib.mkDefault "sinit";
       # below mkDefault, so another service manager's `enable` wins
       providers.services.backend = lib.mkOverride 1100 "harmonix-rc";

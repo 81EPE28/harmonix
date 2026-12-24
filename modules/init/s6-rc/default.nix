@@ -317,9 +317,10 @@ in
   imports = [
     ../s6-linux-init
     ../harmonix-rc/initrd.nix
+    (lib.mkRenamedOptionModule [ "s6-rc" ] [ "init" "s6-rc" ])
   ];
 
-  options.s6-rc.enable = lib.mkOption {
+  options.init.s6-rc.enable = lib.mkOption {
     type = lib.types.bool;
     default = false;
     example = true;
@@ -330,7 +331,7 @@ in
     '';
   };
 
-  options.s6-rc.userSupervisor.enable = lib.mkOption {
+  options.init.s6-rc.userSupervisor.enable = lib.mkOption {
     type = lib.types.bool;
     default = false;
     example = true;
@@ -338,11 +339,11 @@ in
       Whether an `s6-svscan` started by each user's session supervises that user's units. Sets
       {option}`providers.services.user.backend` to `s6-rc` by default.
 
-      Works with any PID 1, independent of {option}`s6-rc.enable`.
+      Works with any PID 1, independent of {option}`init.s6-rc.enable`.
     '';
   };
 
-  options.s6-rc.userSupervisor.users = lib.mkOption {
+  options.init.s6-rc.userSupervisor.users = lib.mkOption {
     type = with lib.types; listOf str;
     default = [ ];
     example = [ "alice" ];
@@ -374,11 +375,11 @@ in
   };
 
   config = lib.mkMerge [
-    (lib.mkIf config.s6-rc.enable {
+    (lib.mkIf config.init.s6-rc.enable {
       providers.services.backend = lib.mkDefault "s6-rc";
     })
 
-    (lib.mkIf config.s6-rc.userSupervisor.enable {
+    (lib.mkIf config.init.s6-rc.userSupervisor.enable {
       providers.services.user.backend = lib.mkDefault "s6-rc";
     })
 
@@ -390,7 +391,7 @@ in
         status = user: userStatus user cfg.users.${user};
       };
 
-      providers.services.users = lib.genAttrs config.s6-rc.userSupervisor.users (_: {
+      providers.services.users = lib.genAttrs config.init.s6-rc.userSupervisor.users (_: {
         backend = lib.mkDefault "s6-rc";
       });
 

@@ -21,7 +21,7 @@
   imports = lib.optional (backend != "finit") modules.${backend};
 
   # sinit and nxinit are inits; their `enable` also selects harmonix-rc
-  ${backend}.enable = lib.mkIf (lib.elem backend [
+  init.${backend}.enable = lib.mkIf (lib.elem backend [
     "sinit"
     "nxinit"
   ]) true;

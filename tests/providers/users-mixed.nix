@@ -27,8 +27,8 @@
     {
       imports = [ ../lib/contract-base.nix ];
 
-      dinit.userSupervisor.users = [ "alice" ];
-      runit.userSupervisor.users = [ "bob" ];
+      init.dinit.userSupervisor.users = [ "alice" ];
+      init.runit.userSupervisor.users = [ "bob" ];
 
       environment.systemPackages = [ pkgs.procps ];
 

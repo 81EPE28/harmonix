@@ -17,7 +17,7 @@ in
 {
   imports = [ ../harmonix-rc ];
 
-  options.runit-init.enable = lib.mkOption {
+  options.init.runit-init.enable = lib.mkOption {
     type = lib.types.bool;
     default = false;
     example = true;
@@ -33,7 +33,7 @@ in
   };
 
   config = lib.mkMerge [
-    (lib.mkIf config.runit-init.enable {
+    (lib.mkIf config.init.runit-init.enable {
       providers.init.backend = lib.mkDefault "runit-init";
       # below mkDefault, so another service manager's `enable` wins
       providers.services.backend = lib.mkOverride 1100 "harmonix-rc";

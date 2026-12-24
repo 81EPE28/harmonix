@@ -65,7 +65,7 @@ let
   };
 in
 {
-  options.finit.enable = lib.mkOption {
+  options.init.finit.enable = lib.mkOption {
     type = lib.types.bool;
     default = false;
     example = true;
@@ -82,7 +82,7 @@ in
   };
 
   config = lib.mkMerge [
-    (lib.mkIf config.finit.enable {
+    (lib.mkIf config.init.finit.enable {
       providers.services.backend = lib.mkDefault "finit";
     })
 

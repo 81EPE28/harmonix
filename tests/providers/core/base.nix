@@ -43,7 +43,7 @@ in
     ++ lib.optional (init != manager) modules.${init};
 
   # An init's `enable` also selects harmonix-rc, unless the service manager is named.
-  ${init}.enable = lib.mkIf (lib.elem init inits) true;
+  init.${init}.enable = lib.mkIf (lib.elem init inits) true;
   providers.services.backend = lib.mkIf (!lib.elem backend inits) manager;
 
   # a device manager, which every one of these needs and none of them has to describe: the

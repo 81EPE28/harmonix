@@ -57,7 +57,7 @@ in
 {
   imports = [ ../harmonix-rc ];
 
-  options.s6-linux-init.enable = lib.mkOption {
+  options.init.s6-linux-init.enable = lib.mkOption {
     type = lib.types.bool;
     default = false;
     example = true;
@@ -73,7 +73,7 @@ in
   };
 
   config = lib.mkMerge [
-    (lib.mkIf config.s6-linux-init.enable {
+    (lib.mkIf config.init.s6-linux-init.enable {
       providers.init.backend = lib.mkDefault "s6-linux-init";
       # below mkDefault, so another service manager's `enable` wins
       providers.services.backend = lib.mkOverride 1100 "harmonix-rc";

@@ -26,7 +26,7 @@ let
   # `shutdown` runlevel, after everything else has stopped.
   shutdownScript = shutdownLib.scriptFor cfg;
 
-  openrc = config.openrc.package;
+  openrc = config.init.openrc.package;
 
   # The running generation's runscripts. During a switch /etc/init.d already holds the new
   # generation, and lacks the scripts of removed units, which are needed to stop them.
@@ -316,9 +316,12 @@ let
     );
 in
 {
-  imports = [ ../harmonix-rc/initrd.nix ];
+  imports = [
+    ../harmonix-rc/initrd.nix
+    (lib.mkRenamedOptionModule [ "openrc" ] [ "init" "openrc" ])
+  ];
 
-  options.openrc = {
+  options.init.openrc = {
     enable = lib.mkOption {
       type = lib.types.bool;
       default = false;
@@ -348,7 +351,7 @@ in
 
         The session links {file}`$XDG_CONFIG_HOME/rc` (by default {file}`~/.config/rc`) to the
         user's generated tree, replacing whatever is there. Works with any PID 1, independent of
-        {option}`openrc.enable`.
+        {option}`init.openrc.enable`.
       '';
     };
 
@@ -376,11 +379,11 @@ in
   };
 
   config = lib.mkMerge [
-    (lib.mkIf config.openrc.enable {
+    (lib.mkIf config.init.openrc.enable {
       providers.services.backend = lib.mkDefault "openrc";
     })
 
-    (lib.mkIf config.openrc.userSupervisor.enable {
+    (lib.mkIf config.init.openrc.userSupervisor.enable {
       providers.services.user.backend = lib.mkDefault "openrc";
     })
 
@@ -391,7 +394,7 @@ in
         status = user: userStatus user cfg.users.${user};
       };
 
-      providers.services.users = lib.genAttrs config.openrc.userSupervisor.users (_: {
+      providers.services.users = lib.genAttrs config.init.openrc.userSupervisor.users (_: {
         backend = lib.mkDefault "openrc";
       });
 

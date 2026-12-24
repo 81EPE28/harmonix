@@ -181,12 +181,12 @@ let
     name: sockArgs:
     toString (
       pkgs.writeShellScript name ''
-        ${lib.getExe' config.dinit.package "dinitctl"} ${sockArgs} list 2>/dev/null |
+        ${lib.getExe' config.init.dinit.package "dinitctl"} ${sockArgs} list 2>/dev/null |
           ${lib.getExe' pkgs.gnused "sed"} -n 's/.*][[:space:]]*//; s/[[:space:]].*//; /./p' |
           while read -r unit; do
             case "$unit" in boot|default|${latchName}) continue ;; esac
             state=$(
-              ${lib.getExe' config.dinit.package "dinitctl"} ${sockArgs} status "$unit" 2>/dev/null |
+              ${lib.getExe' config.init.dinit.package "dinitctl"} ${sockArgs} status "$unit" 2>/dev/null |
                 ${lib.getExe' pkgs.gnused "sed"} -n 's/^[[:space:]]*State:[[:space:]]*//p'
             )
             case "$state" in
@@ -304,7 +304,7 @@ let
 
 in
 {
-  options.dinit.enable = lib.mkOption {
+  options.init.dinit.enable = lib.mkOption {
     type = lib.types.bool;
     default = false;
     example = true;
@@ -314,7 +314,7 @@ in
     '';
   };
 
-  options.dinit.userSupervisor.enable = lib.mkOption {
+  options.init.dinit.userSupervisor.enable = lib.mkOption {
     type = lib.types.bool;
     default = false;
     example = true;
@@ -322,11 +322,11 @@ in
       Whether a dinit started by each user's session supervises that user's units. Sets
       {option}`providers.services.user.backend` to `dinit` by default.
 
-      Works with any PID 1, independent of {option}`dinit.enable`.
+      Works with any PID 1, independent of {option}`init.dinit.enable`.
     '';
   };
 
-  options.dinit.userSupervisor.users = lib.mkOption {
+  options.init.dinit.userSupervisor.users = lib.mkOption {
     type = with lib.types; listOf str;
     default = [ ];
     example = [ "alice" ];
@@ -349,11 +349,11 @@ in
   };
 
   config = lib.mkMerge [
-    (lib.mkIf config.dinit.enable {
+    (lib.mkIf config.init.dinit.enable {
       providers.services.backend = lib.mkDefault "dinit";
     })
 
-    (lib.mkIf config.dinit.userSupervisor.enable {
+    (lib.mkIf config.init.dinit.userSupervisor.enable {
       providers.services.user.backend = lib.mkDefault "dinit";
     })
 
@@ -385,7 +385,7 @@ in
       # /etc/dinit.d, not a store path, so a switch can change the services without restarting
       # PID 1. harmonix-init runs activation, which creates it, first.
       providers.services.pid1.exec = [
-        "${config.dinit.package}/bin/dinit"
+        "${config.init.dinit.package}/bin/dinit"
         "-p"
         "/run/dinitctl"
         "-d"
@@ -403,14 +403,14 @@ in
           child = toString (
             pkgs.writeShellScript "dinit-child" ''
               echo $$ > ${pidFile}
-              exec ${config.dinit.package}/bin/dinit -s -o -p /run/dinitctl -d /etc/dinit.d -t boot
+              exec ${config.init.dinit.package}/bin/dinit -s -o -p /run/dinitctl -d /etc/dinit.d -t boot
             ''
           );
 
           # dinitctl may return before dinit exits; wait up to a minute for it
           stop = toString (
             pkgs.writeShellScript "dinit-stop" ''
-              ${lib.getExe' config.dinit.package "dinitctl"} -p /run/dinitctl shutdown || :
+              ${lib.getExe' config.init.dinit.package "dinitctl"} -p /run/dinitctl shutdown || :
               pid=$(< ${pidFile})
               for _ in {1..600}; do
                 kill -0 "$pid" 2>/dev/null || break
@@ -438,12 +438,12 @@ in
       providers.services.ctl.status = statusScript "dinit-status" "";
 
       providers.services.pid1.shutdownCommands = {
-        poweroff = "${config.dinit.package}/bin/poweroff";
-        reboot = "${config.dinit.package}/bin/reboot";
-        halt = "${config.dinit.package}/bin/halt";
+        poweroff = "${config.init.dinit.package}/bin/poweroff";
+        reboot = "${config.init.dinit.package}/bin/reboot";
+        halt = "${config.init.dinit.package}/bin/halt";
       };
 
-      environment.systemPackages = [ config.dinit.package ];
+      environment.systemPackages = [ config.init.dinit.package ];
 
       environment.etc =
         lib.mapAttrs' (
@@ -486,18 +486,18 @@ in
       providers.services.switch = {
         # `dinitctl list` includes stopped services, so each unit's state is checked
         list = pkgs.writeShellScript "dinit-list" ''
-          ${lib.getExe' config.dinit.package "dinitctl"} list 2>/dev/null |
+          ${lib.getExe' config.init.dinit.package "dinitctl"} list 2>/dev/null |
           ${lib.getExe' pkgs.gnused "sed"} -n 's/.*][[:space:]]*//; s/[[:space:]].*//; /./p' |
             while read -r unit; do
               # skip this backend's internal services, and each unit's logger (`<unit>-log`) and
               # readiness companion (`<unit>-ready`)
               case "$unit" in boot|default|${latchName}) continue ;; esac
               case "$unit" in
-                *-log) ${lib.getExe' config.dinit.package "dinitctl"} status "''${unit%-log}" >/dev/null 2>&1 && continue ;;
-                *-ready) ${lib.getExe' config.dinit.package "dinitctl"} status "''${unit%-ready}" >/dev/null 2>&1 && continue ;;
+                *-log) ${lib.getExe' config.init.dinit.package "dinitctl"} status "''${unit%-log}" >/dev/null 2>&1 && continue ;;
+                *-ready) ${lib.getExe' config.init.dinit.package "dinitctl"} status "''${unit%-ready}" >/dev/null 2>&1 && continue ;;
               esac
 
-              ${lib.getExe' config.dinit.package "dinitctl"} status "$unit" 2>/dev/null |
+              ${lib.getExe' config.init.dinit.package "dinitctl"} status "$unit" 2>/dev/null |
                 ${lib.getExe' pkgs.gnugrep "grep"} -q 'State: STARTED' || continue
 
               # A unit with no recorded fingerprint is still listed, as `unknown`, so the engine
@@ -516,20 +516,20 @@ in
 
           while read -r unit; do
             # pick up a changed definition before starting; harmless when it is unchanged
-            ${lib.getExe' config.dinit.package "dinitctl"} reload "$unit" >/dev/null 2>&1 || true
+            ${lib.getExe' config.init.dinit.package "dinitctl"} reload "$unit" >/dev/null 2>&1 || true
 
             # its logger first, so the unit's output has somewhere to go
             if [ -e /etc/dinit.d/"$unit"-log ]; then
-              ${lib.getExe' config.dinit.package "dinitctl"} reload "$unit"-log >/dev/null 2>&1 || true
-              ${lib.getExe' config.dinit.package "dinitctl"} start "$unit"-log || echo "start $unit-log failed" >&2
+              ${lib.getExe' config.init.dinit.package "dinitctl"} reload "$unit"-log >/dev/null 2>&1 || true
+              ${lib.getExe' config.init.dinit.package "dinitctl"} start "$unit"-log || echo "start $unit-log failed" >&2
             fi
 
-            ${lib.getExe' config.dinit.package "dinitctl"} start "$unit" || echo "start $unit failed" >&2
+            ${lib.getExe' config.init.dinit.package "dinitctl"} start "$unit" || echo "start $unit failed" >&2
 
             # and its readiness companion, which dependants wait on
             if [ -e /etc/dinit.d/"$unit"-ready ]; then
-              ${lib.getExe' config.dinit.package "dinitctl"} reload "$unit"-ready >/dev/null 2>&1 || true
-              ${lib.getExe' config.dinit.package "dinitctl"} start "$unit"-ready || echo "start $unit-ready failed" >&2
+              ${lib.getExe' config.init.dinit.package "dinitctl"} reload "$unit"-ready >/dev/null 2>&1 || true
+              ${lib.getExe' config.init.dinit.package "dinitctl"} start "$unit"-ready || echo "start $unit-ready failed" >&2
             fi
 
             # record the fingerprint after starting, so a failed start is not recorded
@@ -543,28 +543,28 @@ in
         deactivate = pkgs.writeShellScript "dinit-deactivate" ''
           while read -r unit; do
             # a unit reachable from the root cannot simply be stopped, so detach it first
-            ${lib.getExe' config.dinit.package "dinitctl"} rm-dep need boot "$unit" >/dev/null 2>&1 || true
-            ${lib.getExe' config.dinit.package "dinitctl"} rm-dep waits-for default "$unit" >/dev/null 2>&1 || true
-            ${lib.getExe' config.dinit.package "dinitctl"} stop "$unit" || echo "stop $unit failed" >&2
+            ${lib.getExe' config.init.dinit.package "dinitctl"} rm-dep need boot "$unit" >/dev/null 2>&1 || true
+            ${lib.getExe' config.init.dinit.package "dinitctl"} rm-dep waits-for default "$unit" >/dev/null 2>&1 || true
+            ${lib.getExe' config.init.dinit.package "dinitctl"} stop "$unit" || echo "stop $unit failed" >&2
 
             # Its readiness companion and logger next, while the unit is still loaded: dinit
             # must not unload a unit another loaded service names.
-            if ${lib.getExe' config.dinit.package "dinitctl"} status "$unit"-ready >/dev/null 2>&1; then
-              ${lib.getExe' config.dinit.package "dinitctl"} rm-dep waits-for default "$unit"-ready >/dev/null 2>&1 || true
-              ${lib.getExe' config.dinit.package "dinitctl"} stop "$unit"-ready || echo "stop $unit-ready failed" >&2
-              ${lib.getExe' config.dinit.package "dinitctl"} unload "$unit"-ready >/dev/null 2>&1 || true
+            if ${lib.getExe' config.init.dinit.package "dinitctl"} status "$unit"-ready >/dev/null 2>&1; then
+              ${lib.getExe' config.init.dinit.package "dinitctl"} rm-dep waits-for default "$unit"-ready >/dev/null 2>&1 || true
+              ${lib.getExe' config.init.dinit.package "dinitctl"} stop "$unit"-ready || echo "stop $unit-ready failed" >&2
+              ${lib.getExe' config.init.dinit.package "dinitctl"} unload "$unit"-ready >/dev/null 2>&1 || true
               rm -f "/etc/dinit.d/default.d/$unit-ready"
             fi
 
-            if ${lib.getExe' config.dinit.package "dinitctl"} status "$unit"-log >/dev/null 2>&1; then
-              ${lib.getExe' config.dinit.package "dinitctl"} rm-dep waits-for "$unit" "$unit"-log >/dev/null 2>&1 || true
-              ${lib.getExe' config.dinit.package "dinitctl"} rm-dep waits-for default "$unit"-log >/dev/null 2>&1 || true
-              ${lib.getExe' config.dinit.package "dinitctl"} stop "$unit"-log || echo "stop $unit-log failed" >&2
-              ${lib.getExe' config.dinit.package "dinitctl"} unload "$unit"-log >/dev/null 2>&1 || true
+            if ${lib.getExe' config.init.dinit.package "dinitctl"} status "$unit"-log >/dev/null 2>&1; then
+              ${lib.getExe' config.init.dinit.package "dinitctl"} rm-dep waits-for "$unit" "$unit"-log >/dev/null 2>&1 || true
+              ${lib.getExe' config.init.dinit.package "dinitctl"} rm-dep waits-for default "$unit"-log >/dev/null 2>&1 || true
+              ${lib.getExe' config.init.dinit.package "dinitctl"} stop "$unit"-log || echo "stop $unit-log failed" >&2
+              ${lib.getExe' config.init.dinit.package "dinitctl"} unload "$unit"-log >/dev/null 2>&1 || true
               rm -f "/etc/dinit.d/default.d/$unit-log"
             fi
 
-            ${lib.getExe' config.dinit.package "dinitctl"} unload "$unit" >/dev/null 2>&1 || true
+            ${lib.getExe' config.init.dinit.package "dinitctl"} unload "$unit" >/dev/null 2>&1 || true
             rm -f "/etc/dinit.d/boot.d/$unit" "/etc/dinit.d/default.d/$unit"
 
             rm -f ${runFingerprints}/"$unit"
@@ -576,10 +576,10 @@ in
     # dinit supervising users' trees, with any PID 1 (including dinit)
     {
       providers.services.user.implementations.dinit = {
-        ctl = user: "${lib.getExe' config.dinit.package "dinitctl"} -p ${socketDir user}/dinitctl";
+        ctl = user: "${lib.getExe' config.init.dinit.package "dinitctl"} -p ${socketDir user}/dinitctl";
         status = user: statusScript "dinit-status-${user}" "-p ${socketDir user}/dinitctl";
         supervisor.command = user: [
-          "${config.dinit.package}/bin/dinit"
+          "${config.init.dinit.package}/bin/dinit"
           "--user"
           "-d"
           "/etc/${userDir user}"
@@ -589,7 +589,7 @@ in
         ];
       };
 
-      providers.services.users = lib.genAttrs config.dinit.userSupervisor.users (_: {
+      providers.services.users = lib.genAttrs config.init.dinit.userSupervisor.users (_: {
         backend = lib.mkDefault "dinit";
       });
 

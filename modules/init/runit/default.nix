@@ -245,9 +245,10 @@ in
   imports = [
     ../runit-init
     ../harmonix-rc/initrd.nix
+    (lib.mkRenamedOptionModule [ "runit" ] [ "init" "runit" ])
   ];
 
-  options.runit.enable = lib.mkOption {
+  options.init.runit.enable = lib.mkOption {
     type = lib.types.bool;
     default = false;
     example = true;
@@ -258,7 +259,7 @@ in
     '';
   };
 
-  options.runit.userSupervisor.enable = lib.mkOption {
+  options.init.runit.userSupervisor.enable = lib.mkOption {
     type = lib.types.bool;
     default = false;
     example = true;
@@ -266,11 +267,11 @@ in
       Whether a `runsvdir` started by each user's session supervises that user's units. Sets
       {option}`providers.services.user.backend` to `runit` by default.
 
-      Works with any PID 1, independent of {option}`runit.enable`.
+      Works with any PID 1, independent of {option}`init.runit.enable`.
     '';
   };
 
-  options.runit.userSupervisor.users = lib.mkOption {
+  options.init.runit.userSupervisor.users = lib.mkOption {
     type = with lib.types; listOf str;
     default = [ ];
     example = [ "alice" ];
@@ -305,11 +306,11 @@ in
   };
 
   config = lib.mkMerge [
-    (lib.mkIf config.runit.enable {
+    (lib.mkIf config.init.runit.enable {
       providers.services.backend = lib.mkDefault "runit";
     })
 
-    (lib.mkIf config.runit.userSupervisor.enable {
+    (lib.mkIf config.init.runit.userSupervisor.enable {
       providers.services.user.backend = lib.mkDefault "runit";
     })
 
@@ -321,7 +322,7 @@ in
         status = user: statusScript "user-${user}" (userScanDir user);
       };
 
-      providers.services.users = lib.genAttrs config.runit.userSupervisor.users (_: {
+      providers.services.users = lib.genAttrs config.init.runit.userSupervisor.users (_: {
         backend = lib.mkDefault "runit";
       });
 

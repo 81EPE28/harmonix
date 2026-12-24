@@ -14,7 +14,7 @@ This page serves as a high level overview for configuring a harmonix system. It 
 
 ### Init system and service manager
 
-Services are declared once, under `providers.services.units`, and run by the backend you enable, such as `finit.enable`, `dinit.enable`, `runit.enable` or `s6-rc.enable`. The modules under `services.*` declare their daemons the same way, so they run on any backend.
+Services are declared once, under `providers.services.units`, and run by the backend you enable, such as `init.finit.enable`, `init.dinit.enable`, `init.runit.enable` or `init.s6-rc.enable`. The modules under `services.*` declare their daemons the same way, so they run on any backend.
 
 ```nix
 providers.services.units.network-manager = {

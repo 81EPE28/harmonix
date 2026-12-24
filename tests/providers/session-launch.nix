@@ -28,7 +28,7 @@
 
       # dinit, so that an implementation has claimed the user scope and `supervisor` exists to be
       # overridden. Nothing of dinit's actually runs here.
-      dinit.userSupervisor.enable = true;
+      init.dinit.userSupervisor.enable = true;
 
       environment.systemPackages = [ pkgs.procps ];
 

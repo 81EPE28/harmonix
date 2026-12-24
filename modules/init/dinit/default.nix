@@ -7,9 +7,10 @@
   imports = [
     ./providers.services.nix
     ../harmonix-rc/initrd.nix
+    (lib.mkRenamedOptionModule [ "dinit" ] [ "init" "dinit" ])
   ];
 
-  options.dinit.package = lib.mkOption {
+  options.init.dinit.package = lib.mkOption {
     type = lib.types.package;
     default = pkgs.dinit;
     defaultText = lib.literalExpression "pkgs.dinit";

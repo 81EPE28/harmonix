@@ -265,9 +265,12 @@ let
     );
 in
 {
-  imports = [ ../harmonix-rc/initrd.nix ];
+  imports = [
+    ../harmonix-rc/initrd.nix
+    (lib.mkRenamedOptionModule [ "perp" ] [ "init" "perp" ])
+  ];
 
-  options.perp.enable = lib.mkOption {
+  options.init.perp.enable = lib.mkOption {
     type = lib.types.bool;
     default = false;
     example = true;
@@ -277,7 +280,7 @@ in
     '';
   };
 
-  options.perp.userSupervisor.enable = lib.mkOption {
+  options.init.perp.userSupervisor.enable = lib.mkOption {
     type = lib.types.bool;
     default = false;
     example = true;
@@ -285,11 +288,11 @@ in
       Whether a `perpd` started by each user's session supervises that user's units. Sets
       {option}`providers.services.user.backend` to `perp` by default.
 
-      Works with any PID 1, independent of {option}`perp.enable`.
+      Works with any PID 1, independent of {option}`init.perp.enable`.
     '';
   };
 
-  options.perp.userSupervisor.users = lib.mkOption {
+  options.init.perp.userSupervisor.users = lib.mkOption {
     type = with lib.types; listOf str;
     default = [ ];
     example = [ "alice" ];
@@ -312,11 +315,11 @@ in
   };
 
   config = lib.mkMerge [
-    (lib.mkIf config.perp.enable {
+    (lib.mkIf config.init.perp.enable {
       providers.services.backend = lib.mkDefault "perp";
     })
 
-    (lib.mkIf config.perp.userSupervisor.enable {
+    (lib.mkIf config.init.perp.userSupervisor.enable {
       providers.services.user.backend = lib.mkDefault "perp";
     })
 
@@ -327,7 +330,7 @@ in
         status = user: (userTree user).status;
       };
 
-      providers.services.users = lib.genAttrs config.perp.userSupervisor.users (_: {
+      providers.services.users = lib.genAttrs config.init.perp.userSupervisor.users (_: {
         backend = lib.mkDefault "perp";
       });
 

@@ -10,6 +10,7 @@ in
   imports = [
     ./initrd.nix
     ./providers.services.nix
+    (lib.mkRenamedOptionModule [ "finit" "enable" ] [ "init" "finit" "enable" ])
 
     (lib.mkRemovedOptionModule [ "finit" "package" ] ''
       Override pkgs.finit with an overlay instead.

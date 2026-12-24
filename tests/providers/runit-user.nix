@@ -50,7 +50,7 @@
 
       # finit is pid 1 and runit supervises alice, which is the combination worth testing: the
       # session runs a command nothing on the system side has to understand.
-      runit.userSupervisor.enable = true;
+      init.runit.userSupervisor.enable = true;
 
       environment.systemPackages = [
         pkgs.runit

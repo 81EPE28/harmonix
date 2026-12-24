@@ -14,9 +14,12 @@ let
   thin = import ../../providers/services/thin.nix { inherit pkgs lib; };
 in
 {
-  imports = [ ./initrd.nix ];
+  imports = [
+    ./initrd.nix
+    (lib.mkRenamedOptionModule [ "harmonix-rc" ] [ "init" "harmonix-rc" ])
+  ];
 
-  options.harmonix-rc.enable = lib.mkOption {
+  options.init.harmonix-rc.enable = lib.mkOption {
     type = lib.types.bool;
     default = false;
     example = true;
@@ -26,7 +29,7 @@ in
     '';
   };
 
-  options.harmonix-rc.userSupervisor.enable = lib.mkOption {
+  options.init.harmonix-rc.userSupervisor.enable = lib.mkOption {
     type = lib.types.bool;
     default = false;
     example = true;
@@ -34,11 +37,11 @@ in
       Whether a harmonix-rc started by each user's session supervises that user's units. Sets
       {option}`providers.services.user.backend` to `harmonix-rc` by default.
 
-      Works with any PID 1, independent of {option}`harmonix-rc.enable`.
+      Works with any PID 1, independent of {option}`init.harmonix-rc.enable`.
     '';
   };
 
-  options.harmonix-rc.userSupervisor.users = lib.mkOption {
+  options.init.harmonix-rc.userSupervisor.users = lib.mkOption {
     type = with lib.types; listOf str;
     default = [ ];
     example = [ "alice" ];
@@ -61,18 +64,18 @@ in
   };
 
   config = lib.mkMerge [
-    (lib.mkIf config.harmonix-rc.enable {
+    (lib.mkIf config.init.harmonix-rc.enable {
       providers.services.backend = lib.mkDefault "harmonix-rc";
     })
 
-    (lib.mkIf config.harmonix-rc.userSupervisor.enable {
+    (lib.mkIf config.init.harmonix-rc.userSupervisor.enable {
       providers.services.user.backend = lib.mkDefault "harmonix-rc";
     })
 
     {
       providers.services.user.implementations.harmonix-rc = thin.userImplementationFor cfg.users;
 
-      providers.services.users = lib.genAttrs config.harmonix-rc.userSupervisor.users (_: {
+      providers.services.users = lib.genAttrs config.init.harmonix-rc.userSupervisor.users (_: {
         backend = lib.mkDefault "harmonix-rc";
       });
 

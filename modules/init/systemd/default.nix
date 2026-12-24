@@ -14,7 +14,7 @@
 }:
 let
   cfg = config.providers.services;
-  scfg = config.systemd;
+  scfg = config.init.systemd;
 
   # the users whose trees systemd supervises
   systemdUsers = cfg.user.usersOf "systemd";
@@ -572,9 +572,12 @@ let
     '';
 in
 {
-  imports = [ ../harmonix-rc/initrd.nix ];
+  imports = [
+    ../harmonix-rc/initrd.nix
+    (lib.mkRenamedOptionModule [ "systemd" ] [ "init" "systemd" ])
+  ];
 
-  options.systemd = {
+  options.init.systemd = {
     enable = lib.mkOption {
       type = lib.types.bool;
       default = false;
@@ -619,7 +622,7 @@ in
         Whether a `systemd --user`, started by each user's session, supervises that user's
         units. Sets {option}`providers.services.user.backend` to `systemd` by default.
 
-        Requires {option}`systemd.enable` and {option}`services.polkit.enable`.
+        Requires {option}`init.systemd.enable` and {option}`services.polkit.enable`.
       '';
     };
 
@@ -632,7 +635,7 @@ in
         {option}`providers.services.user.backend` is. Sets their
         {option}`providers.services.users.<name>.backend`, which gives each a tree.
 
-        Requires {option}`systemd.enable` and {option}`services.polkit.enable`.
+        Requires {option}`init.systemd.enable` and {option}`services.polkit.enable`.
       '';
     };
   };

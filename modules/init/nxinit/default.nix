@@ -22,9 +22,12 @@ let
   };
 in
 {
-  imports = [ ../harmonix-rc ];
+  imports = [
+    ../harmonix-rc
+    (lib.mkRenamedOptionModule [ "nxinit" ] [ "init" "nxinit" ])
+  ];
 
-  options.nxinit.enable = lib.mkOption {
+  options.init.nxinit.enable = lib.mkOption {
     type = lib.types.bool;
     default = false;
     example = true;
@@ -39,7 +42,7 @@ in
   };
 
   config = lib.mkMerge [
-    (lib.mkIf config.nxinit.enable {
+    (lib.mkIf config.init.nxinit.enable {
       providers.init.backend = lib.mkDefault "nxinit";
       # below mkDefault, so another service manager's `enable` wins
       providers.services.backend = lib.mkOverride 1100 "harmonix-rc";

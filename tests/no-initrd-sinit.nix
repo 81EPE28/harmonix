@@ -26,7 +26,7 @@
       imports = [ modules.sinit ];
 
       boot.initrd.enable = false;
-      sinit.enable = true;
+      init.sinit.enable = true;
       services.mdevd.enable = true;
 
       # the scaffolding every other sinit test has: a terminal attached to nothing, so a
