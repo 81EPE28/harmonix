@@ -1,11 +1,11 @@
-diff --git a/src/nxinit.ha b/src/nxinit.ha
-index 7a43c2a..def3864 100644
 --- a/src/nxinit.ha
 +++ b/src/nxinit.ha
-@@ -6,6 +6,14 @@ use os::exec;
+@@ -5,6 +5,15 @@
+ use os::exec;
  use fs;
  use rt;
- 
++use types::c;
++
 +//the two commands this init is built around, substituted at build time.
 +//
 +//the same arrangement as sinit's config.def.h: pid 1 execs rcinit and nothing
@@ -13,11 +13,10 @@ index 7a43c2a..def3864 100644
 +//what was asked. both are absolute paths into the store.
 +const RC_INIT: str = "@rcinit@";
 +const RC_SHUTDOWN: str = "@rcshutdown@";
-+
+ 
  //magic!
  const REBOOT_MAGIC1: u64 = 0xfee1dead;
- const REBOOT_MAGIC2: u64 = 0x28121969;
-@@ -49,6 +57,40 @@ fn sigwait(set: *signal::sigset) (signal::sig | rt::errno) = {
+@@ -49,6 +58,46 @@
  	return ret: signal::sig;
  };
  
@@ -32,33 +31,39 @@ index 7a43c2a..def3864 100644
 +//spawned at all there is nothing left that could stop services, so going down
 +//uncleanly beats sitting in the sigwait loop with the user holding the button.
 +fn shutdown(how: str, blocked: signal::sigset, fallback: *fn() void) void = {
-+  match (exec::cmd(RC_SHUTDOWN, how)) {
-+    case let cmd: exec::command => {
-+      let cmd = cmd;
-+      match (exec::fork()) {
-+        case exec::process => return;
++  match (exec::fork()) {
++    case exec::process => return;
 +
-+        case void => {
-+            signal::setprocmask(signal::how::UNBLOCK, &blocked);
-+            unix::setsid();
-+            let err = exec::exec(&cmd);
-+            fmt::fatalf("exec failed: {}", exec::strerror(err));
-+        };
-+
-+        case exec::error => yield;
-+      };
++    case void => {
++        signal::setprocmask(signal::how::UNBLOCK, &blocked);
++        unix::setsid();
++        let err = execpath(RC_SHUTDOWN, how);
++        fmt::errorfln("exec {} failed: {}", RC_SHUTDOWN, rt::strerror(err))!;
++        fallback();
 +    };
 +
-+    case => yield;
++    case exec::error => fallback();
 +  };
++};
 +
-+  fallback();
++//exec by path. os::exec runs a program through an O_PATH descriptor it cannot
++//mark close-on-exec, since a script is handed /dev/fd/N; every process below
++//pid 1 would inherit it.
++fn execpath(path: str, arg: (str | void)) rt::errno = {
++  let argv: [3]nullable *const u8 = [null...];
++  argv[0] = c::fromstr(path)!: *const u8;
++  match (arg) {
++    case let a: str => argv[1] = c::fromstr(a)!: *const u8;
++    case void => yield;
++  };
++  return rt::execve(path, &argv: *[*]nullable *const u8,
++    rt::envp: *[*]nullable *const u8);
 +};
 +
  export fn main() void = {
    //check if pid1
    if (unix::getpid() != 1) {
-@@ -64,29 +106,24 @@ export fn main() void = {
+@@ -64,29 +113,23 @@
    //set sigset and mask it
    let set: signal::sigset = signal::newsigset(
        signal::sig::CHLD,
@@ -70,8 +75,8 @@ index 7a43c2a..def3864 100644
  
    //spawn commands
 -  let cmd = exec::cmd("/bin/sh")!;
-+  let cmd = exec::cmd(RC_INIT)!;
-   spawn(&cmd, set);
+-  spawn(&cmd, set);
++  spawn(set);
  
    //main loop
    for (true) {
@@ -91,3 +96,23 @@ index 7a43c2a..def3864 100644
            case => yield;
          };
  
+@@ -97,7 +140,7 @@
+   };
+ };
+ 
+-fn spawn(cmd: *exec::command, blocked_set: signal::sigset) void = {
++fn spawn(blocked_set: signal::sigset) void = {
+   //try to fork :> and handle errors if they are present
+   match (exec::fork()) {
+     case exec::process => yield;
+@@ -105,8 +148,8 @@
+     case void => {
+         signal::setprocmask(signal::how::UNBLOCK, &blocked_set);
+         unix::setsid();
+-        let err = exec::exec(cmd);
+-        fmt::fatalf("exec failed: {}", exec::strerror(err));
++        let err = execpath(RC_INIT, void);
++        fmt::fatalf("exec {} failed: {}", RC_INIT, rt::strerror(err));
+     };
+ 
+     case exec::error => {

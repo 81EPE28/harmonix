@@ -42,6 +42,7 @@ let
     "openrc-on-runit-init"
     "openrc-on-s6-linux-init"
     "runit-on-s6-linux-init"
+    "runit-on-nxinit"
     "s6-rc-on-runit-init"
     "s6-rc-on-sinit"
     "perp-on-runit-init"
