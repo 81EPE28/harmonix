@@ -242,6 +242,22 @@ in
 
       providers.services.pid1.exec = [ "${openrc}/bin/openrc-init" ];
 
+      # Under another init: the runlevels openrc-init would run. `openrc` exits once they are up;
+      # supervise-daemon keeps the services running.
+      providers.services.pid1.hosted = {
+        child = toString (
+          pkgs.writeShellScript "openrc-child" ''
+            for level in sysinit boot default; do
+              ${openrc}/bin/openrc "$level" || echo "openrc: runlevel $level failed" >&2
+            done
+            exec ${lib.getExe' pkgs.coreutils "sleep"} infinity
+          ''
+        );
+
+        # every service down, then the shutdown units
+        stop = "${openrc}/bin/openrc shutdown";
+      };
+
       # Fingerprints seeded at boot, not in activation, which also runs on switch. openrc's own
       # mount scripts are not in the generated runlevels, so harmonix-init mounts these.
       providers.services.initPaths = {

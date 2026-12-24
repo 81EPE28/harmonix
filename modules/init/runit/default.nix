@@ -37,7 +37,8 @@ let
   setsid = "${pkgs.util-linux}/bin/setsid";
 
   # `sv` calls name the directory explicitly; SVDIR defaults elsewhere
-  systemScanDir = "/run/service";
+  # not /run/service, which s6-linux-init's s6-svscan scans
+  systemScanDir = "/run/runit/service";
   systemLatchDir = "/run/providers-services";
 
   # a user's directory, created as root at boot (same as the dinit backend)
@@ -241,15 +242,19 @@ let
     );
 in
 {
-  imports = [ ../harmonix-rc/initrd.nix ];
+  imports = [
+    ../runit-init
+    ../harmonix-rc/initrd.nix
+  ];
 
   options.runit.enable = lib.mkOption {
     type = lib.types.bool;
     default = false;
     example = true;
     description = ''
-      Whether to boot runit as PID 1, through `runit-init`, supervising with `runsvdir`. Sets
-      {option}`providers.services.backend` to `runit` by default.
+      Whether to supervise services with runit's `runsvdir`. Sets
+      {option}`providers.services.backend` to `runit` by default. It runs under
+      {option}`providers.init.backend`, which defaults to `runit-init`.
     '';
   };
 
@@ -362,58 +367,36 @@ in
         path = true;
       };
 
-      # runit runs /etc/runit/1, 2 and 3 (setup, supervise, teardown). Activation, which creates
-      # them, runs in harmonix-init first.
-      providers.services.pid1.exec = [ "${pkgs.runit}/bin/runit-init" ];
+      # runsvdir runs under an init, runit-init unless another is chosen
+      providers.init.backend = lib.mkOverride 1100 "runit-init";
 
-      # runit mounts nothing itself
-      providers.services.initPaths = lib.getAttrs [
-        "/sys/fs/cgroup"
-        "/dev/pts"
-        "/dev/shm"
-        "/dev/mqueue"
-      ] (import ../../providers/services/init-paths.nix { inherit config; });
+      providers.services.pid1.hosted = {
+        # Copy the services somewhere writable and create the latch directory, then supervise.
+        # runit on PATH, since runsvdir execs runsv by name. `-P` gives each runsv a session,
+        # which agetty needs for a controlling terminal.
+        child = toString (
+          pkgs.writeShellScript "runit-child" ''
+            export PATH=${
+              lib.makeBinPath [
+                pkgs.coreutils
+                pkgs.runit
+              ]
+            }:$PATH
+            mkdir -p ${systemLatchDir} ${dirOf systemScanDir}
+            rm -rf ${systemScanDir}
+            cp -rL ${serviceDir} ${systemScanDir}
+            chmod -R u+w ${systemScanDir}
+            exec runsvdir -P ${systemScanDir}
+          ''
+        );
 
-      # `runit-init 0|6` writes /etc/runit/stopit and reboot (the directory is writable), then
-      # signals PID 1. runit cannot halt without powering off, so halt is poweroff.
-      providers.services.pid1.shutdownCommands =
-        let
-          runitInit =
-            arg:
-            pkgs.writeShellScript "runit-${arg}" ''
-              exec ${pkgs.runit}/bin/runit-init ${arg}
-            '';
-        in
-        {
-          poweroff = runitInit "0";
-          halt = runitInit "0";
-          reboot = runitInit "6";
-        };
-
-      environment.etc = {
-        # Stage 1: copy the services somewhere writable and create the latch directory. Not
-        # tmpfiles rules, which run as a unit inside this directory.
-        "runit/1".source = pkgs.writeShellScript "runit-stage-1" ''
-          export PATH=${lib.makeBinPath [ pkgs.coreutils ]}:$PATH
-          mkdir -p ${systemLatchDir}
-          rm -rf ${systemScanDir}
-          cp -rL ${serviceDir} ${systemScanDir}
-          chmod -R u+w ${systemScanDir}
-        '';
-
-        # Stage 2. runit on PATH, since runsvdir execs runsv by name. `-P` gives each runsv a
-        # session, which agetty needs for a controlling terminal.
-        "runit/2".source = pkgs.writeShellScript "runit-stage-2" ''
-          export PATH=${lib.makeBinPath [ pkgs.runit ]}:$PATH
-          exec ${lib.getExe' pkgs.runit "runsvdir"} -P ${systemScanDir}
-        '';
-
-        # Stage 3, after all services have stopped: run the shutdown units.
-        "runit/3".source = pkgs.writeShellScript "runit-stage-3" ''
-          export PATH=${lib.makeBinPath [ pkgs.coreutils ]}:$PATH
-          echo "runit: shutting down"
-          ${lib.optionalString (shutdownScript != null) "${shutdownScript}"}
-        '';
+        # every service at once, as runit has no order; KILL after 10s. Then the shutdown units.
+        stop = toString (
+          pkgs.writeShellScript "runit-stop" ''
+            ${lib.getExe' pkgs.runit "sv"} -w 10 force-stop ${systemScanDir}/* > /dev/null
+            ${lib.optionalString (shutdownScript != null) "${shutdownScript}"}
+          ''
+        );
       };
 
       providers.services.ctl.status = statusScript "system" systemScanDir;

@@ -30,9 +30,21 @@ let
     "runit"
     "s6-rc"
     "sinit"
+    "runit-init"
+    "s6-linux-init"
     "openrc"
     "systemd"
     "perp"
+
+    # service managers under an init other than their default
+    "dinit-on-sinit"
+    "dinit-on-s6-linux-init"
+    "openrc-on-runit-init"
+    "openrc-on-s6-linux-init"
+    "runit-on-s6-linux-init"
+    "s6-rc-on-runit-init"
+    "s6-rc-on-sinit"
+    "perp-on-runit-init"
   ];
 
   core = {
@@ -76,8 +88,13 @@ let
       without = [
         "finit"
         "sinit"
+        "runit-init"
+        "s6-linux-init"
         "openrc"
+        "openrc-on-runit-init"
+        "openrc-on-s6-linux-init"
         "perp"
+        "perp-on-runit-init"
       ];
     };
   };

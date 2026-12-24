@@ -14,25 +14,37 @@
   modules,
   ...
 }:
-{
-  # finit is in the default module set; the other three are opted into by name
-  imports =
-    lib.optional (backend != "finit") modules.${backend}
-    # perp is a service manager without its own PID 1; sinit hosts it
-    ++ lib.optional (backend == "perp") modules.sinit;
-
-  # sinit and nxinit are inits; their `enable` also selects harmonix-rc. perp runs under sinit.
-  ${if backend == "perp" then "sinit" else backend}.enable = lib.mkIf (lib.elem backend [
+let
+  inits = [
     "sinit"
     "nxinit"
-    "perp"
-  ]) true;
-  providers.services.backend = lib.mkIf (
-    !lib.elem backend [
+    "runit-init"
+    "s6-linux-init"
+  ];
+
+  # `<manager>-on-<init>` runs that service manager under that init
+  parts = lib.splitString "-on-" backend;
+  hosted = lib.length parts == 2;
+  manager = lib.head parts;
+
+  # perp has no PID 1 of its own; sinit hosts it
+  init =
+    if hosted then
+      lib.last parts
+    else if backend == "perp" then
       "sinit"
-      "nxinit"
-    ]
-  ) backend;
+    else
+      backend;
+in
+{
+  # finit is in the default module set; the others are opted into by name
+  imports =
+    lib.optional (manager != "finit") modules.${manager}
+    ++ lib.optional (init != manager) modules.${init};
+
+  # An init's `enable` also selects harmonix-rc, unless the service manager is named.
+  ${init}.enable = lib.mkIf (lib.elem init inits) true;
+  providers.services.backend = lib.mkIf (!lib.elem backend inits) manager;
 
   # a device manager, which every one of these needs and none of them has to describe: the
   # module emits contract units, so this is the same daemon on all four.

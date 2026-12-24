@@ -23,18 +23,11 @@ let
       throw message;
 
   harmonixPower = lib.getExe (pkgs.callPackage ../../../pkgs/harmonix-power { });
-in
-{
-  rcinit = pkgs.writeShellScript "rc.init" ''
-    exec ${hosted.child}
-  '';
 
-  rcshutdown = pkgs.writeShellScript "rc.shutdown" ''
-    ${hosted.stop}
-
-    # Everything left, e.g. what login sessions started: TERM all but PID 1 and this script,
-    # wait until no user processes remain (kernel threads and zombies have an empty cmdline),
-    # then KILL the rest. Builtins only, so the scan starts no processes.
+  # Everything left, e.g. what login sessions started: TERM all but PID 1 and this script,
+  # wait until no user processes remain (kernel threads and zombies have an empty cmdline),
+  # then KILL the rest. Builtins only, so the scan starts no processes. Then reboot or power off.
+  rcfinal = pkgs.writeShellScript "rc.final" ''
     kill -s TERM -1 2>/dev/null
     kill -s CONT -1 2>/dev/null
     for _ in {1..50}; do
@@ -51,6 +44,23 @@ in
 
     exec ${harmonixPower} "$1"
   '';
+in
+{
+  # the service manager's `child` and `stop`, for inits that run them their own way
+  inherit hosted;
+
+  rcinit = pkgs.writeShellScript "rc.init" ''
+    exec ${hosted.child}
+  '';
+
+  # exec keeps this script's pid, which rc.final skips
+  rcshutdown = pkgs.writeShellScript "rc.shutdown" ''
+    ${hosted.stop}
+    exec ${rcfinal} "$1"
+  '';
+
+  # rc.shutdown without the stop, for inits that stop the service manager themselves
+  inherit rcfinal;
 
   # every hosting init asserts this
   assertion = {

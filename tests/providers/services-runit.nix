@@ -79,7 +79,7 @@
     machine.wait_for_console_text("runit: enter stage: /etc/runit/2")
 
     with subtest("runsvdir came up"):
-        machine.wait_until_succeeds("test -d /run/service/first/supervise", timeout=60)
+        machine.wait_until_succeeds("test -d /run/runit/service/first/supervise", timeout=60)
 
     with subtest("every unit reached its latch"):
         for unit in ["tmpfiles-setup", "first", "second", "third"]:
@@ -97,7 +97,7 @@
         print(out)
         assert "starting:" not in out, f"engine wanted to start something: {out}"
 
-        machine.succeed("sv stop /run/service/third")
+        machine.succeed("sv stop /run/runit/service/third")
         machine.sleep(2)
         out = machine.succeed("/etc/services-switch 2>&1")
         print(out)

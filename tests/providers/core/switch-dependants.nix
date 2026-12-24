@@ -13,6 +13,9 @@
 let
   coreLib = import ./lib.nix { inherit pkgs lib; };
 
+  # `<manager>-on-<init>` rows run that manager
+  manager = lib.head (lib.splitString "-on-" backend);
+
   base = {
     imports = [ (import ./base.nix { inherit backend coreLib; }) ];
 
@@ -68,7 +71,7 @@ in
     with subtest("downstream is running"):
         machine.wait_until_succeeds("pgrep -f '[h]armonix-daemon-downstream'", timeout=60)
         downstream_after = pid_of("downstream")
-        if ${if backend == "s6-rc" then "False" else "True"}:
+        if ${if manager == "s6-rc" then "False" else "True"}:
             assert downstream_after == downstream_before, (
                 f"downstream was restarted: {downstream_before} -> {downstream_after}"
             )

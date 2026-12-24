@@ -23,11 +23,12 @@ in
   name = "providers.user-logging-${backend}";
 
   nodes.machine =
-    { ... }:
+    { config, ... }:
     {
       imports = [ (import ./base.nix { inherit backend coreLib; }) ];
 
-      providers.services.user.backend = backend;
+      # the service manager this row runs
+      providers.services.user.backend = config.providers.services.backend;
 
       # systemd's session asks pid 1 to start the user's manager, which needs polkit's rule
       services.polkit.enable = backend == "systemd";

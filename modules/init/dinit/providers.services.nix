@@ -102,8 +102,9 @@ let
     type = "scripted";
     command = true';
 
-    # kill leftover processes before the shutdown script runs
-    options = [ "kill-all-on-stop" ];
+    # Kill leftover processes before the shutdown script runs. Only as PID 1: under another init
+    # it would also kill that init's shutdown script, which then kills what is left itself.
+    options = lib.optional (config.providers.init.backend == "self") "kill-all-on-stop";
   }
   // lib.optionalAttrs (shutdownScript != null) {
     stop-command = "${shutdownScript}";
@@ -391,6 +392,33 @@ in
         "/etc/dinit.d"
         "boot"
       ];
+
+      # Under another init: the system's service manager (`-s`) without its PID 1 duties (`-o`),
+      # so on shutdown it stops every service and exits.
+      providers.services.pid1.hosted =
+        let
+          pidFile = "/run/dinit.pid";
+        in
+        {
+          child = toString (
+            pkgs.writeShellScript "dinit-child" ''
+              echo $$ > ${pidFile}
+              exec ${config.dinit.package}/bin/dinit -s -o -p /run/dinitctl -d /etc/dinit.d -t boot
+            ''
+          );
+
+          # dinitctl may return before dinit exits; wait up to a minute for it
+          stop = toString (
+            pkgs.writeShellScript "dinit-stop" ''
+              ${lib.getExe' config.dinit.package "dinitctl"} -p /run/dinitctl shutdown || :
+              pid=$(< ${pidFile})
+              for _ in {1..600}; do
+                kill -0 "$pid" 2>/dev/null || break
+                ${lib.getExe' pkgs.coreutils "sleep"} 0.1
+              done
+            ''
+          );
+        };
 
       # Fingerprints seeded at boot, not in activation, which also runs on switch. dinit mounts
       # nothing itself.

@@ -142,7 +142,8 @@ let
   database = databaseFor "system" bootSide cfg.log.commands;
 
   live = "/run/s6-rc";
-  scanDir = "/run/service";
+  # not /run/service, which s6-linux-init's s6-svscan scans
+  scanDir = "/run/s6-rc-service";
 
   # ---- the user scope ----
   #
@@ -273,22 +274,15 @@ let
     )
   );
 
-  # ---- PID 1 ----
+  # ---- under PID 1 ----
   #
-  # s6-linux-init wraps s6-svscan with what else PID 1 needs: reboot, Ctrl-Alt-Del, early
-  # logging and ordered shutdown. s6-linux-init-maker generates it.
-  inherit (pkgs) s6-linux-init;
+  # s6-rc runs its own s6-svscan as PID 1's child, over its own scan directory. Under
+  # s6-linux-init that is a second s6-svscan, beside PID 1's.
 
-  # scripts the maker installs in place of its examples
-  skeleton = pkgs.runCommand "s6-linux-init-skeleton" { } ''
-    mkdir -p $out
-
-    # stage 2, run once s6-svscan is up
-    cat > $out/rc.init <<'EOF'
-    #!${pkgs.runtimeShell} -e
-    rl="$1"
-    shift
-
+  # Start clean: s6-rc-init refuses an existing live directory. It needs a running s6-svscan, so
+  # it runs in the background once the scanner's control fifo appears.
+  child = pkgs.writeShellScript "s6-rc-child" ''
+    set -e
     export PATH=${
       lib.makeBinPath [
         pkgs.coreutils
@@ -297,99 +291,42 @@ let
       ]
     }:$PATH
 
-    # harmonix-init has already run activation. The maker's `-n` keeps s6 from remounting /run.
+    rm -rf ${live} ${scanDir}
+    mkdir -p ${scanDir}/.s6-svscan
 
-    s6-rc-init -c ${database}/db -l ${live} ${scanDir}
-    exec s6-rc -l ${live} -v2 -up change everything
-    EOF
+    (
+      while [ ! -p ${scanDir}/.s6-svscan/control ]; do
+        sleep 0.05
+      done
 
-    # `telinit`. There are no runlevels, so every level brings up everything.
-    cat > $out/runlevel <<'EOF'
-    #!${pkgs.runtimeShell} -e
-    exec ${lib.getExe' s6rc "s6-rc"} -l ${live} -v2 -up change everything
-    EOF
+      s6-rc-init -c ${database}/db -l ${live} ${scanDir}
+      exec s6-rc -l ${live} -v2 -up change everything
+    ) &
 
-    # stop everything in dependency order, then run the shutdown units
-    cat > $out/rc.shutdown <<'EOF'
-    #!${pkgs.runtimeShell} -e
-    exec >/dev/console 2>&1
-
-    ${lib.getExe' s6rc "s6-rc"} -l ${live} -v2 -bDa change
-
-    ${lib.optionalString (shutdownScript != null) shutdownScript}
-    EOF
-
-    # empty: everything is already stopped and unmounted
-    cat > $out/rc.shutdown.final <<'EOF'
-    #!${pkgs.runtimeShell} -e
-    EOF
-
-    chmod +x $out/rc.init $out/rc.runlevel 2>/dev/null || true
-    chmod +x $out/*
+    exec s6-svscan ${scanDir}
   '';
 
-  # where the generated init directory is placed at boot; baked into its scripts. Not under
-  # /run, which s6-linux-init mounts over.
-  initBase = "/s6-linux-init";
-
-  # Fifos the maker creates, which cannot be stored in the Nix store. harmonix-init creates them
-  # at boot. The build fails if the maker creates any others.
-  initFifos = [
-    "run-image/service/s6-svscan-log/fifo"
-    "run-image/service/s6-linux-init-shutdownd/fifo"
-  ];
-
-  # The generated init tree. fakeroot because the maker calls chown, which fails in the sandbox
-  # (reported as "unable to mkdir").
-  initTree =
-    pkgs.runCommand "s6-linux-init-tree"
-      {
-        nativeBuildInputs = [
-          s6-linux-init
-          pkgs.fakeroot
-        ];
-      }
-      ''
-        fakeroot bash -c '
-          s6-linux-init-maker \
-            -c ${initBase} \
-            -p ${
-              lib.makeBinPath [
-                pkgs.coreutils
-                pkgs.s6
-                s6rc
-              ]
-            } \
-            -f ${skeleton} \
-            -1 \
-            -n \
-            -u root \
-            "$TMPDIR/gen"
-
-          ${lib.concatMapStringsSep "\n          " (f: ''rm -f "$TMPDIR/gen/${f}"'') initFifos}
-
-          left=$(find "$TMPDIR/gen" -type p -printf "%P\n")
-          if [ -n "$left" ]; then
-            echo "s6-linux-init-maker made fifos this module does not name:" >&2
-            echo "$left" >&2
-            echo "add them to initFifos in modules/init/s6-rc/default.nix" >&2
-            exit 1
-          fi
-
-          cp -a "$TMPDIR/gen" $out
-        '
-      '';
+  # Every unit down in dependency order, then the shutdown units, then the scanner exits.
+  stop = pkgs.writeShellScript "s6-rc-stop" ''
+    ${lib.getExe' s6rc "s6-rc"} -l ${live} -v2 -bDa change || :
+    ${lib.optionalString (shutdownScript != null) shutdownScript}
+    ${lib.getExe' pkgs.s6 "s6-svscanctl"} -t ${scanDir} || :
+  '';
 in
 {
-  imports = [ ../harmonix-rc/initrd.nix ];
+  imports = [
+    ../s6-linux-init
+    ../harmonix-rc/initrd.nix
+  ];
 
   options.s6-rc.enable = lib.mkOption {
     type = lib.types.bool;
     default = false;
     example = true;
     description = ''
-      Whether to boot s6 as PID 1, through `s6-linux-init`, supervising with `s6-rc`. Sets
-      {option}`providers.services.backend` to `s6-rc` by default.
+      Whether to supervise services with `s6-rc`. Sets {option}`providers.services.backend` to
+      `s6-rc` by default. It runs under {option}`providers.init.backend`, which defaults to
+      `s6-linux-init`.
     '';
   };
 
@@ -579,37 +516,18 @@ in
         '';
       };
 
-      # s6-linux-init starts s6-svscan, then runs rc.init, which initialises the database.
-      providers.services.pid1.exec = [ "${initBase}/bin/init" ];
+      # s6-svscan runs under an init, s6-linux-init unless another is chosen
+      providers.init.backend = lib.mkOverride 1100 "s6-linux-init";
 
-      providers.services.initPaths = {
-        # writable: s6 writes into run-image
-        ${initBase}.copy = {
-          from = initTree;
-          writable = true;
-        };
+      providers.services.pid1.hosted = {
+        child = toString child;
+        stop = toString stop;
+      };
 
-        # seeded at boot, not in activation, which also runs on switch
-        ${runFingerprints}.copy = {
-          from = fingerprintDir;
-          writable = true;
-        };
-      }
-      // lib.genAttrs' initFifos (f: lib.nameValuePair "${initBase}/${f}" { fifo.mode = 384; }) # 0600, as the maker makes them
-
-      # s6-linux-init mounts none of these
-      // lib.getAttrs [
-        "/sys/fs/cgroup"
-        "/dev/pts"
-        "/dev/shm"
-        "/dev/mqueue"
-      ] (import ../../providers/services/init-paths.nix { inherit config; });
-
-      # the maker's commands, run from the copied tree, whose fifo they use
-      providers.services.pid1.shutdownCommands = {
-        poweroff = "${initBase}/bin/poweroff";
-        reboot = "${initBase}/bin/reboot";
-        halt = "${initBase}/bin/halt";
+      # seeded at boot, not in activation, which also runs on switch
+      providers.services.initPaths.${runFingerprints}.copy = {
+        from = fingerprintDir;
+        writable = true;
       };
     })
   ];
