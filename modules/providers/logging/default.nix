@@ -45,6 +45,12 @@ in
                 that user. `%n` is the unit's or session's name.
               '';
             };
+
+            options.toSyslog = lib.mkOption {
+              type = lib.types.bool;
+              default = false;
+              description = "Whether the logger sends units' output to syslog.";
+            };
           }
         );
         default = { };
@@ -85,6 +91,17 @@ in
         in
         if backend == "none" then null else cfg.units.implementations.${backend}.user name;
       description = "A user's logger argv, or null. For providers.services.users.";
+    };
+
+    lib.unitsToSyslog = lib.mkOption {
+      type = lib.types.bool;
+      readOnly = true;
+      internal = true;
+      default = cfg.units.backend != "none" && cfg.units.implementations.${cfg.units.backend}.toSyslog;
+      description = ''
+        Whether system units log to syslog. A syslog daemon that prints its messages must not
+        log its own output then, or each message comes back to it.
+      '';
     };
   };
 

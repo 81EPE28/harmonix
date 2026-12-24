@@ -55,7 +55,7 @@ in
 
         # its output is the syslog messages, so it is logged like any unit's - unless units log
         # to syslog, which would send each message back to itself
-        log = config.providers.logging.units.backend != "sissylog";
+        log = !config.providers.logging.lib.unitsToSyslog;
 
         # The unit is `syslogd`, as for sysklogd and rsyslog, so enabling two conflicts. The
         # device manager first, for /dev.

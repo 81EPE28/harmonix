@@ -43,6 +43,11 @@ let
     s6-log = ./s6-log.nix;
     s6-socklog = ./s6-socklog.nix;
     sissylog = ./sissylog.nix;
+    svlogd = ./svlogd.nix;
+    multilog = ./multilog.nix;
+    socklog = ./socklog.nix;
+    syslog-ng = ./syslog-ng.nix;
+    logit = ./logit.nix;
   };
 
   # one row: the same test file, instantiated once per implementation

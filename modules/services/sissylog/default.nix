@@ -61,6 +61,7 @@ in
       providers.logging.units.implementations.sissylog = {
         system = command;
         user = _: command;
+        toSyslog = true;
       };
 
       providers.logging.users = lib.genAttrs cfg.users (_: {
