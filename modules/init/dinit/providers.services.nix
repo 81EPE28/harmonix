@@ -340,6 +340,11 @@ in
     backend = lib.mkOption {
       type = lib.types.enum [ "dinit" ];
     };
+
+    # it has a per-user mode: `user.implementations.dinit` below
+    user.backend = lib.mkOption {
+      type = lib.types.nullOr (lib.types.enum [ "dinit" ]);
+    };
   };
 
   config = lib.mkMerge [
@@ -352,6 +357,9 @@ in
     })
 
     (lib.mkIf (cfg.backend == "dinit") {
+      # no initrd mode of its own yet
+      providers.services.initrd.backend = lib.mkDefault "harmonix-rc";
+
       providers.services.supportedFeatures = {
         startTimeout = true;
         stopTimeout = true;

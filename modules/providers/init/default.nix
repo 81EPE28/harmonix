@@ -28,8 +28,6 @@ let
     };
 in
 {
-  imports = [ ./initrd.nix ];
-
   options.providers.init = {
     backend = lib.mkOption {
       type = lib.types.enum [ "self" ];

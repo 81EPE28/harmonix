@@ -241,6 +241,8 @@ let
     );
 in
 {
+  imports = [ ../harmonix-rc/initrd.nix ];
+
   options.runit.enable = lib.mkOption {
     type = lib.types.bool;
     default = false;
@@ -277,6 +279,11 @@ in
   options.providers.services = {
     backend = lib.mkOption {
       type = lib.types.enum [ "runit" ];
+    };
+
+    # it has a per-user mode: `user.implementations.runit` below
+    user.backend = lib.mkOption {
+      type = lib.types.nullOr (lib.types.enum [ "runit" ]);
     };
 
     runit.serviceDir = lib.mkOption {
@@ -329,6 +336,9 @@ in
     }
 
     (lib.mkIf (cfg.backend == "runit") {
+      # no initrd mode of its own yet
+      providers.services.initrd.backend = lib.mkDefault "harmonix-rc";
+
       providers.services.runit.serviceDir = serviceDir;
 
       providers.services.supportedFeatures = {

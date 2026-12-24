@@ -807,7 +807,7 @@ To enable **PulseAudio** compatibility, `pipewire-pulse` must be executed after 
 
 ##### Running PipeWire, WirePlumber and `pipewire-pulse`
 
-Because `finit` does not yet support user level services, starting `pipewire`, `wireplumber` and `pipewire-pulse` must be done via your graphical environment or PipeWire's configuration.
+Without user services (`finit` cannot supervise them; see `providers.services.user.backend`), start `pipewire`, `wireplumber` and `pipewire-pulse` from your graphical environment or PipeWire's configuration.
 
 As an example, here is how to start all three in [Niri](https://github.com/niri-wm/niri):
 

@@ -182,6 +182,8 @@ let
   );
 in
 {
+  imports = [ ../harmonix-rc/initrd.nix ];
+
   options.openrc = {
     enable = lib.mkOption {
       type = lib.types.bool;
@@ -215,6 +217,9 @@ in
     })
 
     (lib.mkIf (cfg.backend == "openrc") {
+      # no initrd mode of its own yet
+      providers.services.initrd.backend = lib.mkDefault "harmonix-rc";
+
       providers.services.supportedFeatures = {
         # supervise-daemon cannot bound a unit's start or stop
         startTimeout = false;

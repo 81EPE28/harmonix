@@ -4,7 +4,10 @@
   ...
 }:
 {
-  imports = [ ./providers.services.nix ];
+  imports = [
+    ./providers.services.nix
+    ../harmonix-rc/initrd.nix
+  ];
 
   options.dinit.package = lib.mkOption {
     type = lib.types.package;
