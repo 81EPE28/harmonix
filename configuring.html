@@ -609,7 +609,7 @@ To enable <strong>ALSA</strong> and <strong>JACK</strong> compatibility, add the
 </code></pre>
 <p>To enable <strong>PulseAudio</strong> compatibility, <code>pipewire-pulse</code> must be executed after <code>pipewire</code>. See <a href="#running-pipewire-wireplumber-and-pipewire-pulse">Running PipeWire, WirePlumber and <code>pipewire-pulse</code></a>.</p>
 <h5 id="running-pipewire-wireplumber-and-pipewire-pulse">Running PipeWire, WirePlumber and <code>pipewire-pulse</code> <a class="header-anchor" href="#running-pipewire-wireplumber-and-pipewire-pulse">#</a></h5>
-<p>Because <code>finit</code> does not yet support user level services, starting <code>pipewire</code>, <code>wireplumber</code> and <code>pipewire-pulse</code> must be done via your graphical environment or PipeWire's configuration.</p>
+<p>Without user services (<code>finit</code> cannot supervise them; see <code>providers.services.user.backend</code>), start <code>pipewire</code>, <code>wireplumber</code> and <code>pipewire-pulse</code> from your graphical environment or PipeWire's configuration.</p>
 <p>As an example, here is how to start all three in <a href="https://github.com/niri-wm/niri">Niri</a>:</p>
 <pre><code class="language-kdl">spawn-sh-at-startup &quot;pipewire &amp; sleep 1 &amp;&amp; pipewire-pulse &amp; wireplumber&quot;
 </code></pre>
