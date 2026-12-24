@@ -23,6 +23,9 @@ SKIPPED_SUITES = ('modules', 'modules-boot')
 # top-level tests left out by name prefix. The no-initrd tests boot from a real disk image of
 # their whole closure, which does not finish inside a job's hour on a runner with a cold cache.
 SKIPPED_PREFIXES = ('no-initrd',)
+# the most jobs one matrix may have, and how many matrices pr-tests.yml splits the tests into
+MATRIX_LIMIT = 256
+SHARDS = 4
 
 DISCOVER = r'''
 let
@@ -50,12 +53,19 @@ def list_tests():
         cwd=ROOT, capture_output=True, text=True, check=True,
     ).stdout
     names = [t['name'] for t in json.loads(out)]
-    line = 'tests=' + json.dumps(names)
+
+    # GitHub runs at most MATRIX_LIMIT jobs from one matrix, so pr-tests.yml runs SHARDS of them
+    size = -(-len(names) // SHARDS)
+    if size > MATRIX_LIMIT:
+        sys.exit(f'{len(names)} tests do not fit in {SHARDS} shards of {MATRIX_LIMIT}: '
+                 'raise SHARDS here and add the jobs to pr-tests.yml')
+    lines = [f'shard{i + 1}=' + json.dumps(names[i * size:(i + 1) * size]) for i in range(SHARDS)]
+
     target = os.environ.get('GITHUB_OUTPUT')
     if target:
         with open(target, 'a', encoding='utf-8') as stream:
-            stream.write(line + '\n')
-    print(line, flush=True)
+            stream.write(''.join(line + '\n' for line in lines))
+    print('\n'.join(lines), flush=True)
 
 
 ICONS = {'passed': '✅', 'failed': '❌', 'skipped': '⏭️'}

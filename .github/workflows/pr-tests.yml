@@ -15,7 +15,10 @@ jobs:
   discover:
     runs-on: ubuntu-latest
     outputs:
-      tests: ${{ steps.list.outputs.tests }}
+      shard1: ${{ steps.list.outputs.shard1 }}
+      shard2: ${{ steps.list.outputs.shard2 }}
+      shard3: ${{ steps.list.outputs.shard3 }}
+      shard4: ${{ steps.list.outputs.shard4 }}
     steps:
       - uses: actions/checkout@v4
       - uses: DeterminateSystems/nix-installer-action@main
@@ -24,35 +27,39 @@ jobs:
       - id: list
         run: python3 .github/scripts/test-summary.py --list
 
-  tests:
+  # A matrix has at most 256 jobs, so the tests run in shards; SHARDS in test-summary.py must
+  # match. An empty shard is skipped.
+  tests-1:
     needs: discover
-    name: vm / ${{ matrix.test }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        test: ${{ fromJSON(needs.discover.outputs.tests) }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: DeterminateSystems/nix-installer-action@main
-        with:
-          summarize: false
-      - uses: cachix/cachix-action@v15
-        with:
-          name: ginix
-          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
-      - name: Run VM test
-        env:
-          TEST_SUMMARY_ONLY: ${{ matrix.test }}
-        run: python3 .github/scripts/test-summary.py
-      - name: Upload VM test logs
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: harmonix-vm-test-${{ matrix.test }}
-          path: test-results
-          if-no-files-found: warn
+    if: needs.discover.outputs.shard1 != '[]'
+    uses: ./.github/workflows/vm-tests.yml
+    with:
+      tests: ${{ needs.discover.outputs.shard1 }}
+    secrets: inherit
+
+  tests-2:
+    needs: discover
+    if: needs.discover.outputs.shard2 != '[]'
+    uses: ./.github/workflows/vm-tests.yml
+    with:
+      tests: ${{ needs.discover.outputs.shard2 }}
+    secrets: inherit
+
+  tests-3:
+    needs: discover
+    if: needs.discover.outputs.shard3 != '[]'
+    uses: ./.github/workflows/vm-tests.yml
+    with:
+      tests: ${{ needs.discover.outputs.shard3 }}
+    secrets: inherit
+
+  tests-4:
+    needs: discover
+    if: needs.discover.outputs.shard4 != '[]'
+    uses: ./.github/workflows/vm-tests.yml
+    with:
+      tests: ${{ needs.discover.outputs.shard4 }}
+    secrets: inherit
 
   # tests/modules: every module evaluated on every implementation, refusing an edge to nothing,
   # a cycle, an unobservable readiness, or finit-only config. Evaluation rather than VMs, so it
@@ -73,7 +80,7 @@ jobs:
 
   all-tests:
     if: always()
-    needs: [tests, module-matrix]
+    needs: [discover, tests-1, tests-2, tests-3, tests-4, module-matrix]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -84,4 +91,10 @@ jobs:
           path: all-results
       - name: Combined summary
         run: python3 .github/scripts/test-summary.py --merge all-results >> "$GITHUB_STEP_SUMMARY"
-      - run: test "${{ needs.tests.result }}" = "success" && test "${{ needs.module-matrix.result }}" = "success"
+      # every shard passed or was empty, and the module matrix passed
+      - run: |
+          test "${{ needs.discover.result }}" = success
+          for r in ${{ needs.tests-1.result }} ${{ needs.tests-2.result }} ${{ needs.tests-3.result }} ${{ needs.tests-4.result }}; do
+            [ "$r" = success ] || [ "$r" = skipped ]
+          done
+          test "${{ needs.module-matrix.result }}" = success
