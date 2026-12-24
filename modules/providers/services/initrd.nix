@@ -13,8 +13,6 @@ let
   cfg = config.providers.services.initrd;
   initrd = config.boot.initrd;
 
-  impl = cfg.implementations.${cfg.backend} or null;
-
   kindOf = unit: lib.head (lib.attrNames unit.type);
 
   enabled = lib.filterAttrs (_: u: u.enable) cfg.units;
@@ -67,19 +65,46 @@ in
 {
   options.providers.services.initrd = {
     backend = lib.mkOption {
-      type = lib.types.str;
+      type = with lib.types; nullOr (enum [ ]);
       default =
-        if cfg.implementations ? ${config.providers.services.backend} then
-          config.providers.services.backend
-        else
-          "harmonix-rc";
-      defaultText = lib.literalMD ''
-        {option}`providers.services.backend` if it can run in the initrd, `harmonix-rc` otherwise
-      '';
+        if config.providers.services.backend == "none" then null else config.providers.services.backend;
+      defaultText = lib.literalMD "{option}`providers.services.backend`, or `null` if that is `none`";
       description = ''
-        The service manager that runs {option}`providers.services.initrd.units`. PID 1 in the
-        initrd is set apart, by {option}`providers.init.initrd.backend`.
+        The service manager that runs {option}`providers.services.initrd.units`. Each service
+        manager that can run in the initrd adds its name.
       '';
+    };
+
+    # set by the selected backend
+    selfHosted = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      internal = true;
+      description = ''
+        Whether the backend is the initrd's PID 1 and switches to the system itself. Otherwise
+        `harmonix-initrd` is PID 1 and runs {option}`child`.
+      '';
+    };
+
+    child = lib.mkOption {
+      type = with lib.types; nullOr str;
+      default = null;
+      internal = true;
+      description = "The command `harmonix-initrd` runs as its child. Must not exit.";
+    };
+
+    stop = lib.mkOption {
+      type = with lib.types; nullOr str;
+      default = null;
+      internal = true;
+      description = "Stops every unit of {option}`child`, then returns.";
+    };
+
+    supportedFeatures.readiness = lib.mkOption {
+      type = with lib.types; listOf str;
+      default = [ ];
+      internal = true;
+      description = "As {option}`providers.services.supportedFeatures.readiness`.";
     };
 
     units = lib.mkOption {
@@ -98,7 +123,7 @@ in
         A oneshot that fails stops the boot at the rescue shell
         ({option}`boot.initrd.emergencyAccess`).
       '';
-      type = unitsTypeFor (if impl == null then [ ] else impl.supportedFeatures.readiness);
+      type = unitsTypeFor cfg.supportedFeatures.readiness;
     };
 
     sysroot = lib.mkOption {
@@ -140,52 +165,7 @@ in
         else
           null
       ) cfg.units;
-      description = "Each unit's logger argv, or null. For implementations.";
-    };
-
-    implementations = lib.mkOption {
-      internal = true;
-      default = { };
-      description = "The service managers that can run in the initrd, by name.";
-      type = lib.types.attrsOf (
-        lib.types.submodule {
-          options = {
-            supportedFeatures.readiness = lib.mkOption {
-              type = with lib.types; listOf str;
-              description = "As {option}`providers.services.supportedFeatures.readiness`.";
-            };
-
-            inits = lib.mkOption {
-              type =
-                with lib.types;
-                listOf (enum [
-                  "self"
-                  "harmonix-initrd"
-                ]);
-              description = "The values of {option}`providers.init.initrd.backend` it runs under.";
-            };
-
-            hosted = lib.mkOption {
-              type = lib.types.nullOr (
-                lib.types.submodule {
-                  options = {
-                    child = lib.mkOption {
-                      type = lib.types.str;
-                      description = "The command PID 1 runs as its child. Must not exit.";
-                    };
-                    stop = lib.mkOption {
-                      type = lib.types.str;
-                      description = "Stops every unit, then returns.";
-                    };
-                  };
-                }
-              );
-              default = null;
-              description = "How PID 1 runs it, under `harmonix-initrd`.";
-            };
-          };
-        }
-      );
+      description = "Each unit's logger argv, or null. For the backend.";
     };
 
     switchCommand = lib.mkOption {
@@ -210,7 +190,7 @@ in
       default = { inherit contentsOf; };
       description = ''
         `contentsOf name strings`: initrd contents for the store paths `strings` name. For
-        implementations, on what they generate.
+        the backend, on what it generates.
       '';
     };
   };
@@ -240,18 +220,17 @@ in
 
     assertions = [
       {
-        assertion = impl != null;
+        assertion = cfg.backend != null;
         message = ''
-          providers.services.initrd.backend is "${cfg.backend}", which cannot run in the initrd.
-          Those that can: ${lib.concatStringsSep ", " (lib.attrNames cfg.implementations)}.
+          The initrd has units but no service manager: providers.services.backend is `none`.
+          Set providers.services.initrd.backend.
         '';
       }
       {
-        assertion = impl == null || lib.elem config.providers.init.initrd.backend impl.inits;
+        assertion = cfg.backend == null || cfg.selfHosted || (cfg.child != null && cfg.stop != null);
         message = ''
-          providers.services.initrd.backend "${cfg.backend}" cannot run under
-          providers.init.initrd.backend "${config.providers.init.initrd.backend}". It runs under:
-          ${lib.concatStringsSep ", " (impl.inits or [ ])}.
+          providers.services.initrd.backend "${toString cfg.backend}" is neither PID 1 itself nor
+          runs under harmonix-initrd.
         '';
       }
     ]

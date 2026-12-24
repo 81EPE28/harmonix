@@ -145,6 +145,8 @@ let
   '';
 in
 {
+  imports = [ ../harmonix-rc/initrd.nix ];
+
   options.perp.enable = lib.mkOption {
     type = lib.types.bool;
     default = false;
@@ -167,6 +169,9 @@ in
     })
 
     (lib.mkIf (cfg.backend == "perp") {
+      # no initrd mode of its own yet
+      providers.services.initrd.backend = lib.mkDefault "harmonix-rc";
+
       providers.services.supportedFeatures = {
         startTimeout = false;
         stopTimeout = false;

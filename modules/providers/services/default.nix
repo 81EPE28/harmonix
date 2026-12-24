@@ -546,7 +546,7 @@ in
     ./tmpfiles.nix
     ./users.nix
     (import ./initrd.nix { inherit unitsTypeFor; })
-    ./initrd-harmonix-rc.nix
+    ./initrd-host.nix
   ];
 
   options.providers.services = {

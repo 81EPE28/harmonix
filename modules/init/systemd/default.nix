@@ -572,6 +572,8 @@ let
     '';
 in
 {
+  imports = [ ../harmonix-rc/initrd.nix ];
+
   options.systemd = {
     enable = lib.mkOption {
       type = lib.types.bool;
@@ -639,6 +641,11 @@ in
     backend = lib.mkOption {
       type = lib.types.enum [ "systemd" ];
     };
+
+    # it has a per-user mode: `user.implementations.systemd` below
+    user.backend = lib.mkOption {
+      type = lib.types.nullOr (lib.types.enum [ "systemd" ]);
+    };
   };
 
   config = lib.mkMerge [
@@ -651,6 +658,9 @@ in
     })
 
     (lib.mkIf (cfg.backend == "systemd") {
+      # no initrd mode of its own yet
+      providers.services.initrd.backend = lib.mkDefault "harmonix-rc";
+
       # everything but `s6` readiness
       providers.services.supportedFeatures = {
         startTimeout = true;

@@ -14,6 +14,8 @@ let
   thin = import ../../providers/services/thin.nix { inherit pkgs lib; };
 in
 {
+  imports = [ ./initrd.nix ];
+
   options.harmonix-rc.enable = lib.mkOption {
     type = lib.types.bool;
     default = false;

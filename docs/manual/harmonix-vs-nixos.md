@@ -27,7 +27,7 @@ In harmonix, defining a service is similar to defining a systemd unit under NixO
 }
 ```
 
-Finit does not yet have support for user-level service management, but progress towards this feature is being worked on and is scheduled for the next major version of Finit.
+Finit cannot supervise a user's services. To run them, set `providers.services.user.backend` to an implementation that can: `dinit`, `runit`, `s6-rc` or `systemd`. It may differ from the system's.
 
 ## Modules
 

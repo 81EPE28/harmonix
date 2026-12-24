@@ -120,9 +120,15 @@ let
   };
 in
 {
+  options.providers.services.initrd.backend = lib.mkOption {
+    type = with lib.types; nullOr (enum [ "finit" ]);
+  };
+
   config = lib.mkMerge [
-    {
-      providers.services.initrd.implementations.finit = {
+    # not only with the initrd enabled: the units' type reads it
+    (lib.mkIf (cfg.backend == "finit") {
+      providers.services.initrd = {
+        selfHosted = true;
         supportedFeatures.readiness = [
           "fork"
           "notify"
@@ -132,9 +138,8 @@ in
           "waitFor.path"
           "waitFor.check"
         ];
-        inits = [ "self" ];
       };
-    }
+    })
 
     (lib.mkIf (config.boot.initrd.enable && cfg.backend == "finit") {
       providers.services.initrd = {

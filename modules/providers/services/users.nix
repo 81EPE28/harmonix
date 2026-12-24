@@ -153,16 +153,16 @@ in
 {
   options.providers.services = {
     user.backend = lib.mkOption {
-      # `backend`'s enum, so only imported implementations can be named
-      type = lib.types.nullOr options.providers.services.backend.type;
+      # each implementation with a per-user mode adds its name
+      type = lib.types.nullOr (lib.types.enum [ ]);
       default = null;
       description = ''
         The implementation supervising users' units, or null for none. Each user's session
         starts its own instance. A user follows it unless
         {option}`providers.services.users.<name>.backend` says otherwise.
 
-        It may differ from {option}`providers.services.backend`. It must be an implementation
-        that can run as a user.
+        It may differ from {option}`providers.services.backend`. Only implementations that can
+        run as a user are accepted.
       '';
     };
 
@@ -347,8 +347,8 @@ in
               default = cfg.user.backend;
               defaultText = lib.literalExpression "config.providers.services.user.backend";
               description = ''
-                The implementation supervising this user's units. It must be one that can run as
-                a user.
+                The implementation supervising this user's units. Only implementations that can
+                run as a user are accepted.
               '';
             };
 
@@ -460,8 +460,7 @@ in
           ${lib.concatStringsSep ", " unsupervised}
 
           `null` means neither providers.services.user.backend nor the user's
-          providers.services.users.<name>.backend is set. Otherwise the implementation cannot
-          run as a user (finit has no per-user mode). Name one that can, or use
+          providers.services.users.<name>.backend is set. Set one, or use
           providers.services.units with `user` to run system units as a user.
         '';
       }

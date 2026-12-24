@@ -15,7 +15,7 @@
   testScript =
     { nodes }:
     let
-      hosted = nodes.machine.config.providers.init.initrd.backend == "harmonix-initrd";
+      hosted = !nodes.machine.config.providers.services.initrd.selfHosted;
     in
     ''
       hosted = ${if hosted then "True" else "False"}
